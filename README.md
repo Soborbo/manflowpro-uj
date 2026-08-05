@@ -106,3 +106,39 @@ npm test          # vitest run — signer parity, retry/stale/leadId, dataLayer 
 
 The signer test cross-checks the HMAC against `node:crypto` over the CRM
 canonical base, so a drift in either implementation fails loudly.
+
+## What this build adds on top of leadgen-starter-build (2026-08-05)
+
+Base: `Soborbo/claudeskills/leadgen-starter-build` @ 2026-07-21 (the canonical
+starter; `Soborbo/leadgentest` is an older snapshot of the same tree, and
+`Soborbo/leadgen-monorepo` is the superseded package-based architecture).
+
+- **Deps updated**: Astro 7.1, @astrojs/cloudflare 14, Tailwind 4.3, vitest 4,
+  wrangler 4.118, TS 5.9 (+ @astrojs/check). Vite override dropped — Astro 7
+  ships Vite 8.
+- **Error pipeline (canonical)**: full fleet code registry in
+  `src/lib/errors/codes.ts` (from the `error-pipeline` skill), canonical
+  `tracker.ts` + `client-init.ts` + `/api/error-log`, wired in `BaseLayout`.
+  `wrangler.jsonc` declares the `error-notifier` tail consumer. Old
+  `client-catcher`/`/api/error-report` removed; submit codes remapped to fleet
+  vocabulary (FORM-HONEY-001, FORM-ZOD-003, TURN-*, HTTP-429-001,
+  FORM-SUBMIT-003, EMAIL-BOTH-001).
+- **Calculator** (from the monorepo): config-driven multi-step quote quiz in
+  `src/features/calculator/` — types, pricing engine, step components
+  (radio/checkbox/dropdown/range/date/address/contact), GTM events, state +
+  URL-per-step navigation. NOT yet wired to a page: compose a
+  `/quote` (or `/kalkulator`) page per site from `defineCalculator` + the step
+  components, and submit the final contact step through `/api/contact` so the
+  CRM/tracking legs fire exactly like the contact form.
+- **CI**: `.github/workflows/ci.yml` (secrets scan → astro check → vitest →
+  build → perf + og:image gates) and `deploy.yml` (wrangler deploy on main).
+  Check scripts under `scripts/`, `lighthouse-budget.json` at root.
+- **Fixes**: the 4 `getStaticPaths` pages now `prerender` (they 500'd under
+  `output:'server'`); blog posts array moved inside `getStaticPaths` (isolated
+  scope); hero image is capped to end above the fold on desktop
+  (`Hero.astro` — never reintroduce a section-level max-height clip);
+  calculator `require()` calls replaced with static imports (would have
+  crashed in the browser).
+
+Type checking is clean: `npm run check` (astro check) reports 0 errors, and
+`npm run cf-typegen` regenerates Workers types after wrangler.jsonc changes.
