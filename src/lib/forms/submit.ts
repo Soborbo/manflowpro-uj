@@ -4,7 +4,7 @@
  */
 
 import { contactSchema } from './schemas';
-import { sanitizeInput, escapeHtml } from './sanitize';
+import { sanitizeInput } from './sanitize';
 import { verifyTurnstile } from './turnstile';
 import { checkRateLimit } from './rate-limit';
 import { isDuplicate } from './dedupe';
@@ -14,6 +14,7 @@ import { forwardToCrm, isCrmConfigured, type CrmEnv } from './crm';
 import { config } from '../../config/siteConfig.example';
 import type { FormSubmission } from './types';
 import { correctEmailTypos } from './email-typos';
+import { customerConfirmationHtml, adminSubject, adminNotificationHtml } from './email-templates';
 import { reportServerError } from '../errors/report';
 
 interface Env extends Partial<CrmEnv> {
@@ -157,24 +158,28 @@ export async function handleFormSubmission(
 
   // 8. Send emails — use config for addresses, sanitize subject
   const safeSubjectName = submission.name.replace(/[&<>"']/g, '').slice(0, 50);
-  const emailHtml = `
-    <h2>New Lead from Website</h2>
-    <table>
-      <tr><td><strong>Name:</strong></td><td>${escapeHtml(submission.name)}</td></tr>
-      <tr><td><strong>Email:</strong></td><td>${escapeHtml(submission.email)}</td></tr>
-      <tr><td><strong>Phone:</strong></td><td>${escapeHtml(submission.phone)}</td></tr>
-      ${submission.postcode ? `<tr><td><strong>Postcode:</strong></td><td>${escapeHtml(submission.postcode)}</td></tr>` : ''}
-      ${submission.message ? `<tr><td><strong>Message:</strong></td><td>${escapeHtml(submission.message)}</td></tr>` : ''}
-      <tr><td><strong>Page:</strong></td><td>${escapeHtml(submission.sourcePage)}</td></tr>
-      <tr><td><strong>Time:</strong></td><td>${submission.timestamp}</td></tr>
-    </table>
-  `;
+  const emailHtml = adminNotificationHtml({
+    theme: 'regular',
+    rows: [
+      ['Name', submission.name],
+      ['Email', submission.email],
+      ['Phone', submission.phone],
+      ['Postcode', submission.postcode || ''],
+      ['Message', submission.message || ''],
+      ['Page', submission.sourcePage],
+      ['Source', [submission.utmSource, submission.utmMedium].filter(Boolean).join(' / ')],
+      ['Campaign', submission.utmCampaign || ''],
+      ['Heard about us', submission.heardAbout || ''],
+      ['Referrer', submission.referrer || ''],
+      ['Time', submission.timestamp],
+    ],
+  });
 
   const emailResult = await sendEmail(
     {
       to: config.forms.notificationEmail,
       from: `noreply@${new URL(config.url).hostname}`,
-      subject: `New Quote Request from ${safeSubjectName}`,
+      subject: adminSubject('regular', safeSubjectName),
       html: emailHtml,
       replyTo: submission.email,
     },
@@ -184,6 +189,24 @@ export async function handleFormSubmission(
 
   // Wait for sheets write
   await sheetsPromise;
+
+  // Customer confirmation (trapezlemezes minta) — best-effort in the
+  // background; links carry utm_source=email so a return click registers
+  // as email traffic in attribution.
+  if (emailResult.success) {
+    const confirmation = sendEmail(
+      {
+        to: submission.email,
+        from: `noreply@${new URL(config.url).hostname}`,
+        subject: `We got your request — ${config.name}`,
+        html: customerConfirmationHtml({ name: submission.name }),
+        replyTo: config.forms.notificationEmail,
+      },
+      env.RESEND_API_KEY,
+      env.BREVO_API_KEY,
+    ).then(() => undefined).catch(() => undefined);
+    if (waitUntil) waitUntil(confirmation);
+  }
 
   if (!emailResult.success) {
     // CRITICAL in the fleet catalogue: both providers failed — the lead may
