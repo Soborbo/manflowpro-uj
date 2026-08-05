@@ -383,10 +383,11 @@ export interface CalculatorState {
 
 /** GTM event types */
 export type CalculatorEventType =
-  | 'calculator_start'
-  | 'calculator_step'
-  | 'calculator_option'
-  | 'quote_request'
+  | 'quote_calculator_opened'
+  | 'quote_calculator_step_completed'
+  | 'quote_calculator_option_selected'
+  | 'quote_calculator_submitted'
+  | 'quote_calculator_result_viewed'
   | 'calculator_value'
   | 'calculator_complete';
 

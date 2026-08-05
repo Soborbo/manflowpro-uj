@@ -1,0 +1,154 @@
+---
+/**
+ * QuoteResult — canonical result-page layout, ported from the
+ * painlessremovals ResultPage section order:
+ *
+ *   price hero (eyebrow → big price → validity note → social-proof strip)
+ *   decision card (what-happens-next 3 steps → primary callback CTA →
+ *                  named human → "or" divider → tel: fallback)
+ *   breakdown card (line items + honesty disclaimer)
+ *   meta bar (quote ref · validity · restart)
+ *
+ * The callback CTA is marked [data-callback-cta]; the consuming page wires
+ * it (POST to /api/contact with the stored contact + heard_about, then
+ * redirect to /thank-you). Keep value out of the dataLayer unless real.
+ */
+import { config } from '../../../config/siteConfig.example';
+
+interface BreakdownItem {
+  label: string;
+  value: string;
+}
+
+interface Props {
+  /** Formatted headline price, e.g. "£1,240" or "486 000 Ft". */
+  price: string;
+  eyebrow?: string;
+  validityNote?: string;
+  surveyNote?: string;
+  steps?: string[];
+  ctaLabel?: string;
+  personName?: string;
+  personPhoto?: string;
+  personNote?: string;
+  breakdown?: BreakdownItem[];
+  breakdownTitle?: string;
+  disclaimer?: string;
+  quoteRef?: string;
+  restartHref?: string;
+  restartLabel?: string;
+}
+
+const {
+  price,
+  eyebrow = 'Your guide price',
+  validityNote = 'excl. VAT · valid for 30 days',
+  surveyNote = 'Final price confirmed after a free survey — no obligation.',
+  steps = [
+    'We call you within one working day',
+    'Quick video or in-person survey (~15 min, free)',
+    'You receive your personalised quote',
+  ],
+  ctaLabel = 'Get Your Free Survey',
+  personName,
+  personPhoto,
+  personNote,
+  breakdown = [],
+  breakdownTitle = 'Your price breakdown',
+  disclaimer = 'Guide price based on the details you provided. Your personalised quote is confirmed after a free survey — no obligation.',
+  quoteRef,
+  restartHref = '/',
+  restartLabel = 'Start a new calculation',
+} = Astro.props;
+
+const primaryReview = config.reviews.find(r => r.primary) || config.reviews[0];
+---
+
+<section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <div class="grid lg:grid-cols-[57%_1fr] gap-4">
+
+    <!-- PRICE CARD -->
+    <div class="rounded-2xl bg-gradient-to-br from-[var(--color-primary-600)] to-[var(--color-primary-700,var(--color-primary-600))] text-white p-8 text-center">
+      <p class="text-sm uppercase tracking-wide opacity-80 mb-2">{eyebrow}</p>
+      <p class="font-extrabold leading-none mb-2 text-[52px] lg:text-[68px]">{price}</p>
+      <p class="text-sm opacity-80 mb-1">{validityNote}</p>
+      <p class="text-sm opacity-90 mb-6">{surveyNote}</p>
+
+      {primaryReview && (
+        <div class="flex items-center justify-center gap-2 text-sm bg-white/10 rounded-xl px-4 py-3">
+          <span class="text-[var(--color-accent-400,#fbbf24)]" aria-hidden="true">★★★★★</span>
+          <span class="font-semibold">{primaryReview.rating}/5</span>
+          <span class="opacity-80">from {primaryReview.count}+ {primaryReview.platform} reviews</span>
+        </div>
+      )}
+    </div>
+
+    <!-- BREAKDOWN CARD (right column on desktop) -->
+    <div class="rounded-2xl border border-gray-200 bg-white p-6 lg:row-span-2">
+      <h2 class="text-lg font-bold text-[var(--color-dark)] mb-4">{breakdownTitle}</h2>
+      {breakdown.length > 0 && (
+        <dl class="divide-y divide-gray-100 mb-4">
+          {breakdown.map(item => (
+            <div class="flex justify-between py-2 text-sm">
+              <dt class="text-gray-600">{item.label}</dt>
+              <dd class="font-medium text-[var(--color-dark)]">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <p class="text-xs text-gray-500">{disclaimer}</p>
+    </div>
+
+    <!-- DECISION CARD -->
+    <div class="rounded-2xl border border-gray-200 bg-white p-6">
+      <h2 class="text-lg font-bold text-[var(--color-dark)] mb-4">What happens next</h2>
+      <ol class="relative mb-6 space-y-4">
+        {steps.map((step, i) => (
+          <li class="flex gap-3 text-sm text-gray-700">
+            <span class="flex-shrink-0 w-6 h-6 rounded-full bg-[var(--color-primary-600)] text-white text-xs font-bold flex items-center justify-center">{i + 1}</span>
+            <span>{step}</span>
+          </li>
+        ))}
+      </ol>
+
+      <button
+        type="button"
+        data-callback-cta
+        data-cta="quote-callback"
+        class="w-full py-4 rounded-xl bg-[var(--color-accent-600,var(--color-primary-600))] text-white font-bold text-lg shadow-lg hover:-translate-y-[2px] active:translate-y-0 transition-transform"
+      >
+        {ctaLabel}
+      </button>
+
+      {personName && (
+        <div class="flex items-center gap-3 mt-5">
+          {personPhoto && <img src={personPhoto} alt={personName} width="56" height="56" class="w-14 h-14 rounded-full object-cover" loading="lazy" />}
+          <p class="text-sm text-gray-600">
+            {personNote || `${personName} or one of our team will call you to arrange a quick, no-cost, no-obligation call.`}
+          </p>
+        </div>
+      )}
+
+      <div class="flex items-center gap-3 my-4" aria-hidden="true">
+        <span class="h-px flex-1 bg-gray-200"></span>
+        <span class="text-xs text-gray-400 uppercase">or</span>
+        <span class="h-px flex-1 bg-gray-200"></span>
+      </div>
+
+      <a
+        href={`tel:${config.contact.phone}`}
+        class="block w-full py-3 rounded-xl border-2 border-[var(--color-primary-600)] text-[var(--color-primary-600)] font-semibold text-center"
+        data-cta="quote-phone"
+      >
+        {config.contact.phoneDisplay}
+      </a>
+      <p class="text-xs text-gray-400 text-center mt-2">{config.contact.hours || 'Mon–Fri 9am–5pm'}</p>
+    </div>
+  </div>
+
+  <!-- META BAR -->
+  <div class="flex flex-wrap items-center justify-between gap-2 mt-4 text-xs text-gray-500">
+    <span>{quoteRef && `Quote ref: ${quoteRef.slice(0, 8).toUpperCase()} · `}{validityNote}</span>
+    <a href={restartHref} class="underline hover:text-[var(--color-primary-600)]" data-quote-restart>← {restartLabel}</a>
+  </div>
+</section>

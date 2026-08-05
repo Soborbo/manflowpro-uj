@@ -35,7 +35,7 @@ function pushEvent(event: CalculatorEvent): void {
  */
 export function trackStart(calculatorId: string): void {
   pushEvent({
-    event: 'calculator_start',
+    event: 'quote_calculator_opened',
     calculator_name: calculatorId,
   });
 }
@@ -49,7 +49,7 @@ export function trackStepView(
   stepIndex: number
 ): void {
   pushEvent({
-    event: 'calculator_step',
+    event: 'quote_calculator_step_completed',
     calculator_name: calculatorId,
     step: stepId,
     step_index: stepIndex,
@@ -65,7 +65,7 @@ export function trackOptionSelect(
   value: string
 ): void {
   pushEvent({
-    event: 'calculator_option',
+    event: 'quote_calculator_option_selected',
     calculator_name: calculatorId,
     step: stepId,
     value,
@@ -82,7 +82,7 @@ export function trackSubmit(
   phone?: string
 ): void {
   pushEvent({
-    event: 'quote_request',
+    event: 'quote_calculator_submitted',
     calculator_name: calculatorId,
     lead_id: leadId,
     ...(email && { user_email: email.trim().toLowerCase() }),
@@ -116,7 +116,7 @@ export function trackComplete(
   currency?: string
 ): void {
   pushEvent({
-    event: 'calculator_complete',
+    event: 'quote_calculator_result_viewed',
     calculator_name: calculatorId,
     quote_id: quoteId,
     ...(value !== undefined && { value }),
@@ -135,40 +135,20 @@ export function trackConversion(
   calculatorId: string,
   quoteId: string,
   value: number,
-  currency: string = 'HUF',
-  email?: string,
-  phone?: string
+  currency: string = 'HUF'
 ): void {
-  // Push to dataLayer for GTM to pick up
+  // EVENT METADATA ONLY — never PII, not even hashed (CLAUDE.md §15).
+  // Advanced Matching happens on the SERVER leg (CRM → gateway → CAPI) with
+  // the shared event_id; pushing email/phone here (as the monorepo version
+  // did) leaks PII into GTM/GA4 and is forbidden fleet-wide. No Zaraz either
+  // (soborbo-tracking: "No Zaraz, no Stape").
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({
-    event: 'conversion',
-    transaction_id: quoteId,
-    value,
-    currency,
+    event: 'quote_calculator_submitted',
+    event_id: quoteId,
     calculator_name: calculatorId,
-    ...(email && {
-      user_provided_data: {
-        email: email.trim().toLowerCase(),
-        ...(phone && { phone_number: phone.replace(/\s/g, '') }),
-      },
-    }),
+    ...(value > 0 && currency ? { value, currency } : {}),
   });
-
-  // Also track with Zaraz if available
-  if ((window as any).zaraz?.track) {
-    try {
-      (window as any).zaraz.track('Lead', {
-        value,
-        currency,
-        event_id: quoteId,
-        ...(email && { email: email.trim().toLowerCase() }),
-        ...(phone && { phone }),
-      });
-    } catch (e) {
-      console.error('[Calculator] Zaraz tracking error:', e);
-    }
-  }
 }
 
 // =============================================================================
