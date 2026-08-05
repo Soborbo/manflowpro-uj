@@ -2,11 +2,23 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/navigation/Header.astro';
 import Footer from '../components/navigation/Footer.astro';
-import Button from '../components/ui/Button.astro';
 import { config } from '../config/siteConfig.example';
-import { t } from '../i18n/utils';
+import { t, tArray } from '../i18n/utils';
+
+export const prerender = true;
+
+// No conversion event is pushed on this page. The conversion is pushed once by
+// the form handler, with the server-returned event_id, after the lead is
+// confirmed; a push on page load re-counts every refresh, back-button return
+// and bookmark hit.
+const nextSteps = tArray<string>('thankYou.steps');
 ---
 
+<!--
+  robots="noindex,follow" is the only thing keeping this URL out of the index —
+  robots.txt no longer disallows it, precisely so the tag can be read. Do not
+  add a Disallow back.
+-->
 <BaseLayout
   title="Thank You"
   description="Your quote request has been received."
@@ -25,29 +37,31 @@ import { t } from '../i18n/utils';
 
     <h1 class="text-3xl font-extrabold text-[var(--color-dark)] mb-4">{t('thankYou.heading')}</h1>
     <p class="text-lg text-gray-600 mb-2">{t('thankYou.message')}</p>
-    <p class="text-gray-500 mb-8">{t('thankYou.responseTime')}</p>
+    <p class="text-gray-500 mb-10">{t('thankYou.responseTime')}</p>
 
-    <div class="space-y-4">
-      <Button href="/services/" variant="primary" size="lg">{t('thankYou.nextSteps')}</Button>
-      <p class="text-sm text-gray-500">
-        Or call us directly: <a href={`tel:${config.contact.phone}`} class="text-[var(--color-primary-600)] hover:underline">{config.contact.phoneDisplay}</a>
-      </p>
-    </div>
+    {nextSteps.length > 0 && (
+      <div class="text-left max-w-md mx-auto rounded-xl border border-gray-200 bg-white p-6 mb-8">
+        <h2 class="font-bold text-[var(--color-dark)] mb-4">{t('thankYou.whatNextHeading')}</h2>
+        <ol class="space-y-3">
+          {nextSteps.map((step, i) => (
+            <li class="flex gap-3">
+              <span class="shrink-0 w-6 h-6 rounded-full bg-[var(--color-primary-100)] text-[var(--color-primary-700)] text-xs font-bold flex items-center justify-center" aria-hidden="true">{i + 1}</span>
+              <span class="text-sm text-gray-600">{step}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    )}
+
+    <!-- The number we ring from, before the phone rings from an unknown number. -->
+    <p class="text-sm text-gray-600 mb-2">{t('thankYou.saveNumber')}</p>
+    <p class="mb-10">
+      <a href={`tel:${config.contact.phone}`} class="text-lg font-semibold text-[var(--color-primary-600)] hover:underline">{config.contact.phoneDisplay}</a>
+    </p>
+
+    <!-- Browsing is a secondary action on this page, not the primary one. -->
+    <a href="/services/" class="text-sm font-medium text-[var(--color-primary-600)] hover:underline">{t('thankYou.nextSteps')}</a>
   </section>
 
   <Footer slot="footer" />
-
-  <!-- Conversion tracking -->
-  <Fragment slot="head-extra">
-    <script is:inline>
-      if (typeof window !== 'undefined') {
-        window.dataLayer = window.dataLayer || [];
-        window.dataLayer.push({
-          event: 'form_submit',
-          form_id: 'contact',
-          conversion_type: 'lead',
-        });
-      }
-    </script>
-  </Fragment>
 </BaseLayout>

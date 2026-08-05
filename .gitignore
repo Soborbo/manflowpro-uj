@@ -11,3 +11,8 @@ dist/
 # Script-generated image variants + OG images (npm run images; build regenerates)
 public/img/
 public/images/og/
+
+# Playwright run artefacts (npm run test:e2e)
+test-results/
+playwright-report/
+.playwright-mcp/

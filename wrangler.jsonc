@@ -6,9 +6,32 @@
 
   // Rate-limit + form-dedupe store. Create per site and paste the id here:
   //   wrangler kv namespace create RATE_LIMIT_KV
+  // This is also the Astro session store (astro.config.mjs sets
+  // `sessionKVBindingName`): the Cloudflare adapter always wires a KV session
+  // driver, and left on its default it emits an id-less `SESSION` binding into
+  // the generated dist/server/wrangler.json that fails deploy. One namespace,
+  // one id to paste.
   "kv_namespaces": [
     { "binding": "RATE_LIMIT_KV", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }
   ],
+
+  // Repeated verbatim so preview deployments inherit the id too — an entry
+  // here is what stops the adapter appending its own id-less binding.
+  "previews": {
+    "kv_namespaces": [
+      { "binding": "RATE_LIMIT_KV", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }
+    ]
+  },
+
+  // OPTIONAL: Cloudflare's native Rate Limiting binding. The form pipeline uses
+  // it when present and falls back to the KV counter when it is not. The KV
+  // fallback is ADVISORY only — KV is eventually consistent across colos, so a
+  // burst can slip through, and per the fail-open rule a KV outage must never
+  // block a submission. Uncomment for an accurate, per-colo limiter; keep
+  // `namespace_id` unique per limiter within this worker, `period` is 10 or 60.
+  // "ratelimits": [
+  //   { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }
+  // ],
 
   // Non-secret vars. Fill per site (or via the dashboard). The CRM signed
   // webhook stays DORMANT until CRM_BASE_URL + CRM_COMPANY_ID are set here AND
@@ -19,7 +42,9 @@
     "CRM_COMPANY_ID": "",
     "CRM_WEBHOOK_SOURCE": "website",
     // Error-pipeline site id — set to this worker's script name so the
-    // notifier attributes reports to the right site.
+    // notifier attributes reports to the right site. astro.config.mjs reads
+    // this value at build time and inlines it into the client bundle as
+    // import.meta.env.PUBLIC_SITE_ID, so the two legs can never disagree.
     "PUBLIC_SITE_ID": "leadgen-starter"
   },
 

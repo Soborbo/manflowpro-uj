@@ -24,10 +24,12 @@ Painless Removals is a family-run removal company based in Bristol, serving the 
 - Phone: 0117 123 4567
 - Email: hello@painlessremovals.co.uk
 - Address: 42 Southmead Road, Bristol, BS10 5DL
-- Get a quote: /contact/
+- Get a quote: /quote/
+- Request a callback: /contact/
 
 ## Key Pages
 - Homepage: /
+- Instant quote: /quote/
 - About: /about/
 - Services: /services/
 - Areas: /areas/

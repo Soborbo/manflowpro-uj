@@ -1,30 +1,108 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { pushLeadConversion, pushContactConversion } from '../src/lib/tracking/events';
+import {
+  pushLeadConversion,
+  pushContactConversion,
+  trackCalculatorStart,
+  trackCalculatorStep,
+  trackCalculatorOption,
+  trackAttributionSelected,
+  trackAttributionSkipped,
+} from '../src/lib/tracking/events';
+import { hasAnalyticsConsent, hasMarketingConsent, getConsentState, isConsentKnown } from '../src/lib/tracking/consent';
+import { CODE_SHADOW_CONFLICTS, getErrorCodeDef, UNKNOWN_CODE_DEF, ALL_CODES } from '../src/lib/errors/codes';
 
 // events.ts only touches `window` at call time, so a per-test stub is enough —
-// no jsdom. Default consent = marketing granted; individual tests override it.
+// no jsdom. `getCkyConsent` is CookieYes' real browser API and `advertisement`
+// is its real name for the marketing category.
 type TestWindow = {
   dataLayer: Record<string, unknown>[];
-  CookieYes: { getConsent: () => Record<string, boolean> };
+  getCkyConsent?: () => { categories: Record<string, unknown>; isUserActionCompleted: boolean };
+  CookieYes?: { getConsent?: () => Record<string, unknown> };
 };
 
-function setup(marketing = true): Record<string, unknown>[] {
+function setWindow(win: Partial<TestWindow>): Record<string, unknown>[] {
   const layer: Record<string, unknown>[] = [];
-  (globalThis as unknown as { window: TestWindow }).window = {
-    dataLayer: layer,
-    CookieYes: { getConsent: () => ({ marketing, analytics: true }) },
-  };
+  (globalThis as unknown as { window: TestWindow }).window = { dataLayer: layer, ...win } as TestWindow;
   return layer;
 }
 
+/** CookieYes present and answering, via its documented global. */
+function setup(marketing = true, analytics = true): Record<string, unknown>[] {
+  return setWindow({
+    getCkyConsent: () => ({
+      categories: { necessary: true, functional: true, analytics, advertisement: marketing },
+      isUserActionCompleted: true,
+    }),
+  });
+}
+
 beforeEach(() => setup());
+
+describe('consent gate', () => {
+  it('reads CookieYes\' real getCkyConsent() API, mapping `advertisement` to marketing', () => {
+    setup(true, false);
+    expect(hasMarketingConsent()).toBe(true);
+    expect(hasAnalyticsConsent()).toBe(false);
+    expect(isConsentKnown()).toBe(true);
+  });
+
+  it('denies when the CMP answers with the category denied', () => {
+    setup(false, false);
+    expect(hasMarketingConsent()).toBe(false);
+    expect(hasAnalyticsConsent()).toBe(false);
+  });
+
+  // The regression that swallowed every conversion: the old code called a
+  // getConsent() that does not exist, got {}, and denied forever.
+  it('GRANTS when no CMP answers at all — a missing/renamed vendor API must never deny forever', () => {
+    setWindow({});
+    expect(isConsentKnown()).toBe(false);
+    expect(hasMarketingConsent()).toBe(true);
+    expect(hasAnalyticsConsent()).toBe(true);
+  });
+
+  it('GRANTS when the CMP global exists but returns an empty category map', () => {
+    setWindow({ getCkyConsent: () => ({ categories: {}, isUserActionCompleted: false }) });
+    expect(isConsentKnown()).toBe(false);
+    expect(hasMarketingConsent()).toBe(true);
+  });
+
+  it('falls back to the legacy window.CookieYes.getConsent() shape', () => {
+    setWindow({ CookieYes: { getConsent: () => ({ analytics: true, marketing: false }) } });
+    expect(isConsentKnown()).toBe(true);
+    expect(hasAnalyticsConsent()).toBe(true);
+    expect(hasMarketingConsent()).toBe(false);
+  });
+
+  it('accepts the cookie-style "yes"/"no" values the CMP writes', () => {
+    setWindow({ CookieYes: { getConsent: () => ({ necessary: 'yes', analytics: 'no', advertisement: 'yes' }) } });
+    expect(hasAnalyticsConsent()).toBe(false);
+    expect(hasMarketingConsent()).toBe(true);
+  });
+
+  it('always reports `necessary` as granted', () => {
+    setup(false, false);
+    expect(getConsentState().necessary).toBe(true);
+  });
+
+  it('does not throw when the CMP global itself throws', () => {
+    setWindow({ getCkyConsent: () => { throw new Error('cmp exploded'); } });
+    expect(() => hasMarketingConsent()).not.toThrow();
+    expect(hasMarketingConsent()).toBe(true);
+  });
+});
 
 describe('pushLeadConversion', () => {
   it('omits value AND currency entirely when there is no positive value (CLAUDE.md §3)', () => {
     const layer = setup();
     pushLeadConversion({ eventId: 'e1', formId: 'contact' });
     expect(layer).toHaveLength(1);
-    expect(layer[0]).toEqual({ event: 'quote_calculator_submitted', event_id: 'e1', form_id: 'contact' });
+    expect(layer[0]).toEqual({
+      event: 'quote_calculator_submitted',
+      event_id: 'e1',
+      form_id: 'contact',
+      marketing_consent: true,
+    });
     expect('value' in layer[0]).toBe(false);
     expect('currency' in layer[0]).toBe(false);
   });
@@ -48,6 +126,12 @@ describe('pushLeadConversion', () => {
     expect('value' in layer[0]).toBe(false);
   });
 
+  it('carries calculator_name when the calculator funnel supplies one', () => {
+    const layer = setup();
+    pushLeadConversion({ eventId: 'e1', formId: 'quote', calculatorName: 'removals' });
+    expect(layer[0]).toMatchObject({ calculator_name: 'removals' });
+  });
+
   it('NEVER puts PII (hashed or raw) on the dataLayer (CLAUDE.md §15)', () => {
     const layer = setup();
     pushLeadConversion({ eventId: 'e1', formId: 'contact', value: 250, currency: 'GBP' });
@@ -56,8 +140,17 @@ describe('pushLeadConversion', () => {
     expect(json).not.toContain('sha256');
   });
 
-  it('pushes nothing without marketing consent', () => {
-    const layer = setup(false);
+  it('still fires for an analytics-consented visitor who denied ads, flagged for GTM', () => {
+    const layer = setup(false, true);
+    pushLeadConversion({ eventId: 'e1', formId: 'contact' });
+    // The lead is real and GA4 must count it; only the AD tag is gated, and
+    // that decision belongs to GTM/Consent Mode, not to this push.
+    expect(layer).toHaveLength(1);
+    expect(layer[0]).toMatchObject({ marketing_consent: false });
+  });
+
+  it('pushes nothing without analytics consent', () => {
+    const layer = setup(false, false);
     pushLeadConversion({ eventId: 'e1', formId: 'contact' });
     expect(layer).toHaveLength(0);
   });
@@ -67,12 +160,79 @@ describe('pushContactConversion', () => {
   it('pushes metadata only — no user_data / sha256', () => {
     const layer = setup();
     pushContactConversion({ eventId: 'e2', formId: 'contact' });
-    expect(layer[0]).toEqual({ event: 'contact_form_submitted', event_id: 'e2', form_id: 'contact' });
+    expect(layer[0]).toEqual({
+      event: 'contact_form_submitted',
+      event_id: 'e2',
+      form_id: 'contact',
+      marketing_consent: true,
+    });
   });
 
-  it('pushes nothing without marketing consent', () => {
-    const layer = setup(false);
+  it('still fires for an analytics-consented visitor who denied ads, flagged for GTM', () => {
+    const layer = setup(false, true);
+    pushContactConversion({ eventId: 'e2', formId: 'contact' });
+    expect(layer).toHaveLength(1);
+    expect(layer[0]).toMatchObject({ marketing_consent: false });
+  });
+
+  it('pushes nothing without analytics consent', () => {
+    const layer = setup(false, false);
     pushContactConversion({ eventId: 'e2', formId: 'contact' });
     expect(layer).toHaveLength(0);
+  });
+
+  it('still fires when the CMP is absent — a consented lead must reach Google Ads', () => {
+    const layer = setWindow({});
+    pushContactConversion({ eventId: 'e3', formId: 'contact' });
+    expect(layer).toHaveLength(1);
+  });
+});
+
+describe('canonical event names', () => {
+  it('uses the fleet-canonical calculator names and the shared calculator_name key', () => {
+    const layer = setup();
+    trackCalculatorStart('removals');
+    trackCalculatorStep('removals', 'size', 1);
+    trackCalculatorOption('removals', 'size', '3-bed');
+    expect(layer.map(e => e.event)).toEqual([
+      'quote_calculator_opened',
+      'quote_calculator_step_completed',
+      'quote_calculator_option_selected',
+    ]);
+    expect(layer.every(e => e.calculator_name === 'removals')).toBe(true);
+  });
+
+  it('emits attribution_selected / attribution_skipped', () => {
+    const layer = setup();
+    trackAttributionSelected('google');
+    trackAttributionSkipped();
+    expect(layer).toEqual([
+      { event: 'attribution_selected', attribution_source: 'google' },
+      { event: 'attribution_skipped' },
+    ]);
+  });
+
+  it('gates analytics events on analytics consent, not marketing consent', () => {
+    const layer = setup(true, false);
+    trackCalculatorStart('removals');
+    trackAttributionSkipped();
+    expect(layer).toHaveLength(0);
+  });
+});
+
+describe('error code catalogue', () => {
+  it('has no PROJECT_CODES key shadowing a global code', () => {
+    expect(CODE_SHADOW_CONFLICTS).toEqual([]);
+  });
+
+  it('resolves a known code and falls back for an unknown one', () => {
+    expect(getErrorCodeDef('CRM-WEBHOOK-001').severity).toBe('ERROR');
+    expect(getErrorCodeDef('NOT-A-REAL-CODE-999')).toBe(UNKNOWN_CODE_DEF);
+  });
+
+  it('carries every code the client tracker can emit', () => {
+    for (const code of ['IMG-LOAD-001', 'NET-RESOURCE-001', 'NET-OFFLINE-001', 'JS-UNHANDLED-001', 'JS-PROMISE-001', 'SEO-PERF-001', 'SEO-PERF-002', 'SEO-PERF-003', 'SEO-PERF-004']) {
+      expect(ALL_CODES[code], code).toBeDefined();
+    }
   });
 });

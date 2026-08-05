@@ -1,14 +1,55 @@
 import { z } from 'astro/zod';
+import { config } from '../../config/siteConfig.example';
+import { t } from '../../i18n/utils';
 
-// UK phone: 0 + 10 digits, or +44 + 10 digits (spaces/dashes stripped before validation)
-const ukPhoneRegex = /^(\+44\d{10}|0\d{10})$/;
+/**
+ * Phone validation is locale-aware off `config.locale` — a UK-only regex
+ * rejects every valid number on an hu-HU deployment.
+ *
+ * Deliberately permissive per the no-new-friction doctrine: pasted formats
+ * ("+44 (0)117 496 0000", "0044…", non-breaking spaces, en dashes) are
+ * NORMALISED, not rejected. The transform's output is what reaches the CRM and
+ * the Sheet, so validation doubles as canonicalisation.
+ */
+interface PhoneRule {
+  normalise: (value: string) => string;
+  pattern: RegExp;
+}
+
+const SEPARATORS = new RegExp('[\\s().\\-\\u00a0\\u2010-\\u2015\\u2212/]', 'g');
+
+const PHONE_RULES: Record<'gb' | 'hu', PhoneRule> = {
+  gb: {
+    normalise: (v) =>
+      v.replace(SEPARATORS, '')
+        .replace(/^00/, '+')
+        // "+44 (0)117…" collapses to "+440117…" — drop the trunk prefix.
+        .replace(/^\+440+/, '+44'),
+    // National significant number is 9 or 10 digits (01xxx landlines and 07xxx mobiles).
+    pattern: /^(\+44\d{9,10}|0\d{9,10})$/,
+  },
+  hu: {
+    normalise: (v) =>
+      v.replace(SEPARATORS, '')
+        .replace(/^00/, '+')
+        // Domestic trunk prefix 06 → country code.
+        .replace(/^06/, '+36')
+        .replace(/^\+360+/, '+36'),
+    // 8 digits for Budapest (1 + 7), 9 for mobiles and other areas.
+    pattern: /^\+36\d{8,9}$/,
+  },
+};
+
+const phoneRule = config.locale.toLowerCase().startsWith('hu') ? PHONE_RULES.hu : PHONE_RULES.gb;
 
 export const contactSchema = z.object({
-  name: z.string().min(2, 'Please enter your name').max(100),
-  email: z.string().email('Please enter a valid email'),
-  phone: z.string()
-    .transform(v => v.replace(/[\s\-()]/g, ''))
-    .pipe(z.string().regex(ukPhoneRegex, 'Please enter a valid UK phone number')),
+  // `error` (not just the min/regex message) so an absent field says "please
+  // enter your name" rather than zod's raw "expected string, received undefined".
+  name: z.string({ error: t('form.errors.nameRequired') }).min(2, t('form.errors.nameRequired')).max(100),
+  email: z.email({ error: t('form.errors.emailInvalid') }),
+  phone: z.string({ error: t('form.errors.phoneInvalid') })
+    .transform(phoneRule.normalise)
+    .pipe(z.string().regex(phoneRule.pattern, t('form.errors.phoneInvalid'))),
   // CRM requires min 2 chars; a 1-char postcode would fall into the CRM's
   // salvage path which force-drops marketing consent. Drop it instead.
   postcode: z.string().max(10).optional()
@@ -17,7 +58,7 @@ export const contactSchema = z.object({
       return t && t.length >= 2 ? t : undefined;
     }),
   message: z.string().max(2000).optional(),
-  consent: z.literal('on', { message: 'Please accept the privacy policy' }),
+  consent: z.literal('on', { message: t('form.errors.consentRequired') }),
 
   // Hidden fields
   website: z.string().max(0).optional(), // honeypot

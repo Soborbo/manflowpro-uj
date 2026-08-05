@@ -1,7 +1,13 @@
 ---
+/**
+ * GTM <noscript> fallback — goes first inside <body>.
+ * Gated on the same real-id check as Tracking.astro so a fresh clone does not
+ * embed an iframe for GTM-XXXXXXX.
+ */
 import { config } from '../../config/siteConfig.example';
+import { isConfigured } from '../../config/siteConfig';
 
-const gtmId = config.tracking.gtmId;
+const gtmId = isConfigured(config.tracking.gtmId) ? config.tracking.gtmId : undefined;
 ---
 
 {gtmId && (
@@ -11,6 +17,7 @@ const gtmId = config.tracking.gtmId;
       height="0"
       width="0"
       style="display:none;visibility:hidden"
+      title="Google Tag Manager"
     ></iframe>
   </noscript>
 )}

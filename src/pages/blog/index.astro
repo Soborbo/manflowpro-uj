@@ -7,25 +7,31 @@ import StickyMobileCTA from '../../components/cta/StickyMobileCTA.astro';
 import BlogPostList from '../../components/sections/BlogPostList.astro';
 import FinalCTA from '../../components/sections/FinalCTA.astro';
 import { config } from '../../config/siteConfig.example';
-import { collectionPageSchema } from '../../config/schema';
-import { t } from '../../i18n/utils';
+import Breadcrumbs from '../../components/navigation/Breadcrumbs.astro';
+import { collectionPageSchema, trail } from '../../config/schema';
+import { sortedPosts } from '../../data/blog';
 
-// Placeholder posts — in production, from Content Collections
-const posts = [
-  {
-    slug: 'home-removals-guide',
-    title: 'The Complete Home Removals Guide for Bristol & Bath',
-    description: 'Everything you need to know about moving house in the Bristol area.',
-    heroImage: '/images/blog/home-removals-guide.jpg',
-    publishDate: '2024-01-15',
-    author: 'jay-sheridan',
-  },
-];
+export const prerender = true;
+
+// The card title is the post's H1, not a second copy of it — src/data/blog.ts
+// is the only place a post's metadata is written down.
+const posts = sortedPosts().map(post => ({
+  slug: post.slug,
+  title: post.visualTitle,
+  description: post.description,
+  heroImage: post.heroImage,
+  publishDate: post.publishDate,
+  author: post.authorSlug,
+}));
+
+// One array, two consumers: the visible trail below and the BreadcrumbList.
+const crumbs = trail.blog();
 
 const schema = collectionPageSchema(config, {
   name: 'Blog',
   path: '/blog/',
   items: posts.map(p => ({ name: p.title, url: `/blog/${p.slug}/` })),
+  crumbs,
 });
 ---
 
@@ -37,14 +43,19 @@ const schema = collectionPageSchema(config, {
 >
   <Header slot="header" />
 
-  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-    <h1 class="text-3xl sm:text-4xl font-extrabold text-[var(--color-dark)] text-center mb-4">{t('blog.heading')}</h1>
+  <Breadcrumbs crumbs={crumbs} />
+
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+    <h1 class="text-3xl sm:text-4xl font-extrabold text-[var(--color-dark)] text-center mb-4">Moving Tips &amp; Guides</h1>
     <p class="text-lg text-gray-600 text-center max-w-2xl mx-auto mb-12">
       Practical advice and tips to make your move easier.
     </p>
   </section>
 
-  <BlogPostList posts={posts} />
+  <!-- BlogPostList defaults its heading to t('blog.heading'), which is the H1
+       one section above; the list gets its own label so the page has one H1
+       and no repeated heading text. -->
+  <BlogPostList heading="Latest Articles" posts={posts} />
   <FinalCTA heading="Need Help With Your Move?" description="Get a free quote and let us take the stress out of moving." />
 
   <Footer slot="footer" />

@@ -5,9 +5,19 @@
  * Shows current progress through calculator steps.
  * - Numbered steps
  * - Current step centered when progress bar is too wide
- * - Click to navigate BACK (not forward)
- * - Result page is NOT a step in the progress bar
+ * - Navigable steps are buttons, not links: the step machine lives on one
+ *   page, so a real href would reload it and lose the answers.
+ *   Contract: [data-progress-step="<1-based index>"].
+ *
+ * Every circle is a button UNCONDITIONALLY. `current` here is only whatever the
+ * page happened to render with — on /quote/ that is always step 1 — so deciding
+ * clickability at render time emits a strip of inert <span>s and the whole
+ * progress-bar navigation path in client/navigation.ts becomes unreachable.
+ * Which circles are actually reachable is a live question, and renderProgress()
+ * owns it via aria-disabled/tabIndex.
  */
+
+import { t } from '../../../i18n/utils';
 
 export interface Props {
   /** Current step (1-based) */
@@ -22,10 +32,6 @@ export interface Props {
   allowBackward?: boolean;
   /** Allow clicking to navigate forward (should be false) */
   allowForward?: boolean;
-  /** Calculator base path */
-  basePath?: string;
-  /** Step IDs for navigation */
-  stepIds?: string[];
   /** Show step numbers in circles */
   showNumbers?: boolean;
   /** Center current step when too wide */
@@ -43,8 +49,6 @@ const {
   clickable = true,
   allowBackward = true,
   allowForward = false,
-  basePath = '',
-  stepIds = [],
   showNumbers = true,
   centerCurrent = true,
   brandColor = 'var(--color-primary, #2563eb)',
@@ -57,21 +61,14 @@ const percentage = Math.round((current / total) * 100);
 <nav
   class:list={['calculator-progress', className]}
   style={`--brand-color: ${brandColor};`}
-  aria-label="Kalkulátor lépések"
+  aria-label={t('calculator.progress.label')}
   data-center-current={centerCurrent}
   data-current-step={current}
 >
-  {/* Progress bar */}
-  <div class="progress-bar-container">
+  {/* Progress bar — decorative; the step counter below states progress in text */}
+  <div class="progress-bar-container" aria-hidden="true">
     <div class="progress-bar-track">
-      <div
-        class="progress-bar-fill"
-        style={`width: ${percentage}%`}
-        role="progressbar"
-        aria-valuenow={current}
-        aria-valuemin={1}
-        aria-valuemax={total}
-      />
+      <div class="progress-bar-fill" style={`width: ${percentage}%`} />
     </div>
   </div>
 
@@ -82,47 +79,42 @@ const percentage = Math.round((current / total) * 100);
         const stepNum = i + 1;
         const isCompleted = stepNum < current;
         const isCurrent = stepNum === current;
-        // Navigation logic: back if allowBackward, forward if allowForward
-        const canNavigateBack = clickable && allowBackward && stepNum < current;
-        const canNavigateForward = clickable && allowForward && stepNum > current;
-        const canNavigate = canNavigateBack || canNavigateForward;
-        const stepId = stepIds[i] || `step-${stepNum}`;
-        const href = canNavigate ? `${basePath}/${stepId}` : undefined;
+        // Whether this circle is reachable RIGHT NOW is a live question the
+        // step machine answers; these props only decide whether the machine is
+        // allowed to say yes at all.
+        const navigable = clickable && (allowBackward || allowForward);
 
         return (
           <div
             class:list={['step-item', { 'is-current': isCurrent }]}
             data-step={stepNum}
           >
-            {canNavigate ? (
-              <a
-                href={href}
-                class="step-circle step-completed"
-                aria-label={labels?.[i] || `Vissza a ${stepNum}. lépéshez`}
-              >
-                {showNumbers ? (
-                  stepNum
-                ) : (
-                  <svg class="step-check" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                  </svg>
-                )}
-              </a>
-            ) : (
-              <span
-                class:list={[
-                  'step-circle',
-                  {
-                    'step-current': isCurrent,
-                    'step-completed': isCompleted && !canNavigate,
-                    'step-pending': !isCompleted && !isCurrent,
-                  },
-                ]}
-                aria-current={isCurrent ? 'step' : undefined}
-              >
-                {showNumbers ? stepNum : (isCompleted ? '✓' : stepNum)}
-              </span>
-            )}
+            <button
+              type="button"
+              data-progress-step={stepNum}
+              aria-disabled={navigable ? undefined : 'true'}
+              tabindex={navigable ? undefined : -1}
+              class:list={[
+                'step-circle',
+                {
+                  'step-current': isCurrent,
+                  'step-completed': isCompleted,
+                  'step-pending': !isCompleted && !isCurrent,
+                },
+              ]}
+              aria-current={isCurrent ? 'step' : undefined}
+              aria-label={t('calculator.progress.goToStep', { step: stepNum })}
+            >
+              {showNumbers ? (
+                stepNum
+              ) : isCompleted ? (
+                <svg class="step-check" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+              ) : (
+                stepNum
+              )}
+            </button>
 
             {labels?.[i] && (
               <span
@@ -145,42 +137,36 @@ const percentage = Math.round((current / total) * 100);
 
   {/* Step counter */}
   <p class="step-counter">
-    {current}. lépés / {total}
+    {t('calculator.progress.stepOf', { current, total })}
   </p>
 </nav>
 
 <script>
-  // Center current step if progress bar is too wide
-  document.addEventListener('DOMContentLoaded', () => {
-    const progressBars = document.querySelectorAll<HTMLElement>('.calculator-progress');
+  // Keeps the active step in view when the strip overflows. Presentation only —
+  // step changes themselves belong to the client step machine.
+  function centerCurrentStep(nav: HTMLElement): void {
+    if (nav.dataset.centerCurrent !== 'true') return;
 
-    progressBars.forEach((nav) => {
-      const shouldCenter = nav.dataset.centerCurrent === 'true';
-      const currentStep = parseInt(nav.dataset.currentStep || '1', 10);
+    const container = nav.querySelector<HTMLElement>('.steps-container');
+    const wrapper = nav.querySelector<HTMLElement>('.steps-wrapper');
+    const currentItem = nav.querySelector<HTMLElement>('.step-item.is-current');
 
-      if (!shouldCenter) return;
+    if (!container || !wrapper || !currentItem) return;
+    if (wrapper.scrollWidth <= container.clientWidth) return;
 
-      const container = nav.querySelector<HTMLElement>('.steps-container');
-      const wrapper = nav.querySelector<HTMLElement>('.steps-wrapper');
-      const currentItem = nav.querySelector<HTMLElement>('.step-item.is-current');
+    const scrollTo = currentItem.offsetLeft - container.clientWidth / 2 + currentItem.offsetWidth / 2;
+    container.scrollTo({ left: Math.max(0, scrollTo), behavior: 'smooth' });
+  }
 
-      if (!container || !wrapper || !currentItem) return;
+  function initProgressBars(): void {
+    document
+      .querySelectorAll<HTMLElement>('.calculator-progress')
+      .forEach((nav) => centerCurrentStep(nav));
+  }
 
-      // Check if content overflows
-      if (wrapper.scrollWidth > container.clientWidth) {
-        // Center the current step
-        const containerWidth = container.clientWidth;
-        const itemLeft = currentItem.offsetLeft;
-        const itemWidth = currentItem.offsetWidth;
-        const scrollTo = itemLeft - (containerWidth / 2) + (itemWidth / 2);
-
-        container.scrollTo({
-          left: Math.max(0, scrollTo),
-          behavior: 'smooth',
-        });
-      }
-    });
-  });
+  initProgressBars();
+  document.addEventListener('astro:page-load', initProgressBars);
+  window.addEventListener('calculator:step-change', initProgressBars);
 </script>
 
 <style>
@@ -245,6 +231,18 @@ const percentage = Math.round((current / total) * 100);
     text-decoration: none;
   }
 
+  button.step-circle {
+    border: 0;
+    padding: 0;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  button.step-circle:focus-visible {
+    outline: 2px solid var(--brand-color);
+    outline-offset: 2px;
+  }
+
   .step-current {
     background: var(--brand-color);
     color: white;
@@ -256,15 +254,21 @@ const percentage = Math.round((current / total) * 100);
     color: white;
   }
 
-  a.step-completed:hover {
+  button.step-circle:not([aria-disabled='true']):hover {
     filter: brightness(1.1);
     transform: scale(1.05);
+  }
+
+  /* Reachability is decided live by renderProgress(), which sets aria-disabled
+     rather than the `disabled` attribute — a disabled button is removed from
+     the accessibility tree, and the step it names still has to be announceable. */
+  button.step-circle[aria-disabled='true'] {
+    cursor: not-allowed;
   }
 
   .step-pending {
     background: #e5e7eb;
     color: #9ca3af;
-    cursor: not-allowed;
   }
 
   .step-check {

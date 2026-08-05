@@ -20,7 +20,7 @@ import { config } from '../../config/siteConfig.example';
       {config.cta.mobileCall}
     </a>
     <a
-      href="/contact/"
+      href={config.forms.quotePath}
       class="flex-1 flex items-center justify-center gap-2 py-3 rounded-lg bg-[var(--color-primary-600)] text-white font-semibold text-sm"
       data-cta="mobile-calculator"
     >
@@ -35,25 +35,23 @@ import { config } from '../../config/siteConfig.example';
     // Only apply on mobile (matches lg:hidden CSS)
     const mql = window.matchMedia('(max-width: 1023px)');
 
-    function handleMobileBar(matches: boolean) {
-      if (matches) {
-        document.body.style.paddingBottom = '72px';
-      } else {
-        document.body.style.paddingBottom = '';
-      }
+    function reserveSpace(matches: boolean) {
+      document.body.style.paddingBottom = matches
+        ? `${mobileBar!.offsetHeight || 72}px`
+        : '';
     }
 
+    // Short delay, not six seconds: on mobile this bar carries the only phone
+    // number below the header, and high-intent visitors decide long before
+    // then. Long enough not to fight the first paint, short enough to be there
+    // when the thumb arrives.
     setTimeout(() => {
       mobileBar.classList.remove('opacity-0', 'pointer-events-none');
       mobileBar.classList.add('opacity-100', 'pointer-events-auto');
-      // Measure actual height after visible
-      const height = mobileBar.offsetHeight || 72;
-      if (mql.matches) {
-        document.body.style.paddingBottom = `${height}px`;
-      }
-    }, 6000); // 6s delay — fleet convention (olcsokontenerhaz reference)
+      reserveSpace(mql.matches);
+    }, 1500);
 
-    handleMobileBar(mql.matches);
-    mql.addEventListener('change', (e) => handleMobileBar(e.matches));
+    reserveSpace(mql.matches);
+    mql.addEventListener('change', (e) => reserveSpace(e.matches));
   }
 </script>

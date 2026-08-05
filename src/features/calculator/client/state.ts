@@ -1,16 +1,21 @@
 /**
  * @leadgen/calculator - State Management
  *
- * localStorage persistence and state management.
- * CLIENT-ONLY - Do not import in server context.
+ * The single source of truth for the funnel: the view is always derived from
+ * this, never the other way round.
+ *
+ * Storage rules:
+ *   - localStorage is best-effort. Safari private mode and "block cookies"
+ *     throw on setItem; a funnel that loses its state there cannot advance at
+ *     all, so an in-memory store takes over and the session still completes.
+ *   - Anything read back is untrusted input (stale schema from a previous
+ *     build, another tab, a user editing devtools) and is validated before use.
+ *   - NEVER persist contact details here. The contact step posts straight to
+ *     the API; localStorage survives the session and the shareable hash would
+ *     carry it into a URL.
  */
 
 import type { CalculatorState } from '../types';
-
-// Browser guard
-if (typeof window === 'undefined') {
-  throw new Error('@leadgen/calculator/client/state can only be used in browser');
-}
 
 // =============================================================================
 // Constants
@@ -19,38 +24,87 @@ if (typeof window === 'undefined') {
 const STORAGE_PREFIX = 'calc_';
 const STATE_VERSION = 1;
 
+/** Older state is dropped: a half-finished funnel from last month is noise. */
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
 // =============================================================================
 // Storage Helpers
 // =============================================================================
+
+/** Fallback store for browsers that refuse localStorage entirely. */
+const memoryStore = new Map<string, string>();
+let useMemoryStore = false;
 
 function getStorageKey(calculatorId: string): string {
   return `${STORAGE_PREFIX}${calculatorId}_v${STATE_VERSION}`;
 }
 
 function safeGetItem(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
+  if (!useMemoryStore) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      useMemoryStore = true;
+    }
   }
+  return memoryStore.get(key) ?? null;
 }
 
 function safeSetItem(key: string, value: string): boolean {
-  try {
-    localStorage.setItem(key, value);
-    return true;
-  } catch {
-    return false;
+  if (!useMemoryStore) {
+    try {
+      localStorage.setItem(key, value);
+      return true;
+    } catch {
+      useMemoryStore = true;
+    }
   }
+  memoryStore.set(key, value);
+  return true;
 }
 
 function safeRemoveItem(key: string): boolean {
+  memoryStore.delete(key);
   try {
     localStorage.removeItem(key);
-    return true;
   } catch {
     return false;
   }
+  return true;
+}
+
+// =============================================================================
+// Validation
+// =============================================================================
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Accept only a state that this build can actually drive. A shape mismatch
+ * means a previous version of the site (or a corrupted write) and is reset
+ * rather than half-trusted.
+ */
+export function isValidState(value: unknown): value is CalculatorState {
+  if (!isPlainObject(value)) return false;
+  if (typeof value.currentStep !== 'number' || !Number.isInteger(value.currentStep)) return false;
+  if (value.currentStep < 0) return false;
+  if (!isPlainObject(value.answers)) return false;
+  if (typeof value.startedAt !== 'number' || !Number.isFinite(value.startedAt)) return false;
+  if (value.quoteId !== undefined && typeof value.quoteId !== 'string') return false;
+  if (value.updatedAt !== undefined && typeof value.updatedAt !== 'number') return false;
+  return true;
+}
+
+function freshState(): CalculatorState {
+  const now = Date.now();
+  return { currentStep: 0, answers: {}, startedAt: now, updatedAt: now };
+}
+
+function isStale(state: CalculatorState): boolean {
+  const touched = state.updatedAt ?? state.startedAt;
+  return !Number.isFinite(touched) || Date.now() - touched > MAX_AGE_MS;
 }
 
 // =============================================================================
@@ -58,7 +112,8 @@ function safeRemoveItem(key: string): boolean {
 // =============================================================================
 
 /**
- * Get calculator state from localStorage
+ * Get calculator state. Always returns a usable state: corrupt, foreign or
+ * stale storage resets instead of poisoning the funnel.
  */
 export function getState(calculatorId: string): CalculatorState {
   const key = getStorageKey(calculatorId);
@@ -66,22 +121,21 @@ export function getState(calculatorId: string): CalculatorState {
 
   if (stored) {
     try {
-      return JSON.parse(stored) as CalculatorState;
+      const parsed: unknown = JSON.parse(stored);
+      if (isValidState(parsed) && !isStale(parsed)) {
+        return parsed;
+      }
     } catch {
-      // Invalid JSON, reset
+      // Invalid JSON — fall through to a fresh state.
     }
+    safeRemoveItem(key);
   }
 
-  // Default state
-  return {
-    currentStep: 0,
-    answers: {},
-    startedAt: Date.now(),
-  };
+  return freshState();
 }
 
 /**
- * Save calculator state to localStorage
+ * Save calculator state to storage
  */
 export function setState(calculatorId: string, state: Partial<CalculatorState>): void {
   const key = getStorageKey(calculatorId);
@@ -90,26 +144,41 @@ export function setState(calculatorId: string, state: Partial<CalculatorState>):
   const newState: CalculatorState = {
     ...current,
     ...state,
+    updatedAt: Date.now(),
   };
 
   safeSetItem(key, JSON.stringify(newState));
 }
 
 /**
- * Set a single answer
+ * Set a single answer. `undefined` clears it, so an emptied field does not
+ * persist as a stale value.
  */
 export function setAnswer(calculatorId: string, stepId: string, value: unknown): void {
-  const state = getState(calculatorId);
-  state.answers[stepId] = value;
-  setState(calculatorId, { answers: state.answers });
+  if (!stepId) return;
+
+  const answers = { ...getState(calculatorId).answers };
+  if (value === undefined) {
+    delete answers[stepId];
+  } else {
+    answers[stepId] = value;
+  }
+
+  setState(calculatorId, { answers });
+}
+
+/**
+ * Remove a single answer
+ */
+export function clearAnswer(calculatorId: string, stepId: string): void {
+  setAnswer(calculatorId, stepId, undefined);
 }
 
 /**
  * Get a single answer
  */
 export function getAnswer(calculatorId: string, stepId: string): unknown {
-  const state = getState(calculatorId);
-  return state.answers[stepId];
+  return getState(calculatorId).answers[stepId];
 }
 
 /**
@@ -123,15 +192,15 @@ export function getAnswers(calculatorId: string): Record<string, unknown> {
  * Clear calculator state
  */
 export function clearState(calculatorId: string): void {
-  const key = getStorageKey(calculatorId);
-  safeRemoveItem(key);
+  safeRemoveItem(getStorageKey(calculatorId));
 }
 
 /**
  * Set current step
  */
 export function setCurrentStep(calculatorId: string, stepIndex: number): void {
-  setState(calculatorId, { currentStep: stepIndex });
+  const safeIndex = Number.isInteger(stepIndex) && stepIndex > 0 ? stepIndex : 0;
+  setState(calculatorId, { currentStep: safeIndex });
 }
 
 /**
@@ -142,7 +211,8 @@ export function getCurrentStep(calculatorId: string): number {
 }
 
 /**
- * Generate quote ID
+ * Generate quote ID — a human-quotable reference, NOT a tracking event_id.
+ * The dedup key for the Pixel/CAPI legs is the server-returned UUID.
  */
 export function generateQuoteId(): string {
   const timestamp = Date.now().toString(36);

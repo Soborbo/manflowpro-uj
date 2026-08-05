@@ -1,7 +1,78 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
+import { config as siteConfig } from './src/config/siteConfig.example.js';
+
+/**
+ * wrangler.jsonc is JSON with comments and is the canonical home of the
+ * worker's non-secret vars. Parsed here (string-aware comment strip, no new
+ * dependency) so build-time values cannot drift from the runtime ones.
+ */
+function readWranglerConfig() {
+  let raw;
+  try {
+    raw = readFileSync(new URL('./wrangler.jsonc', import.meta.url), 'utf-8');
+  } catch {
+    return {};
+  }
+
+  let out = '';
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < raw.length; i++) {
+    const char = raw[i];
+    if (inString) {
+      out += char;
+      if (escaped) escaped = false;
+      else if (char === '\\') escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') {
+      inString = true;
+      out += char;
+      continue;
+    }
+    if (char === '/' && raw[i + 1] === '/') {
+      while (i < raw.length && raw[i] !== '\n') i++;
+      out += '\n';
+      continue;
+    }
+    if (char === '/' && raw[i + 1] === '*') {
+      i += 2;
+      while (i < raw.length && !(raw[i] === '*' && raw[i + 1] === '/')) i++;
+      i++;
+      continue;
+    }
+    out += char;
+  }
+
+  try {
+    return JSON.parse(out.replace(/,(\s*[}\]])/g, '$1'));
+  } catch {
+    return {};
+  }
+}
+
+const wrangler = readWranglerConfig();
+
+/**
+ * Error-pipeline site id. BaseLayout reads it as `import.meta.env.PUBLIC_SITE_ID`
+ * in a client script, which Vite inlines at BUILD time — the wrangler `vars`
+ * entry is runtime-only and never reaches the browser bundle. Resolution order:
+ * CI/deploy env override → wrangler.jsonc vars → worker name. Without this every
+ * client-side error report is attributed to 'unknown'.
+ */
+const SITE_ID =
+  process.env.PUBLIC_SITE_ID || wrangler.vars?.PUBLIC_SITE_ID || wrangler.name || 'unknown';
+
+/**
+ * Paths kept out of the sitemap. Prefix-matched, never substring-matched: a
+ * substring rule would silently drop e.g. /blog/privacy-tips/.
+ */
+const SITEMAP_EXCLUDED_PREFIXES = ['/thank-you', '/privacy', '/terms'];
 
 export default defineConfig({
   output: 'server',
@@ -9,20 +80,43 @@ export default defineConfig({
   adapter: cloudflare({
     platformProxy: { enabled: true },
     imageService: 'compile',
+    // Astro sessions are unused here, but the adapter always wires a KV session
+    // driver and would otherwise emit an id-less `SESSION` binding into
+    // dist/server/wrangler.json that blocks `wrangler deploy`. Pointing the
+    // driver at the namespace the site already creates keeps deploys to ONE
+    // KV namespace and no undeclared bindings.
+    sessionKVBindingName: 'RATE_LIMIT_KV',
   }),
   image: {
     service: { entrypoint: 'astro/assets/services/sharp' },
   },
-  site: 'https://painlessremovals.co.uk',
+  /**
+   * ONE source for the host. `site` drives the sitemap and the request URL
+   * Astro hands the middleware while prerendering; siteConfig drives every
+   * canonical tag, the JSON-LD graph and the middleware's own canonical host.
+   * A template that asks a clone to set its domain in two unlinked places gets
+   * a www/non-www disagreement exactly where it hurts most.
+   */
+  site: siteConfig.seo?.canonicalBase || siteConfig.url,
   vite: {
     plugins: [tailwindcss()],
+    define: {
+      'import.meta.env.PUBLIC_SITE_ID': JSON.stringify(SITE_ID),
+    },
   },
   integrations: [
     sitemap({
-      filter: (page) =>
-        !page.includes('/thank-you') &&
-        !page.includes('/privacy') &&
-        !page.includes('/terms'),
+      filter: (page) => {
+        let pathname;
+        try {
+          pathname = new URL(page).pathname;
+        } catch {
+          pathname = page;
+        }
+        return !SITEMAP_EXCLUDED_PREFIXES.some(
+          (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+        );
+      },
     }),
   ],
 });

@@ -1,36 +1,41 @@
 ---
 /**
  * Tracking component — goes in <head>
- * CookieYes consent banner + Consent Mode v2 defaults + GTM
+ * Consent Mode v2 defaults + CookieYes consent banner + GTM, in that order.
  */
 import { config } from '../../config/siteConfig.example';
+import { isConfigured } from '../../config/siteConfig';
 
 interface Props {
+  /** Overrides `tracking.cookieYesId`; leave unset to use the site config. */
   cookieYesId?: string;
   deferGtmMs?: number;
 }
 
 const {
-  cookieYesId,
+  cookieYesId = config.tracking.cookieYesId,
   deferGtmMs = 0,
 } = Astro.props;
 
-const gtmId = config.tracking.gtmId;
+// A fresh clone ships placeholder ids. Loading a tag manager for GTM-XXXXXXX
+// 404s on every page view and paints a banner for a CookieYes account that
+// does not exist, so both render only once a real id is configured.
+const gtmId = isConfigured(config.tracking.gtmId) ? config.tracking.gtmId : undefined;
+const cmpId = isConfigured(cookieYesId) ? cookieYesId : undefined;
 ---
 
-{/* CookieYes consent banner */}
-{cookieYesId && (
-  <script
-    id="cookieyes"
-    type="text/javascript"
-    src={`https://cdn-cookieyes.com/client_data/${cookieYesId}/script.js`}
-  ></script>
-)}
-
-{/* Consent Mode v2 defaults — BEFORE GTM */}
-<script>
+{/*
+  Consent Mode v2 defaults — MUST evaluate before GTM and before the CMP.
+  `is:inline` is load-bearing: an Astro <script> without it is bundled as a
+  deferred module, while the GTM snippet below uses `define:vars` (which forces
+  is:inline + synchronous). A deferred defaults script therefore runs AFTER
+  GTM, and `wait_for_update` cannot rescue defaults that were never set. Plain
+  JS only — an inline script is not compiled, so TypeScript syntax here is a
+  runtime SyntaxError.
+*/}
+<script is:inline>
   window.dataLayer = window.dataLayer || [];
-  function gtag(..._args: any[]) { window.dataLayer.push(arguments as unknown as Record<string, unknown>); }
+  function gtag() { window.dataLayer.push(arguments); }
   gtag('consent', 'default', {
     ad_storage: 'denied',
     ad_user_data: 'denied',
@@ -50,9 +55,19 @@ const gtmId = config.tracking.gtmId;
   gtag('set', 'url_passthrough', true);
 </script>
 
+{/* CookieYes consent banner — after the defaults, before GTM */}
+{cmpId && (
+  <script
+    is:inline
+    id="cookieyes"
+    type="text/javascript"
+    src={`https://cdn-cookieyes.com/client_data/${cmpId}/script.js`}
+  ></script>
+)}
+
 {/* GTM */}
 {gtmId && (
-  <script define:vars={{ gtmId, deferGtmMs }}>
+  <script is:inline define:vars={{ gtmId, deferGtmMs }}>
     function loadGTM() {
       (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
       new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],

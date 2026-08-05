@@ -1,5 +1,10 @@
 /**
- * Google Sheets API — service account auth with Web Crypto JWT
+ * Google Sheets API — service account auth with Web Crypto JWT.
+ *
+ * Formula-injection protection is `valueInputOption=RAW` in `appendRow`: with
+ * RAW a leading `=`, `+`, `-` or `@` is stored as text and never evaluated.
+ * Ingestion sanitisation does NOT provide this — do not "optimise" RAW to
+ * USER_ENTERED.
  */
 
 interface SheetsConfig {
@@ -7,6 +12,9 @@ interface SheetsConfig {
   privateKey: string;
   sheetId: string;
 }
+
+const TOKEN_TIMEOUT_MS = 8000;
+const APPEND_TIMEOUT_MS = 10000;
 
 async function createJWT(config: SheetsConfig): Promise<string> {
   const header = { alg: 'RS256', typ: 'JWT' };
@@ -56,10 +64,10 @@ async function createJWT(config: SheetsConfig): Promise<string> {
   return `${signingInput}.${sigB64}`;
 }
 
-let cachedToken: { token: string; expires: number } | null = null;
+let cachedToken: { account: string; token: string; expires: number } | null = null;
 
 async function getAccessToken(config: SheetsConfig): Promise<string> {
-  if (cachedToken && Date.now() < cachedToken.expires) {
+  if (cachedToken && cachedToken.account === config.serviceAccountEmail && Date.now() < cachedToken.expires) {
     return cachedToken.token;
   }
 
@@ -72,13 +80,26 @@ async function getAccessToken(config: SheetsConfig): Promise<string> {
       grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
       assertion: jwt,
     }),
+    signal: AbortSignal.timeout(TOKEN_TIMEOUT_MS),
   });
 
-  const data = await res.json() as { access_token: string; expires_in: number };
+  // Unchecked, a revoked or clock-skewed service account yields
+  // `Authorization: Bearer undefined` and every append 401s in silence.
+  if (!res.ok) {
+    const detail = (await res.text().catch(() => '')).slice(0, 200);
+    throw new Error(`Google OAuth ${res.status}: ${detail || 'no body'}`);
+  }
 
+  const data = (await res.json().catch(() => ({}))) as { access_token?: unknown; expires_in?: unknown };
+  if (typeof data.access_token !== 'string' || !data.access_token) {
+    throw new Error('Google OAuth response carried no access_token');
+  }
+
+  const expiresIn = typeof data.expires_in === 'number' ? data.expires_in : 3600;
   cachedToken = {
+    account: config.serviceAccountEmail,
     token: data.access_token,
-    expires: Date.now() + (data.expires_in - 60) * 1000,
+    expires: Date.now() + (expiresIn - 60) * 1000,
   };
 
   return data.access_token;
@@ -91,8 +112,8 @@ export async function appendRow(
 ): Promise<void> {
   const token = await getAccessToken(config);
 
-  await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${config.sheetId}/values/${sheetName}!A:Z:append?valueInputOption=RAW`,
+  const res = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${config.sheetId}/values/${encodeURIComponent(sheetName)}!A:Z:append?valueInputOption=RAW`,
     {
       method: 'POST',
       headers: {
@@ -102,6 +123,15 @@ export async function appendRow(
       body: JSON.stringify({
         values: [values],
       }),
+      signal: AbortSignal.timeout(APPEND_TIMEOUT_MS),
     },
   );
+
+  if (!res.ok) {
+    // A 401 here means the cached token is dead — drop it so the next lead
+    // re-mints rather than inheriting the failure for the isolate's lifetime.
+    if (res.status === 401 || res.status === 403) cachedToken = null;
+    const detail = (await res.text().catch(() => '')).slice(0, 200);
+    throw new Error(`Sheets append ${res.status}: ${detail || 'no body'}`);
+  }
 }

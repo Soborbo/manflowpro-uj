@@ -3,6 +3,8 @@ import { config } from '../../config/siteConfig.example';
 import { t } from '../../i18n/utils';
 import Button from '../ui/Button.astro';
 import UspStrip from '../sections/UspStrip.astro';
+import Breadcrumbs from '../navigation/Breadcrumbs.astro';
+import { trail } from '../../config/schema';
 import FAQ from '../sections/FAQ.astro';
 
 interface FAQItem { question: string; answer: string; }
@@ -12,6 +14,7 @@ interface ServiceCard { name: string; slug: string; shortDescription: string; }
 interface Props {
   name: string;
   slug: string;
+  heading?: string;
   heroImage: string;
   heroAlt: string;
   heroSubtitle?: string;
@@ -20,23 +23,45 @@ interface Props {
   services?: ServiceCard[];
 }
 
-const { name, slug, heroImage, heroAlt, heroSubtitle, faqs = [], nearby = [], services = config.services.slice(0, 3) } = Astro.props;
+const {
+  name,
+  slug,
+  heading,
+  heroImage,
+  heroAlt,
+  heroSubtitle,
+  faqs = [],
+  nearby = [],
+  services = config.services.slice(0, 3),
+} = Astro.props;
 ---
 
-<!-- Hero -->
-<section class="relative overflow-hidden" style="max-height: calc(100dvh - var(--header-h))">
+<!--
+  Hero rule: the image ends above the fold because the IMG is capped, never
+  because the section is clipped — a section-level max-height cuts whatever
+  happens to sit at the boundary, headline included.
+-->
+<section class="relative overflow-hidden">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="grid lg:grid-cols-2 gap-8 items-center py-8 lg:py-12">
       <div>
         <h1 class="text-3xl sm:text-4xl font-extrabold text-[var(--color-dark)] mb-3">
-          Removals in {name}
+          {heading || `Removals in ${name}`}
         </h1>
         {heroSubtitle && <p class="text-lg text-gray-600 mb-4">{heroSubtitle}</p>}
-        <Button href="/contact/" variant="primary" size="lg" dataCta="area-hero-cta">{config.cta.primary}</Button>
+        <Button href={config.forms.quotePath} variant="primary" size="lg" dataCta="area-hero-cta">{config.cta.primary}</Button>
         <p class="text-sm text-gray-500 mt-2">{config.cta.riskReversal}</p>
       </div>
       <div>
-        <img src={heroImage} alt={heroAlt} loading="eager" fetchpriority="high" class="w-full rounded-2xl object-cover aspect-[4/3]" />
+        <img
+          src={heroImage}
+          alt={heroAlt}
+          width="1200"
+          height="900"
+          loading="eager"
+          fetchpriority="high"
+          class="w-full rounded-2xl object-cover aspect-[4/3] lg:max-h-[calc(100vh-var(--header-h)-10rem)]"
+        />
       </div>
     </div>
   </div>
@@ -44,16 +69,8 @@ const { name, slug, heroImage, heroAlt, heroSubtitle, faqs = [], nearby = [], se
 
 <UspStrip />
 
-<!-- Breadcrumbs -->
-<nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 text-sm text-gray-500" aria-label="Breadcrumb">
-  <ol class="flex items-center gap-2">
-    <li><a href="/" class="hover:text-[var(--color-primary-600)]">Home</a></li>
-    <li aria-hidden="true">/</li>
-    <li><a href="/areas/" class="hover:text-[var(--color-primary-600)]">Areas</a></li>
-    <li aria-hidden="true">/</li>
-    <li class="text-[var(--color-dark)] font-medium" aria-current="page">{name}</li>
-  </ol>
-</nav>
+<!-- The SAME array areaServiceSchema() builds its BreadcrumbList from. -->
+<Breadcrumbs crumbs={trail.area(name, slug)} />
 
 <!-- 2-column layout -->
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -61,6 +78,22 @@ const { name, slug, heroImage, heroAlt, heroSubtitle, faqs = [], nearby = [], se
     <!-- Article -->
     <article class="prose">
       <slot />
+
+      <!--
+        In-flow offer at the end of the copy, on every viewport. The old
+        mid-CTA was lg:hidden, so a desktop reader who scrolled the article had
+        nothing to act on until the page footer.
+      -->
+      <aside class="not-prose mt-10 rounded-xl border border-[var(--color-primary-100)] bg-[var(--color-primary-50)] p-6 sm:p-8">
+        <h2 class="text-xl font-bold text-[var(--color-dark)] mb-2">{t('sidebar.needQuote', { area: name })}</h2>
+        <p class="text-gray-600 mb-5">{t('areas.ctaDescription', { area: name })}</p>
+        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+          <Button href={config.forms.quotePath} variant="primary" size="lg" dataCta="area-mid-cta">{config.cta.primary}</Button>
+          <a href={`tel:${config.contact.phone}`} class="text-sm font-medium text-[var(--color-primary-600)] hover:underline">
+            {config.cta.secondary}: {config.contact.phoneDisplay}
+          </a>
+        </div>
+      </aside>
     </article>
 
     <!-- Sidebar (desktop only) -->
@@ -71,18 +104,14 @@ const { name, slug, heroImage, heroAlt, heroSubtitle, faqs = [], nearby = [], se
         <!-- Sidebar CTA -->
         <div class="bg-[var(--color-primary-50)] rounded-xl p-5 border border-[var(--color-primary-100)]">
           <p class="font-semibold text-[var(--color-dark)] mb-2">{t('sidebar.needHelp')}</p>
+          <!-- Callback intent stays on the contact form; the quote funnel is
+               for visitors who want a price on screen. -->
           <Button href="/contact/" variant="primary" size="md" fullWidth dataCta="area-sidebar-cta">{config.cta.callbackButton}</Button>
           <p class="text-xs text-gray-500 mt-2 text-center">{config.cta.riskReversal}</p>
         </div>
       </div>
     </aside>
   </div>
-</div>
-
-<!-- Mobile mid-CTA (full bleed) -->
-<div class="lg:hidden bg-[var(--color-primary-600)] text-white py-8 px-4 text-center">
-  <p class="font-semibold mb-3">{t('sidebar.needQuote', { area: name })}</p>
-  <Button href="/contact/" variant="secondary" size="lg" dataCta="area-mid-cta" class="bg-white text-[var(--color-primary-600)]">{config.cta.primary}</Button>
 </div>
 
 <!-- FAQ -->
@@ -122,9 +151,9 @@ const { name, slug, heroImage, heroAlt, heroSubtitle, faqs = [], nearby = [], se
 <section class="bg-[var(--color-primary-600)] text-white py-12">
   <div class="max-w-2xl mx-auto px-4 text-center">
     <h2 class="text-2xl font-bold mb-3">{t('areas.ctaHeading', { area: name })}</h2>
-    <Button href="/contact/" variant="secondary" size="lg" dataCta="area-final-cta" class="bg-white text-[var(--color-primary-600)]">{config.cta.primary}</Button>
+    <Button href={config.forms.quotePath} variant="secondary" size="lg" dataCta="area-final-cta" class="bg-white text-[var(--color-primary-600)]">{config.cta.primary}</Button>
     <p class="text-sm text-white/70 mt-3">
-      <a href="/areas/" class="underline hover:text-white">View all areas we cover</a>
+      <a href="/areas/" class="underline hover:text-white">{t('areas.heading')}</a>
     </p>
   </div>
 </section>

@@ -7,27 +7,111 @@
  * - Full URLs + hash fragments (never bare #fragments)
  * - @graph wrapper for multi-entity pages
  * - Homepage declares full business entity, all other pages reference via @id
+ *
+ * Every URL in the graph is built from `routes` below. A slug is never
+ * concatenated into a path anywhere else in this file — the entity graph must
+ * resolve against pages that actually exist.
  */
 
-import type { SiteConfig } from './siteConfig';
+import { isConfigured, type SiteConfig } from './siteConfig';
+
+// ── ROUTES ──────────────────────────────────────
+
+/**
+ * Where each entity type lives. Mirrors src/pages/**; astro.config.mjs sets
+ * trailingSlash: 'always', so every path here ends in a slash.
+ */
+export const routes = {
+  home:     () => '/',
+  about:    () => '/about/',
+  contact:  () => '/contact/',
+  services: () => '/services/',
+  service:  (slug: string) => `/services/${slug}/`,
+  areas:    () => '/areas/',
+  area:     (slug: string) => `/areas/${slug}/`,
+  author:   (slug: string) => `/author/${slug}/`,
+  blog:     () => '/blog/',
+  post:     (slug: string) => `/blog/${slug}/`,
+  /** Standalone top-level page (quote funnel, tools). */
+  page:     (slug: string) => `/${slug}/`,
+} as const;
+
+/**
+ * Breadcrumb labels. Google requires JSON-LD breadcrumbs to agree with the ones
+ * rendered on the page.
+ */
+const CRUMB = {
+  home:     'Home',
+  areas:    'Areas',
+  services: 'Services',
+  blog:     'Blog',
+  about:    'About',
+  contact:  'Contact',
+} as const;
+
+export interface Crumb {
+  name: string;
+  path: string;
+}
+
+/**
+ * Every crumb trail on the site, in ONE place.
+ *
+ * Both consumers read from here: `breadcrumbSchema()` below turns a trail into
+ * a BreadcrumbList, and components/navigation/Breadcrumbs.astro renders the
+ * same array as the visible nav. Marking up a trail the reader cannot see is
+ * what the structured-data general guidelines forbid, so a page emits either
+ * both or neither — never markup alone.
+ */
+const HOME: Crumb = { name: CRUMB.home, path: routes.home() };
+
+export const trail = {
+  services: (): Crumb[] => [HOME, { name: CRUMB.services, path: routes.services() }],
+  service:  (name: string, slug: string): Crumb[] =>
+    [...trail.services(), { name, path: routes.service(slug) }],
+  areas:    (): Crumb[] => [HOME, { name: CRUMB.areas, path: routes.areas() }],
+  area:     (name: string, slug: string): Crumb[] =>
+    [...trail.areas(), { name, path: routes.area(slug) }],
+  blog:     (): Crumb[] => [HOME, { name: CRUMB.blog, path: routes.blog() }],
+  post:     (headline: string, slug: string): Crumb[] =>
+    [...trail.blog(), { name: headline, path: routes.post(slug) }],
+  about:    (): Crumb[] => [HOME, { name: CRUMB.about, path: routes.about() }],
+  contact:  (): Crumb[] => [HOME, { name: CRUMB.contact, path: routes.contact() }],
+  author:   (name: string, slug: string): Crumb[] =>
+    [HOME, { name, path: routes.author(slug) }],
+  /** Standalone top-level page (the quote funnel, tools). */
+  page:     (name: string, slug: string): Crumb[] => [HOME, { name, path: routes.page(slug) }],
+} as const;
 
 // ── HELPERS ─────────────────────────────────────
 
 /**
- * Build full @id URL from path + fragment.
- * Handles trailing slash on config.url and root path
- * so we never get double slashes.
+ * The one origin the whole graph is built on. @id and url must never resolve
+ * against different hosts, or every cross-reference silently breaks the moment
+ * canonicalBase is set to a www variant.
  */
-function id(config: SiteConfig, path: string, fragment: string): string {
-  const base = config.url.replace(/\/$/, '');
-  const cleanPath = path === '/' ? '' : path;
-  return `${base}${cleanPath}#${fragment}`;
+function origin(config: SiteConfig): string {
+  return (config.seo?.canonicalBase || config.url).replace(/\/$/, '');
 }
 
-/** Full URL from path — uses canonicalBase if set, otherwise url */
+/** Full URL from a route path. */
 function fullUrl(config: SiteConfig, path: string): string {
-  const base = (config.seo?.canonicalBase || config.url).replace(/\/$/, '');
-  return `${base}${path}`;
+  return `${origin(config)}${path}`;
+}
+
+/** Entity @id — the page's own URL plus a hash fragment. */
+function id(config: SiteConfig, path: string, fragment: string): string {
+  return `${fullUrl(config, path)}#${fragment}`;
+}
+
+/**
+ * A `sameAs` edge is a claim that this entity IS the thing at that URL. A
+ * template placeholder ('.../officers/XXXXXXX/appointments', a company number
+ * nobody filled in) points the entity graph at a 404, on the exact markup that
+ * exists to establish identity. Same placeholder test that gates GTM/Turnstile.
+ */
+function realUrls(urls: string[]): string[] {
+  return urls.filter((url) => isConfigured(url));
 }
 
 /** Build sameAs array from social links + googleMapsCid + Companies House */
@@ -60,24 +144,16 @@ function buildSameAs(config: SiteConfig): string[] {
   const yell = config.reviews.find(r => r.platform === 'Yell');
   if (yell) urls.push(yell.url);
 
-  return urls;
+  return realUrls(urls);
 }
 
-/** Aggregate rating — weighted average across all review platforms */
-function buildAggregateRating(config: SiteConfig) {
-  const totalCount = config.reviews.reduce((sum, r) => sum + r.count, 0);
-  if (totalCount === 0) return undefined;
-  const weightedSum = config.reviews.reduce((sum, r) => sum + r.rating * r.count, 0);
-  const avgRating = Math.round((weightedSum / totalCount) * 10) / 10;
-
-  return {
-    '@type': 'AggregateRating',
-    ratingValue: avgRating.toString(),
-    reviewCount: totalCount.toString(),
-    bestRating: '5',
-    worstRating: '1',
-  };
-}
+/**
+ * No aggregateRating is emitted anywhere in this graph.
+ * Google ignores self-serving ratings on LocalBusiness/Organization and its
+ * review-snippet guidelines prohibit ratings aggregated from third-party
+ * platforms — only first-party reviews collected on this site would qualify.
+ * config.reviews stays available for the visible UI (Hero, QuoteResult).
+ */
 
 /** PostalAddress */
 function buildAddress(config: SiteConfig) {
@@ -141,6 +217,10 @@ const COUNTRY_NAMES: Record<string, string> = {
   CA: 'Canada', NZ: 'New Zealand', NL: 'Netherlands',
 };
 
+function countryName(config: SiteConfig): string {
+  return COUNTRY_NAMES[config.address.country] || config.address.country;
+}
+
 /**
  * areaServed for homepage: featured cities + country only.
  * Area pages handle local specificity.
@@ -157,9 +237,7 @@ function buildAreaServed(config: SiteConfig) {
       });
     });
 
-  const countryCode = config.address.country;
-  const countryName = COUNTRY_NAMES[countryCode] || countryCode;
-  areas.push({ '@type': 'Country', name: countryName });
+  areas.push({ '@type': 'Country', name: countryName(config) });
 
   // GeoCircle from serviceArea config (radius-based coverage)
   if (config.serviceArea && config.address.geo) {
@@ -182,7 +260,7 @@ function buildAreaServed(config: SiteConfig) {
   return areas;
 }
 
-/** hasOfferCatalog — links to service @ids with name */
+/** hasOfferCatalog — links to the service @ids declared by /services/{slug}/ */
 function buildOfferCatalog(config: SiteConfig) {
   return {
     '@type': 'OfferCatalog',
@@ -191,7 +269,7 @@ function buildOfferCatalog(config: SiteConfig) {
       '@type': 'Offer',
       itemOffered: {
         '@type': 'Service',
-        '@id': id(config, `/${s.slug}/`, 'service'),
+        '@id': id(config, routes.service(s.slug), 'service'),
         name: s.name,
       },
     })),
@@ -205,10 +283,10 @@ function buildOfferCatalog(config: SiteConfig) {
  * ONLY place the full business entity is declared.
  */
 export function homepageSchema(config: SiteConfig) {
-  const businessId = id(config, '/', 'business');
-  const websiteId = id(config, '/', 'website');
+  const businessId = id(config, routes.home(), 'business');
+  const websiteId = id(config, routes.home(), 'website');
+  const homeUrl = fullUrl(config, routes.home());
   const geo = buildGeo(config);
-  const aggregateRating = buildAggregateRating(config);
   const featuredPerson = config.people.find(p => p.featured);
 
   return {
@@ -221,7 +299,7 @@ export function homepageSchema(config: SiteConfig) {
         legalName: config.legalName,
         description: config.description,
         slogan: config.tagline,
-        url: config.url,
+        url: homeUrl,
         telephone: config.contact.phone,
         email: config.contact.email,
         foundingDate: config.foundedYear.toString(),
@@ -237,7 +315,6 @@ export function homepageSchema(config: SiteConfig) {
           photo: { '@type': 'ImageObject', url: fullUrl(config, config.assets.heroImage) },
         }),
         openingHoursSpecification: buildHours(config),
-        ...(aggregateRating && { aggregateRating }),
         sameAs: buildSameAs(config),
         areaServed: buildAreaServed(config),
         hasOfferCatalog: buildOfferCatalog(config),
@@ -246,19 +323,26 @@ export function homepageSchema(config: SiteConfig) {
         ...(config.contact.bookingUrl && {
           potentialAction: {
             '@type': 'ReserveAction',
-            target: config.contact.bookingUrl,
             name: 'Book Online',
+            target: {
+              '@type': 'EntryPoint',
+              urlTemplate: config.contact.bookingUrl,
+              actionPlatform: [
+                'https://schema.org/DesktopWebPlatform',
+                'https://schema.org/MobileWebPlatform',
+              ],
+            },
           },
         }),
         ...(featuredPerson && {
-          founder: { '@id': id(config, `/about/${featuredPerson.slug}/`, 'person') },
+          founder: { '@id': id(config, routes.author(featuredPerson.slug), 'person') },
         }),
       },
       {
         '@type': 'WebSite',
         '@id': websiteId,
         name: config.name,
-        url: config.url,
+        url: homeUrl,
         publisher: { '@id': businessId },
       },
     ],
@@ -266,7 +350,7 @@ export function homepageSchema(config: SiteConfig) {
 }
 
 /**
- * Person — for about/team pages
+ * Person — for the author profile page at /author/{slug}/
  * Declares full Person entity with @id.
  * knowsAbout derived from services, not manual input.
  */
@@ -274,10 +358,11 @@ export function personSchema(config: SiteConfig, personSlug: string) {
   const person = config.people.find(p => p.slug === personSlug);
   if (!person) throw new Error(`Person "${personSlug}" not found in config`);
 
-  const personId = id(config, `/about/${person.slug}/`, 'person');
-  const businessId = id(config, '/', 'business');
-  const websiteId = id(config, '/', 'website');
-  const profilePageId = id(config, `/about/${person.slug}/`, 'webpage');
+  const authorPath = routes.author(person.slug);
+  const personId = id(config, authorPath, 'person');
+  const businessId = id(config, routes.home(), 'business');
+  const websiteId = id(config, routes.home(), 'website');
+  const profilePageId = id(config, authorPath, 'webpage');
 
   return {
     '@context': 'https://schema.org',
@@ -285,7 +370,7 @@ export function personSchema(config: SiteConfig, personSlug: string) {
       {
         '@type': 'ProfilePage',
         '@id': profilePageId,
-        url: fullUrl(config, `/about/${person.slug}/`),
+        url: fullUrl(config, authorPath),
         mainEntity: { '@id': personId },
         isPartOf: { '@id': websiteId },
       },
@@ -293,6 +378,7 @@ export function personSchema(config: SiteConfig, personSlug: string) {
         '@type': 'Person',
         '@id': personId,
         name: person.name,
+        url: fullUrl(config, authorPath),
         ...(person.jobTitle && { jobTitle: person.jobTitle }),
         ...(person.bio && { description: person.bio }),
         ...(person.image && {
@@ -307,21 +393,22 @@ export function personSchema(config: SiteConfig, personSlug: string) {
           },
         }),
         knowsAbout: buildKnowsAbout(config),
-        ...(person.sameAs.length > 0 && { sameAs: person.sameAs }),
+        ...(realUrls(person.sameAs).length > 0 && { sameAs: realUrls(person.sameAs) }),
       },
     ],
   };
 }
 
 /**
- * Service page — declares Service with @id
+ * Service page — declares Service with @id at /services/{slug}/
  */
 export function serviceSchema(config: SiteConfig, serviceSlug: string) {
   const service = config.services.find(s => s.slug === serviceSlug);
   if (!service) throw new Error(`Service "${serviceSlug}" not found in config`);
 
-  const serviceId = id(config, `/${service.slug}/`, 'service');
-  const businessId = id(config, '/', 'business');
+  const servicePath = routes.service(service.slug);
+  const serviceId = id(config, servicePath, 'service');
+  const businessId = id(config, routes.home(), 'business');
 
   return {
     '@context': 'https://schema.org',
@@ -332,21 +419,18 @@ export function serviceSchema(config: SiteConfig, serviceSlug: string) {
         name: service.name,
         ...(service.serviceType && { serviceType: service.serviceType }),
         description: service.shortDescription,
-        url: fullUrl(config, `/${service.slug}/`),
+        url: fullUrl(config, servicePath),
         provider: { '@id': businessId },
-        areaServed: { '@type': 'Country', name: COUNTRY_NAMES[config.address.country] || config.address.country },
+        areaServed: { '@type': 'Country', name: countryName(config) },
       },
-      breadcrumbSchema(config, [
-        { name: 'Home', path: '/' },
-        { name: service.name, path: `/${service.slug}/` },
-      ]),
+      breadcrumbSchema(config, trail.service(service.name, service.slug)),
     ],
   };
 }
 
 /**
- * Area service page — Service with specific areaServed
- * Gets @id from its URL for entity graph strength.
+ * Area page — the primary service scoped to one area, living at /areas/{slug}/.
+ * The breadcrumb mirrors the visible trail rendered by NeighbourhoodLayout.
  */
 export function areaServiceSchema(
   config: SiteConfig,
@@ -358,8 +442,9 @@ export function areaServiceSchema(
   if (!service) throw new Error(`Service "${serviceSlug}" not found in config`);
   if (!area) throw new Error(`Area "${areaSlug}" not found in config`);
 
-  const areaServiceId = id(config, `/${service.slug}/${area.slug}/`, 'service');
-  const businessId = id(config, '/', 'business');
+  const areaPath = routes.area(area.slug);
+  const areaServiceId = id(config, areaPath, 'service');
+  const businessId = id(config, routes.home(), 'business');
 
   return {
     '@context': 'https://schema.org',
@@ -370,8 +455,9 @@ export function areaServiceSchema(
         name: `${service.name} in ${area.name}`,
         ...(service.serviceType && { serviceType: service.serviceType }),
         description: service.shortDescription,
-        url: fullUrl(config, `/${service.slug}/${area.slug}/`),
+        url: fullUrl(config, areaPath),
         provider: { '@id': businessId },
+        isSimilarTo: { '@id': id(config, routes.service(service.slug), 'service') },
         areaServed: {
           '@type': 'Place',
           name: area.county ? `${area.name}, ${area.county}` : area.name,
@@ -380,11 +466,7 @@ export function areaServiceSchema(
           }),
         },
       },
-      breadcrumbSchema(config, [
-        { name: 'Home', path: '/' },
-        { name: service.name, path: `/${service.slug}/` },
-        { name: area.name, path: `/${service.slug}/${area.slug}/` },
-      ]),
+      breadcrumbSchema(config, trail.area(area.name, area.slug)),
     ],
   };
 }
@@ -393,23 +475,20 @@ export function areaServiceSchema(
  * About page — AboutPage with mainEntity → business
  */
 export function aboutPageSchema(config: SiteConfig) {
-  const businessId = id(config, '/', 'business');
-  const websiteId = id(config, '/', 'website');
+  const businessId = id(config, routes.home(), 'business');
+  const websiteId = id(config, routes.home(), 'website');
 
   return {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'AboutPage',
-        '@id': id(config, '/about/', 'webpage'),
-        url: fullUrl(config, '/about/'),
+        '@id': id(config, routes.about(), 'webpage'),
+        url: fullUrl(config, routes.about()),
         mainEntity: { '@id': businessId },
         isPartOf: { '@id': websiteId },
       },
-      breadcrumbSchema(config, [
-        { name: 'Home', path: '/' },
-        { name: 'About', path: '/about/' },
-      ]),
+      breadcrumbSchema(config, trail.about()),
     ],
   };
 }
@@ -418,23 +497,20 @@ export function aboutPageSchema(config: SiteConfig) {
  * Contact page — ContactPage with mainEntity → business
  */
 export function contactPageSchema(config: SiteConfig) {
-  const businessId = id(config, '/', 'business');
-  const websiteId = id(config, '/', 'website');
+  const businessId = id(config, routes.home(), 'business');
+  const websiteId = id(config, routes.home(), 'website');
 
   return {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'ContactPage',
-        '@id': id(config, '/contact/', 'webpage'),
-        url: fullUrl(config, '/contact/'),
+        '@id': id(config, routes.contact(), 'webpage'),
+        url: fullUrl(config, routes.contact()),
         mainEntity: { '@id': businessId },
         isPartOf: { '@id': websiteId },
       },
-      breadcrumbSchema(config, [
-        { name: 'Home', path: '/' },
-        { name: 'Contact', path: '/contact/' },
-      ]),
+      breadcrumbSchema(config, trail.contact()),
     ],
   };
 }
@@ -449,9 +525,11 @@ export function collectionPageSchema(
     name: string;
     path: string;
     items: Array<{ name: string; url: string }>;
+    /** The SAME trail the page renders through <Breadcrumbs>. */
+    crumbs: Crumb[];
   },
 ) {
-  const websiteId = id(config, '/', 'website');
+  const websiteId = id(config, routes.home(), 'website');
 
   return {
     '@context': 'https://schema.org',
@@ -472,10 +550,7 @@ export function collectionPageSchema(
           })),
         },
       },
-      breadcrumbSchema(config, [
-        { name: 'Home', path: '/' },
-        { name: page.name, path: page.path },
-      ]),
+      breadcrumbSchema(config, page.crumbs),
     ],
   };
 }
@@ -500,7 +575,8 @@ export function faqSchema(faqs: Array<{ question: string; answer: string }>) {
 }
 
 /**
- * BreadcrumbList — reusable, pass array of {name, path} crumbs
+ * BreadcrumbList — reusable, pass array of {name, path} crumbs.
+ * Crumbs must match the breadcrumb trail the page renders.
  */
 export function breadcrumbSchema(
   config: SiteConfig,
@@ -519,7 +595,7 @@ export function breadcrumbSchema(
 
 /**
  * Article / BlogPosting — configurable type
- * author → Person @id, publisher → business @id
+ * author → Person @id at /author/{slug}/, publisher → business @id
  */
 export function articleSchema(
   config: SiteConfig,
@@ -537,9 +613,10 @@ export function articleSchema(
   const person = config.people.find(p => p.slug === article.authorSlug);
   if (!person) throw new Error(`Author "${article.authorSlug}" not found in config`);
 
-  const businessId = id(config, '/', 'business');
-  const websiteId = id(config, '/', 'website');
-  const personId = id(config, `/about/${person.slug}/`, 'person');
+  const postPath = routes.post(article.slug);
+  const businessId = id(config, routes.home(), 'business');
+  const websiteId = id(config, routes.home(), 'website');
+  const personId = id(config, routes.author(person.slug), 'person');
   const articleType = article.type || 'Article';
 
   return {
@@ -547,8 +624,9 @@ export function articleSchema(
     '@graph': [
       {
         '@type': articleType,
+        '@id': id(config, postPath, 'article'),
         headline: article.headline,
-        url: fullUrl(config, `/blog/${article.slug}/`),
+        url: fullUrl(config, postPath),
         datePublished: article.datePublished,
         dateModified: article.dateModified,
         ...(article.description && { description: article.description }),
@@ -559,11 +637,7 @@ export function articleSchema(
         publisher: { '@id': businessId },
         isPartOf: { '@id': websiteId },
       },
-      breadcrumbSchema(config, [
-        { name: 'Home', path: '/' },
-        { name: 'Blog', path: '/blog/' },
-        { name: article.headline, path: `/blog/${article.slug}/` },
-      ]),
+      breadcrumbSchema(config, trail.post(article.headline, article.slug)),
     ],
   };
 }
@@ -585,7 +659,7 @@ export function videoSchema(
     duration?: string; // ISO 8601: "PT5M30S"
   },
 ) {
-  const businessId = id(config, '/', 'business');
+  const businessId = id(config, routes.home(), 'business');
 
   return {
     '@type': 'VideoObject',
@@ -603,23 +677,25 @@ export function videoSchema(
 }
 
 /**
- * Calculator / Tool page — WebApplication
+ * Calculator / Tool page — WebApplication.
+ * `slug` is a top-level route: pass 'quote' for config.forms.quotePath.
  */
 export function calculatorSchema(
   config: SiteConfig,
   tool: { name: string; slug: string; description: string },
 ) {
-  const businessId = id(config, '/', 'business');
-  const websiteId = id(config, '/', 'website');
+  const toolPath = routes.page(tool.slug);
+  const businessId = id(config, routes.home(), 'business');
+  const websiteId = id(config, routes.home(), 'website');
 
   return {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'WebApplication',
-        '@id': id(config, `/${tool.slug}/`, 'webapp'),
+        '@id': id(config, toolPath, 'webapp'),
         name: tool.name,
-        url: fullUrl(config, `/${tool.slug}/`),
+        url: fullUrl(config, toolPath),
         description: tool.description,
         provider: { '@id': businessId },
         isPartOf: { '@id': websiteId },
@@ -631,10 +707,7 @@ export function calculatorSchema(
           priceCurrency: config.currency,
         },
       },
-      breadcrumbSchema(config, [
-        { name: 'Home', path: '/' },
-        { name: tool.name, path: `/${tool.slug}/` },
-      ]),
+      breadcrumbSchema(config, trail.page(tool.name, tool.slug)),
     ],
   };
 }

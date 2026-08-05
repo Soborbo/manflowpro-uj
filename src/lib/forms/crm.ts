@@ -29,6 +29,7 @@
  */
 
 import type { FormSubmission } from './types';
+import { reportServerError } from '../errors/report';
 
 export interface CrmEnv {
   CRM_BASE_URL: string;
@@ -85,6 +86,8 @@ export interface ForwardOptions {
   timestamp?: number;
   /** Per-attempt request timeout (ms). */
   timeoutMs?: number;
+  /** Correlation id threaded into every error report for this submission. */
+  requestId?: string;
 }
 
 const encoder = new TextEncoder();
@@ -189,6 +192,25 @@ export function buildContactEnvelope(
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+const SOURCE = 'forms/crm';
+
+/**
+ * CRM-WEBHOOK-001 means "every retry is gone". A caller that deliberately ran
+ * with an empty retry budget (the inline fast attempt, which then hands a full
+ * re-delivery to waitUntil) has not exhausted anything, so it reports its own
+ * outcome instead of raising a false alarm here.
+ */
+function reportExhausted(
+  error: string,
+  status: number,
+  attempts: number,
+  budget: number,
+  requestId?: string,
+): void {
+  if (budget === 0) return;
+  reportServerError('CRM-WEBHOOK-001', error, SOURCE, { status, attempts, requestId });
+}
+
 /**
  * Signs and delivers one submission to the CRM `contact` webhook, retrying on
  * 5xx/network (and 401 stale timestamp) per the contract. Never throws — always
@@ -252,8 +274,9 @@ export async function forwardToCrm(
         if (rawId && LEAD_ID_RE.test(rawId)) {
           leadId = rawId;
         } else if (rawId) {
-          console.warn('[crm] lead id does not match the gateway lead_id format — dropping', {
-            length: rawId.length,
+          reportServerError('CRM-LEADID-001', 'CRM lead_id does not match the gateway format — dropped', SOURCE, {
+            leadIdPreview: rawId.slice(0, 8),
+            requestId: options.requestId,
           });
         }
         return { ok: true, duplicate: !!body.duplicate, status: 200, leadId, attempts: attempt + 1 };
@@ -270,7 +293,10 @@ export async function forwardToCrm(
           await sleep(retryDelays[attempt]);
           continue;
         }
-        console.warn('[crm] non-retriable webhook response', { status: res.status, body: text.slice(0, 200) });
+        reportServerError('CRM-WEBHOOK-002', text.slice(0, 200) || `http_${res.status}`, SOURCE, {
+          status: res.status,
+          requestId: options.requestId,
+        });
         return {
           ok: false,
           status: res.status,
@@ -285,7 +311,10 @@ export async function forwardToCrm(
       // 403/405 are equally permanent.
       if (res.status === 404 || res.status === 403 || res.status === 405) {
         const text = await res.text().catch(() => '');
-        console.warn('[crm] permanent webhook response — not retrying', { status: res.status, body: text.slice(0, 200) });
+        reportServerError('CRM-WEBHOOK-002', text.slice(0, 200) || `http_${res.status}`, SOURCE, {
+          status: res.status,
+          requestId: options.requestId,
+        });
         return { ok: false, status: res.status, error: text.slice(0, 200) || `http_${res.status}`, retriable: false, attempts: attempt + 1 };
       }
 
@@ -294,6 +323,7 @@ export async function forwardToCrm(
         await sleep(retryDelays[attempt]);
         continue;
       }
+      reportExhausted(`http_${res.status}`, res.status, attempt + 1, retryDelays.length, options.requestId);
       return { ok: false, status: res.status, error: `http_${res.status}`, retriable: true, attempts: attempt + 1 };
     } catch (err) {
       // Network error / timeout — retriable.
@@ -302,6 +332,7 @@ export async function forwardToCrm(
         await sleep(retryDelays[attempt]);
         continue;
       }
+      reportExhausted(message, 0, attempt + 1, retryDelays.length, options.requestId);
       return { ok: false, error: message, retriable: true, attempts: attempt + 1 };
     }
   }

@@ -3,6 +3,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/navigation/Header.astro';
 import Footer from '../components/navigation/Footer.astro';
 import { config } from '../config/siteConfig.example';
+
+export const prerender = true;
+
+// noindex,follow, same as /privacy/ — see the note there.
 ---
 
 <BaseLayout

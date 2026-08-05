@@ -10,13 +10,8 @@
     "areas": "Areas",
     "about": "About",
     "contact": "Contact",
-    "blog": "Blog"
-  },
-  "cta": {
-    "primary": "Get Your Free Quote",
-    "secondary": "Call Us Today",
-    "callback": "Request a Callback",
-    "riskReversal": "Free, no-obligation • Takes 30 seconds"
+    "blog": "Blog",
+    "quote": "Get a Quote"
   },
   "usp": {
     "heading": "Why Choose Us"
@@ -32,7 +27,7 @@
     "steps": [
       {
         "title": "Get a Quote",
-        "description": "Tell us where you're moving from and to. We'll come back with a fixed price — usually within the hour."
+        "description": "Tell us where you're moving from and to. We'll come back with a fixed price — usually {sla}."
       },
       {
         "title": "We Plan Everything",
@@ -72,7 +67,7 @@
   },
   "contact": {
     "heading": "Get in Touch",
-    "subtitle": "We typically respond within 2 hours during working hours.",
+    "subtitle": "We typically reply {sla}.",
     "infoHeading": "Contact Information",
     "hoursHeading": "Opening Hours"
   },
@@ -83,25 +78,85 @@
     "postcode": "Postcode",
     "message": "Message (optional)",
     "submit": "Request a Callback",
-    "consent": "I agree to the privacy policy and consent to being contacted about my enquiry.",
+    "submitting": "Sending…",
     "errors": {
       "nameRequired": "Please enter your name",
       "emailInvalid": "Please enter a valid email",
-      "phoneInvalid": "Please enter a valid UK phone number",
-      "postcodeInvalid": "Please enter a valid postcode"
+      "phoneInvalid": "Please enter a valid phone number",
+      "postcodeInvalid": "Please enter a valid postcode",
+      "consentRequired": "Please accept the privacy policy to continue",
+      "securityCheck": "Security check failed — please try again",
+      "rateLimited": "Too many requests. Please try again later."
+    }
+  },
+  "quote": {
+    "title": "Get an Instant Quote",
+    "description": "Answer a few quick questions and get a fixed-price guide quote in about a minute. Free, no obligation, no pushy sales calls.",
+    "heading": "Get Your Instant Quote",
+    "subheading": "A few quick questions — about a minute of your time. Your guide price appears on screen, and we'll confirm it {sla}."
+  },
+  "calculator": {
+    "nav": {
+      "back": "Back",
+      "next": "Continue",
+      "skip": "Skip this step"
+    },
+    "progress": {
+      "label": "Quote steps",
+      "stepOf": "Step {current} of {total}",
+      "goToStep": "Back to step {step}"
+    },
+    "contact": {
+      "heading": "Where shall we send your quote?",
+      "name": "Your name",
+      "email": "Email address",
+      "phone": "Phone number",
+      "postcode": "Postcode",
+      "submit": "Get My Quote",
+      "submitting": "Preparing your quote…",
+      "consent": "I agree to the privacy policy and consent to being contacted about my quote.",
+      "errors": {
+        "nameRequired": "Please enter your name",
+        "emailInvalid": "Please enter a valid email address",
+        "phoneInvalid": "Please enter a valid phone number",
+        "consentRequired": "Please tick the box so we can get back to you",
+        "submitFailed": "We couldn't send that just now. Please try again, or call us on {phone}."
+      }
+    },
+    "callback": {
+      "heading": "Prefer we call you?",
+      "description": "Leave your name and number and we'll ring you back {sla}.",
+      "name": "Your name",
+      "phone": "Phone number",
+      "submit": "Request a Callback",
+      "submitting": "Sending…",
+      "success": "Got it — we'll ring you {sla}.",
+      "error": "We couldn't send that just now. Please call us on {phone}."
+    },
+    "errors": {
+      "loadFailed": "We couldn't load the quote calculator. Please refresh the page, or call us on {phone} and we'll price it up for you.",
+      "retry": "Try again"
     }
   },
   "thankYou": {
     "heading": "Thank You!",
     "message": "Your callback request has been received.",
-    "responseTime": "We'll get back to you within 2 hours during working hours.",
-    "nextSteps": "While you wait, why not check out our services?"
+    "responseTime": "We'll be in touch {sla}.",
+    "whatNextHeading": "What happens next",
+    "steps": [
+      "We call you {sla} to talk through your move",
+      "Quick video or in-person survey (~15 min, free)",
+      "You receive your fixed-price quote in writing"
+    ],
+    "saveNumber": "Save our number — {phone} — so you know it's us when we ring.",
+    "nextSteps": "Browse our services"
   },
   "areas": {
     "heading": "Areas We Cover",
     "faqHeading": "What Do {area} Residents Ask Us?",
     "nearbyHeading": "Nearby Areas",
     "ctaHeading": "Ready to Move in {area}?",
+    "ctaDescription": "Get a fixed-price quote for your {area} move in about a minute. Free, no obligation.",
     "factBoxHeading": "Quick Area Guide"
   },
   "services": {
@@ -116,7 +171,9 @@
     "publishedOn": "Published on",
     "lastUpdated": "Last updated",
     "minRead": "min read",
-    "crossLinksHeading": "Helpful Resources"
+    "crossLinksHeading": "Helpful Resources",
+    "ctaHeading": "Planning a move yourself?",
+    "ctaDescription": "Get a fixed-price quote in about a minute — free, no obligation, and we'll confirm it {sla}."
   },
   "author": {
     "heading": "About the Author",
@@ -137,14 +194,9 @@
     "message": "Sorry, we couldn't find the page you're looking for.",
     "cta": "Go to Homepage"
   },
-  "errorBoundary": {
-    "heading": "Something went wrong",
-    "message": "We're sorry, something unexpected happened. Please try refreshing the page.",
-    "retry": "Try again"
-  },
   "exitIntent": {
     "heading": "Wait — before you go",
-    "description": "Get a free, no-obligation quote in under 30 seconds. We'll call you back at a time that suits."
+    "description": "Get a free, no-obligation quote in about a minute. We'll call you back at a time that suits."
   },
   "ctaCard": {
     "message": "If you're stuck or have questions, just get in touch — we're here to help."
@@ -165,22 +217,23 @@
     "heading": "Contents"
   },
   "a11y": {
-    "skipToContent": "Skip to main content"
+    "skipToContent": "Skip to main content",
+    "breadcrumb": "Breadcrumb"
   },
   "quoteResult": {
     "eyebrow": "Your guide price",
-    "validityNote": "excl. VAT · valid for 30 days",
+    "validityNoteIncVat": "inc. VAT · valid for 30 days",
+    "validityNoteExVat": "excl. VAT · valid for 30 days",
     "surveyNote": "Final price confirmed after a free survey — no obligation.",
     "whatNext": "What happens next",
     "steps": [
-      "We call you within one working day",
+      "We call you {sla}",
       "Quick video or in-person survey (~15 min, free)",
       "You receive your personalised quote"
     ],
     "ctaLabel": "Get Your Free Survey",
     "personNote": "{name} or one of our team will call you to arrange a quick, no-cost, no-obligation call.",
     "or": "or",
-    "hours": "Mon–Fri 9am–5pm",
     "breakdownTitle": "Your price breakdown",
     "disclaimer": "Guide price based on the details you provided. Your personalised quote is confirmed after a free survey — no obligation.",
     "quoteRef": "Quote ref:",
@@ -224,7 +277,8 @@
       }
     ],
     "optionalNote": "Completely optional — your quote is on its way regardless.",
-    "thanksNote": "Thanks! That really helps us."
+    "thanksNote": "Thanks! That really helps us.",
+    "skip": "Skip this question"
   },
   "emails": {
     "confirmSubject": "We got your request — {companyName}",
@@ -233,7 +287,7 @@
     "cta": "View your request",
     "replyHint": "The easiest next step: simply reply to this email, and we'll call you on the number you provided.",
     "phoneHint": "If you're unsure about anything, we're happy to help on the phone:",
-    "closing": "We usually respond within one working day.",
+    "closing": "We usually respond {sla}.",
     "adminLabels": {
       "name": "Name",
       "email": "Email",

@@ -1,12 +1,12 @@
 ---
 import { config } from '../../config/siteConfig.example';
 import { t } from '../../i18n/utils';
-import Button from '../ui/Button.astro';
 
 const quickLinks = [
   { href: '/', label: t('nav.home') },
   { href: '/about/', label: t('nav.about') },
   { href: '/services/', label: t('nav.services') },
+  { href: config.forms.quotePath, label: t('nav.quote') },
   { href: '/contact/', label: t('nav.contact') },
   { href: '/blog/', label: t('nav.blog') },
 ];

@@ -83,6 +83,8 @@ export interface RangeStep extends BaseStep {
   showLabels?: boolean;
   /** Custom label formatter */
   labelFormat?: string;
+  /** Pricing per unit */
+  pricing?: { perUnit: number };
 }
 
 /** Text input step */
@@ -189,7 +191,12 @@ export interface SelectOption {
 // Pricing
 // =============================================================================
 
-/** Price breakdown line item */
+/**
+ * Price breakdown line item.
+ *
+ * `amount` is signed: anything that reduces the price is NEGATIVE and typed
+ * 'discount', so a renderer never has to infer intent from the sign alone.
+ */
 export interface PriceBreakdownItem {
   key: string;
   label: string;
@@ -211,6 +218,16 @@ export interface PriceResult {
   };
 }
 
+/** Labels for the engine-generated breakdown lines */
+export interface PricingLabels {
+  /** Base price line (default: 'Base price') */
+  base?: string;
+  /** Weekend surcharge line (default: 'Weekend surcharge') */
+  weekend?: string;
+  /** Single total line emitted by a custom formula (default: 'Total') */
+  total?: string;
+}
+
 /** Pricing configuration */
 export interface PricingConfig {
   /** Base price */
@@ -221,6 +238,8 @@ export interface PricingConfig {
   distancePerKm?: number;
   /** Variance for price range (e.g., 0.15 = ±15%) */
   variance?: number;
+  /** Breakdown line labels — pass translated strings from the page */
+  labels?: PricingLabels;
   /** Custom formula function */
   formula?: (data: PricingData) => number;
 }
@@ -344,22 +363,19 @@ export interface CalculatorConfig {
   primaryEmailProvider?: 'resend' | 'brevo';
   /** Fallback email provider */
   fallbackEmailProvider?: 'resend' | 'brevo' | 'none';
-
-  // ==========================================================================
-  // Async Loading Options
-  // ==========================================================================
-
-  /** Enable async step loading - first step loads immediately, rest async */
-  asyncStepLoading?: boolean;
-  /** Number of steps to preload ahead - default: 1 */
-  preloadAhead?: number;
 }
 
 // =============================================================================
 // State
 // =============================================================================
 
-/** Calculator runtime state */
+/**
+ * Calculator runtime state.
+ *
+ * Persisted to localStorage, so anything read back from it is untrusted input:
+ * `state.ts` validates the shape and resets rather than trusting it.
+ * NEVER hold contact details here — the contact step posts straight to the API.
+ */
 export interface CalculatorState {
   /** Current step index */
   currentStep: number;
@@ -371,6 +387,8 @@ export interface CalculatorState {
   quoteId?: string;
   /** Timestamp when started */
   startedAt: number;
+  /** Timestamp of the last write — drives the staleness reset */
+  updatedAt?: number;
   /** Is submitting */
   isSubmitting?: boolean;
   /** Submission error */
@@ -380,30 +398,11 @@ export interface CalculatorState {
 // =============================================================================
 // Events
 // =============================================================================
-
-/** GTM event types */
-export type CalculatorEventType =
-  | 'quote_calculator_opened'
-  | 'quote_calculator_step_completed'
-  | 'quote_calculator_option_selected'
-  | 'quote_calculator_submitted'
-  | 'quote_calculator_result_viewed'
-  | 'calculator_value'
-  | 'calculator_complete';
-
-/** GTM event data */
-export interface CalculatorEvent {
-  event: CalculatorEventType;
-  calculator_name: string;
-  step?: string;
-  step_index?: number;
-  value?: string | number;
-  lead_id?: string;
-  quote_id?: string;
-  user_email?: string;
-  user_phone?: string;
-  currency?: string;
-}
+//
+// Event names and payload shapes live in src/lib/tracking/events.ts — the one
+// module allowed to name a dataLayer event. The calculator's wrapper is
+// client/events.ts. Nothing to declare here, and deliberately no type that
+// could carry an email or a phone number into the dataLayer.
 
 // =============================================================================
 // Validation

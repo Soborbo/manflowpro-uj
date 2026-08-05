@@ -74,7 +74,7 @@ export const siteConfigSchema = z.object({
     vatNumber:         z.string().optional(),
     icoNumber:         z.string().optional(),
     insuranceProvider: z.string().optional(),
-    privacyPolicyPath: z.string().default('/privacy-policy'),
+    privacyPolicyPath: z.string().default('/privacy-policy/'),
     termsPath:         z.string().optional(),
     cookiePolicyPath:  z.string().optional(),
   }),
@@ -194,7 +194,8 @@ export const siteConfigSchema = z.object({
 
   // ── TRACKING ────────────────────────────────────
   tracking: z.object({
-    gtmId: z.string().optional(),
+    gtmId:       z.string().optional(),
+    cookieYesId: z.string().optional(),
   }),
 
   // ── FORMS ──────────────────────────────────────
@@ -202,13 +203,55 @@ export const siteConfigSchema = z.object({
     notificationEmail:  z.string().email(),
     sheetsId:           z.string().optional(),
     turnstileSiteKey:   z.string().optional(),
-    thankYouPath:       z.string().default('/thank-you'),
-    successMessage:     z.string().default('Thank you! We\'ll be in touch within 24 hours.'),
+    quotePath:          z.string().default('/quote/'),
+    thankYouPath:       z.string().default('/thank-you/'),
+    // The single source for every response-time promise on the site.
+    // UI, FAQ and email copy interpolate it as {sla} — never hardcode a duration.
+    responseSla:        z.string().default('within 2 working hours'),
+    // B2C sites quote VAT-inclusive; flip to false only for B2B pricing.
+    vatInclusive:       z.boolean().default(true),
+    successMessage:     z.string().default('Thank you! We\'ll be in touch shortly.'),
     errorMessage:       z.string().default('Something went wrong. Please call us directly.'),
     consentText:        z.string().default('I agree to the privacy policy and consent to being contacted about my enquiry.'),
   }),
+
+  // ── SECURITY ────────────────────────────────────
+  // Proportional: nothing here may cost a lead or a measurement hit.
+  // CSP is report-only and off unless a site opts in.
+  security: z.object({
+    hsts:          z.boolean().default(true),
+    cspReportOnly: z.boolean().default(false),
+    cspReportUri:  z.string().optional(),
+  }).default({ hsts: true, cspReportOnly: false }),
 
 });
 
 // ── TYPE EXPORT ──────────────────────────────────
 export type SiteConfig = z.infer<typeof siteConfigSchema>;
+
+// ── PLACEHOLDER DETECTION ────────────────────────
+
+/** Values shipped in siteConfig.example.ts that must never reach a real page. */
+const PLACEHOLDER_VALUES = new Set([
+  '1aBcDeFgHiJkLmNoPqRsTuVwXyZ',
+]);
+
+/**
+ * Shapes a placeholder takes: an XXXX run (GTM-XXXXXXX, G-XXXXXXXXXX),
+ * a truncating ellipsis (0x4AAAAAAA...), or a REPLACE_/TODO_ prefix.
+ * Deliberately narrow — a false positive silently disables tracking.
+ */
+const PLACEHOLDER_PATTERN = /XXXX|\.\.\.|^(?:REPLACE|CHANGEME|TODO|YOUR)[_-]/i;
+
+/**
+ * True when a config value is a real, usable credential or id.
+ * Gate GTM, Turnstile and Sheets rendering on this so a freshly cloned
+ * template does not load a tag manager for GTM-XXXXXXX or paint a
+ * Turnstile widget that can never solve.
+ */
+export function isConfigured(value?: string): boolean {
+  const trimmed = value?.trim();
+  if (!trimmed) return false;
+  if (PLACEHOLDER_VALUES.has(trimmed)) return false;
+  return !PLACEHOLDER_PATTERN.test(trimmed);
+}

@@ -1,20 +1,39 @@
 name: Deploy
 
-# Production deploy to Cloudflare Workers on push to main.
+# Production deploy to Cloudflare Workers.
+#
+# Gated on CI: this runs only AFTER the CI workflow for the same commit has
+# finished, and only when it SUCCEEDED. Triggering on `push` alongside CI (the
+# previous wiring) meant a commit with failing types or tests deployed to
+# production while CI went red next to it.
+#
+# It also does not rebuild. It downloads the artifact CI produced, so the bundle
+# that ships is the exact one the type check, tests and budget gates passed.
+#
 # Requires repo secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
 # Runtime secrets (RESEND_API_KEY, CRM_WEBHOOK_SECRET, ...) are NOT set here —
 # they live on the Worker itself via `wrangler secret put`.
 
 on:
-  push:
+  workflow_run:
+    workflows: ['CI']
+    types: [completed]
     branches: [main]
+
+permissions:
+  contents: read
+  actions: read
 
 jobs:
   deploy:
-    name: Build and deploy to Cloudflare Workers
+    name: Deploy to Cloudflare Workers
     runs-on: ubuntu-latest
+    if: github.event.workflow_run.conclusion == 'success'
     steps:
+      # The commit CI verified, not whatever main happens to be now.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
 
       - uses: actions/setup-node@v4
         with:
@@ -24,11 +43,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Check for API keys
-        run: npm run check:api-keys
-
-      - name: Build
-        run: npm run build
+      - name: Download verified build
+        uses: actions/download-artifact@v4
+        with:
+          name: build-output
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Deploy
         run: npx wrangler deploy

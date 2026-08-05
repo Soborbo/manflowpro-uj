@@ -2,19 +2,23 @@
 /**
  * Calculator - Main Calculator Shell
  *
- * Wrapper component with progress bar, navigation, and step container.
+ * Markup only: progress bar, step header, step slot, navigation.
+ * Behaviour belongs to the client step machine (src/features/calculator/client),
+ * which drives this DOM contract:
+ *   [data-calculator]   root — data-current-step, data-total-steps, data-step-count
+ *   [data-step-content] step slot container
+ *   [data-prev-step] [data-next-step] [data-skip-step]  navigation buttons
  */
 
 import type { CalculatorConfig } from '../types';
 import ProgressBar from '../steps/ProgressBar.astro';
+import { t } from '../../../i18n/utils';
 
 export interface Props {
   /** Calculator configuration */
   config: CalculatorConfig;
   /** Current step index (0-based) */
   currentStep?: number;
-  /** Base path for step URLs */
-  basePath?: string;
   /** Show progress bar */
   showProgress?: boolean;
   /** Show navigation buttons */
@@ -26,21 +30,19 @@ export interface Props {
 const {
   config,
   currentStep = 0,
-  basePath = '',
   showProgress = true,
   showNavigation = true,
   class: className,
 } = Astro.props;
 
-// Calculate total visible steps (exclude result if resultIsNotStep is true)
-const totalSteps = config.resultIsNotStep !== false
-  ? config.steps.length
-  : config.steps.length;
-const currentStepConfig = config.steps[currentStep];
-const isFirstStep = currentStep === 0;
-const isLastStep = currentStep === totalSteps - 1;
+const stepCount = config.steps.length;
+// The result screen is a step in the progress bar only when a site opts in.
+const totalSteps = config.resultIsNotStep === false ? stepCount + 1 : stepCount;
+const stepIndex = Math.min(Math.max(currentStep, 0), stepCount - 1);
+const currentStepConfig = config.steps[stepIndex];
+const isFirstStep = stepIndex === 0;
+const isLastStep = stepIndex === stepCount - 1;
 const stepLabels = config.steps.map((s) => s.shortTitle || s.title);
-const stepIds = config.steps.map((s) => s.id);
 
 // Navigation config from CalculatorConfig
 const allowBackward = config.allowBackwardNavigation !== false;
@@ -52,18 +54,17 @@ const centerCurrent = config.centerCurrentStep !== false;
 <div
   class:list={['calculator', className]}
   data-calculator={config.id}
-  data-current-step={currentStep}
+  data-current-step={stepIndex}
   data-total-steps={totalSteps}
+  data-step-count={stepCount}
 >
   {/* Progress bar */}
   {showProgress && totalSteps > 1 && (
     <div class="mb-8">
       <ProgressBar
-        current={currentStep + 1}
+        current={stepIndex + 1}
         total={totalSteps}
         labels={stepLabels}
-        basePath={basePath}
-        stepIds={stepIds}
         clickable={true}
         allowBackward={allowBackward}
         allowForward={allowForward}
@@ -99,12 +100,12 @@ const centerCurrent = config.centerCurrentStep !== false;
           <button
             type="button"
             data-prev-step
-            class="inline-flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-900 transition-colors"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-gray-600 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 transition-colors"
           >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
             </svg>
-            Vissza
+            {t('calculator.nav.back')}
           </button>
         )}
       </div>
@@ -115,10 +116,10 @@ const centerCurrent = config.centerCurrentStep !== false;
           <button
             type="button"
             data-next-step
-            class="inline-flex items-center gap-2 px-6 py-3 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition-colors"
+            class="inline-flex items-center gap-2 px-6 py-3 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 transition-colors"
           >
-            Tovább
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            {t('calculator.nav.next')}
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
             </svg>
           </button>
@@ -133,72 +134,13 @@ const centerCurrent = config.centerCurrentStep !== false;
       <button
         type="button"
         data-skip-step
-        class="text-sm text-gray-500 hover:text-gray-700 underline"
+        class="text-sm text-gray-500 hover:text-gray-700 underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
       >
-        Kihagyom ezt a lépést
+        {t('calculator.nav.skip')}
       </button>
     </div>
   )}
 </div>
-
-<script>
-  import { initNavigation, navigateToNextStep, navigateToPrevStep } from '../client/navigation';
-  import { getState } from '../client/state';
-  import { trackStepView } from '../client/events';
-
-  function initCalculatorShell() {
-    document.querySelectorAll<HTMLDivElement>('[data-calculator]').forEach((calculator) => {
-      const calculatorId = calculator.dataset.calculator!;
-      const currentStep = parseInt(calculator.dataset.currentStep || '0', 10);
-      const totalSteps = parseInt(calculator.dataset.totalSteps || '1', 10);
-
-      // Get step IDs from calculator config (stored in window)
-      const config = (window as any).__calculatorConfig?.[calculatorId];
-      const stepIds = config?.steps?.map((s: any) => s.id) || [];
-
-      // Initialize navigation
-      initNavigation({
-        calculatorId,
-        steps: stepIds,
-        basePath: calculator.closest('[data-base-path]')?.getAttribute('data-base-path') || '',
-      });
-
-      // Track step view
-      const state = getState(calculatorId);
-      trackStepView(calculatorId, stepIds[currentStep] || `step-${currentStep}`, currentStep);
-
-      // Back button
-      const prevButton = calculator.querySelector<HTMLButtonElement>('[data-prev-step]');
-      if (prevButton) {
-        prevButton.addEventListener('click', () => {
-          navigateToPrevStep();
-        });
-      }
-
-      // Next button
-      const nextButton = calculator.querySelector<HTMLButtonElement>('[data-next-step]');
-      if (nextButton) {
-        nextButton.addEventListener('click', () => {
-          navigateToNextStep();
-        });
-      }
-
-      // Skip button
-      const skipButton = calculator.querySelector<HTMLButtonElement>('[data-skip-step]');
-      if (skipButton) {
-        skipButton.addEventListener('click', () => {
-          navigateToNextStep();
-        });
-      }
-    });
-  }
-
-  // Init on load
-  initCalculatorShell();
-
-  // Re-init on navigation
-  document.addEventListener('astro:page-load', initCalculatorShell);
-</script>
 
 <style>
   .calculator {

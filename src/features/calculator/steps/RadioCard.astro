@@ -47,6 +47,8 @@ const {
     'transition-all duration-200',
     'has-[:checked]:bg-primary-600 has-[:checked]:border-primary-600 has-[:checked]:text-white',
     'has-[:disabled]:opacity-50 has-[:disabled]:cursor-not-allowed',
+    // The input is sr-only, so the card carries the focus ring
+    'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-500 has-[:focus-visible]:ring-offset-2',
   ]}
   data-auto-advance={autoAdvanceDelay}
 >

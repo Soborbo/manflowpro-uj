@@ -37,7 +37,10 @@ const { heading, items } = Astro.props;
             <img
               src={item.image}
               alt={item.imageAlt}
+              width="800"
+              height="600"
               loading="lazy"
+              decoding="async"
               class="w-full h-full object-cover aspect-[4/3]"
             />
           </div>
@@ -53,7 +56,7 @@ const { heading, items } = Astro.props;
 
               {(i + 1) % 2 === 0 && (
                 <div class="mt-6">
-                  <Button href="/contact/" variant="primary" size="md" dataCta="checkered-cta">
+                  <Button href={config.forms.quotePath} variant="primary" size="md" dataCta="checkered-cta">
                     {config.cta.primary}
                   </Button>
                 </div>

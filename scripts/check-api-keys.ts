@@ -21,8 +21,20 @@ import * as path from 'path';
 // Configuration
 // =============================================================================
 
+/**
+ * A match is only reported when `accept` (if present) also returns true.
+ * Use it to reject shapes a regex cannot exclude — hex digests, for instance,
+ * are indistinguishable from a key by pattern alone but never are one.
+ */
+interface SecretPattern {
+  name: string;
+  pattern: RegExp;
+  severity: 'error' | 'warning';
+  accept?: (match: string) => boolean;
+}
+
 /** Patterns that indicate potential API keys/secrets */
-const SECRET_PATTERNS: Array<{ name: string; pattern: RegExp; severity: 'error' | 'warning' }> = [
+const SECRET_PATTERNS: SecretPattern[] = [
   // API Keys
   { name: 'Generic API Key', pattern: /['"`](?:api[_-]?key|apikey)['"`:=\s]+['"`]([a-zA-Z0-9_-]{20,})['"`]/gi, severity: 'error' },
   { name: 'Bearer Token', pattern: /['"`]Bearer\s+([a-zA-Z0-9._-]{20,})['"`]/gi, severity: 'error' },
@@ -30,7 +42,19 @@ const SECRET_PATTERNS: Array<{ name: string; pattern: RegExp; severity: 'error' 
   // Service-specific keys
   { name: 'Resend API Key', pattern: /re_[a-zA-Z0-9]{20,}/g, severity: 'error' },
   { name: 'Brevo/Sendinblue Key', pattern: /xkeysib-[a-zA-Z0-9-]{50,}/gi, severity: 'error' },
-  { name: 'Cloudflare Turnstile Secret', pattern: /0x[a-zA-Z0-9_-]{40,}/g, severity: 'error' },
+  {
+    name: 'Cloudflare Turnstile Secret',
+    pattern: /0x[a-zA-Z0-9_-]{40,}/g,
+    severity: 'error',
+    // Turnstile keys are mixed-case base62. A long `0x…` run that is pure hex
+    // is a digest, a colour ramp or a chain id — never a key. Requiring both
+    // cases keeps the pattern from crying wolf over every sha256 in the repo.
+    accept: (match) => {
+      const body = match.slice(2);
+      if (/^[0-9a-fA-F]+$/.test(body)) return false;
+      return /[a-z]/.test(body) && /[A-Z]/.test(body);
+    },
+  },
   { name: 'HubSpot API Key', pattern: /(?:hubspot|hs)[_-]?(?:api[_-]?)?key['"`:=\s]+['"`]([a-zA-Z0-9-]{30,})['"`]/gi, severity: 'error' },
   { name: 'Pipedrive API Token', pattern: /(?:pipedrive)[_-]?(?:api[_-]?)?(?:key|token)['"`:=\s]+['"`]([a-zA-Z0-9]{30,})['"`]/gi, severity: 'error' },
 
@@ -98,11 +122,14 @@ interface Finding {
 // =============================================================================
 
 function shouldIgnore(filePath: string): boolean {
+  // Match whole path SEGMENTS, not substrings: `includes('dist')` would also
+  // skip src/lib/distance.ts and never scan it.
+  const segments = filePath.split(/[\\/]/);
   return IGNORE_PATTERNS.some((pattern) => {
     if (pattern.startsWith('*')) {
       return filePath.endsWith(pattern.slice(1));
     }
-    return filePath.includes(pattern);
+    return segments.includes(pattern);
   });
 }
 
@@ -124,18 +151,24 @@ function scanFile(filePath: string): Finding[] {
       if (line.trim().startsWith('#') && line.includes('example')) return;
       if (line.trim().startsWith('*') && line.includes('example')) return;
 
-      SECRET_PATTERNS.forEach(({ name, pattern, severity }) => {
+      const commentAt = commentStartIndex(line);
+
+      SECRET_PATTERNS.forEach(({ name, pattern, severity, accept }) => {
         // Reset regex state
         pattern.lastIndex = 0;
 
         let match;
         while ((match = pattern.exec(line)) !== null) {
-          // Skip if it looks like a placeholder
           const matchText = match[0];
+
+          // Shapes the regex cannot exclude (hex digests and friends)
+          if (accept && !accept(matchText)) continue;
+
+          // Skip if it looks like a placeholder
           if (isPlaceholder(matchText)) continue;
 
           // Skip if in a comment
-          if (isInComment(line, match.index)) continue;
+          if (commentAt !== -1 && match.index >= commentAt) continue;
 
           findings.push({
             file: filePath,
@@ -155,43 +188,74 @@ function scanFile(filePath: string): Finding[] {
   return findings;
 }
 
-function isPlaceholder(text: string): boolean {
-  const placeholders = [
-    'your-api-key',
-    'your_api_key',
-    'xxx',
-    'yyy',
-    'zzz',
-    'placeholder',
-    'example',
-    'test',
-    'demo',
-    'sample',
-    'changeme',
-    'replace',
-    'todo',
-    'fixme',
-    'insert',
-    '...',
-    '***',
-  ];
+/** Markers that are placeholders wherever they appear. */
+const PLACEHOLDER_MARKERS = [
+  'your-api-key',
+  'your_api_key',
+  'yourapikey',
+  'placeholder',
+  'changeme',
+  'change-me',
+  'replace_with',
+  'replace-with',
+  'xxxx',
+  'yyyy',
+  'zzzz',
+  '...',
+  '***',
+];
 
+/**
+ * Words that only mean "placeholder" as a whole segment. As substrings they
+ * appear inside perfectly real random keys — `includes('test')` waves through
+ * any secret that happens to contain those four characters, which is the one
+ * failure mode this gate must not have.
+ */
+const PLACEHOLDER_TOKENS = ['test', 'demo', 'sample', 'example', 'dummy', 'fake', 'mock', 'todo', 'fixme', 'insert'];
+
+function isPlaceholder(text: string): boolean {
   const lower = text.toLowerCase();
-  return placeholders.some((p) => lower.includes(p));
+
+  if (PLACEHOLDER_MARKERS.some((marker) => lower.includes(marker))) return true;
+
+  return PLACEHOLDER_TOKENS.some((token) =>
+    new RegExp(`(^|[^a-z0-9])${token}([^a-z0-9]|$)`).test(lower)
+  );
 }
 
-function isInComment(line: string, position: number): boolean {
-  // Check if position is after a comment start
-  const commentStarts = ['//', '#', '/*', '*'];
+/**
+ * Index at which a comment begins on this line, or -1. Scanned left to right
+ * with string tracking, because a `#` or `*` INSIDE a string literal starts no
+ * comment — the naive `indexOf` version silently skipped every real key on a
+ * line that also contained a hex colour or a multiplication.
+ */
+function commentStartIndex(line: string): number {
+  // A leading `*` is a JSDoc/block-comment continuation: the whole line.
+  if (/^\s*\*/.test(line)) return 0;
 
-  for (const start of commentStarts) {
-    const commentPos = line.indexOf(start);
-    if (commentPos !== -1 && commentPos < position) {
-      return true;
+  let quote: string | null = null;
+  let escaped = false;
+
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+
+    if (quote) {
+      if (escaped) escaped = false;
+      else if (char === '\\') escaped = true;
+      else if (char === quote) quote = null;
+      continue;
     }
+
+    if (char === '"' || char === "'" || char === '`') {
+      quote = char;
+      continue;
+    }
+
+    if (char === '/' && (line[i + 1] === '/' || line[i + 1] === '*')) return i;
+    if (char === '#') return i;
   }
 
-  return false;
+  return -1;
 }
 
 function maskSecret(secret: string): string {

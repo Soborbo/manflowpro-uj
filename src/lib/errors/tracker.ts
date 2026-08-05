@@ -16,6 +16,8 @@
 //
 // All payload fields are sanitised at the edge anyway, but keep PII out.
 
+import type { ErrorPipelinePayload } from './types';
+
 interface TrackerConfig {
   endpoint: string;
   siteId: string;
@@ -105,7 +107,7 @@ function getViewport(): string {
   }
 }
 
-function send(payload: object): void {
+function send(payload: ErrorPipelinePayload): void {
   const body = JSON.stringify(payload);
   try {
     if (navigator.sendBeacon) {

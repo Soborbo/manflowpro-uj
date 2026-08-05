@@ -16,7 +16,8 @@ import FAQ from '../../components/sections/FAQ.astro';
 import RelatedServices from '../../components/sections/RelatedServices.astro';
 import FinalCTA from '../../components/sections/FinalCTA.astro';
 import { config } from '../../config/siteConfig.example';
-import { serviceSchema, faqSchema } from '../../config/schema';
+import Breadcrumbs from '../../components/navigation/Breadcrumbs.astro';
+import { serviceSchema, faqSchema, trail } from '../../config/schema';
 
 export const prerender = true;
 
@@ -29,11 +30,16 @@ export function getStaticPaths() {
 
 const { service } = Astro.props;
 const schema = serviceSchema(config, service.slug);
+// Same array the BreadcrumbList in `schema` is built from.
+const crumbs = trail.service(service.name, service.slug);
+const serviceName = service.name.toLowerCase();
 
-// Placeholder content — in production, this comes from Content Collections
+// Placeholder content — in production, this comes from Content Collections.
+// Every response-time claim interpolates config.forms.responseSla; the site's
+// promise is written down once.
 const serviceFaqs = [
-  { question: `How much does ${service.name.toLowerCase()} cost?`, answer: `Our ${service.name.toLowerCase()} prices start from a competitive rate and we always provide fixed-price quotes with no hidden fees.` },
-  { question: `How do I book ${service.name.toLowerCase()}?`, answer: 'Simply fill in our quick quote form or give us a call. We typically respond within 2 hours during working hours.' },
+  { question: `How much does ${serviceName} cost?`, answer: `Our ${serviceName} prices start from a competitive rate and we always provide fixed-price quotes with no hidden fees.` },
+  { question: `How do I book ${serviceName}?`, answer: `Simply fill in our quick quote form or give us a call. We typically respond ${config.forms.responseSla}.` },
   { question: 'Are you insured?', answer: 'Yes, we carry full goods-in-transit and public liability insurance covering every item we handle.' },
 ];
 (schema['@graph'] as unknown[]).push(faqSchema(serviceFaqs));
@@ -44,11 +50,25 @@ const processSteps = [
   { title: 'The Day', description: 'Our crew arrives on time, handles everything with care.' },
   { title: 'All Done', description: 'Everything in its place, no damage, no surprises.' },
 ];
+
+// Placeholder guide prices — replaced per site. They exist so the highest-intent
+// page carries a price anchor and the funnel CTA that turns it into a real quote.
+const pricingRows = [
+  { service: 'Small move — 1 bed flat',      price: 'From £350', note: '2 crew, half day' },
+  { service: 'Medium move — 2-3 bed house',  price: 'From £550', note: '3 crew, full day' },
+  { service: 'Large move — 4+ bed house',    price: 'From £850', note: '4 crew, full day' },
+];
+
+// The six services shared one 36-character meta description, so the
+// highest-commercial-intent pages on the site were near-identical in the SERP.
+const metaDescription =
+  `${service.shortDescription} Fixed-price ${serviceName} in ${config.address.city} — ` +
+  `fully insured, free quote confirmed ${config.forms.responseSla}.`;
 ---
 
 <BaseLayout
   title={`${service.name} in ${config.address.city}`}
-  description={service.shortDescription}
+  description={metaDescription}
   canonicalPath={`/services/${service.slug}/`}
   schema={schema}
   ogImage={`/images/og/services-${service.slug}-og.jpg`}
@@ -64,12 +84,20 @@ const processSteps = [
     heroAlt={`${service.name} by ${config.name} in ${config.address.city}`}
   />
   <UspStrip />
+  <!-- Below the hero, exactly as on the area pages: a trail above it would
+       push the hero image past the fold. -->
+  <Breadcrumbs crumbs={crumbs} />
   <ProblemSolution />
   <CheckeredBenefits items={[
     { title: 'Professional Equipment', description: 'We bring the right tools for every job. Furniture blankets, straps, trolleys, and specialist equipment where needed.', image: `/images/services/${service.slug}-detail-1.jpg`, imageAlt: `${service.name} equipment` },
     { title: 'Experienced Crew', description: 'Our team has been doing this for years. They know how to handle everything from antique furniture to office IT equipment.', image: `/images/services/${service.slug}-detail-2.jpg`, imageAlt: `${config.name} crew during ${service.name.toLowerCase()}` },
   ]} />
   <ProcessSteps steps={processSteps} />
+  <PricingTable
+    heading={`${service.name} Prices`}
+    rows={pricingRows}
+    disclaimer={`Guide prices for ${serviceName} in ${config.address.city}. Your fixed price is confirmed after a free survey — no obligation.`}
+  />
   <Testimonials columns={2} filterService={service.slug} />
   <FAQ faqs={serviceFaqs} />
   <RelatedServices excludeSlug={service.slug} />

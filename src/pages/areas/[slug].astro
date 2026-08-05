@@ -37,6 +37,10 @@ const areaFaqs = [
 ];
 (schema['@graph'] as unknown[]).push(faqSchema(areaFaqs));
 
+const areaLabel = area.county && area.county !== area.name
+  ? `${area.name}, ${area.county}`
+  : area.name;
+
 const factBoxData = [
   { section: 'Location', rows: [
     { label: 'Postcode', value: area.postcodePrefixes?.join(', ') || 'Various' },
@@ -53,8 +57,8 @@ const featuredPerson = config.people.find(p => p.featured);
 ---
 
 <BaseLayout
-  title={`Removals in ${area.name} — ${config.name}`}
-  description={`Professional removal services in ${area.name}. Fully insured, fixed prices, local expertise. Get a free quote from ${config.name}.`}
+  title={`Removals in ${area.name}`}
+  description={`Removals in ${areaLabel} — fixed prices, fully insured, crews who know the streets. Free quote confirmed ${config.forms.responseSla}.`}
   canonicalPath={`/areas/${area.slug}/`}
   schema={schema}
   ogImage={`/images/og/areas-${area.slug}-og.jpg`}
@@ -91,10 +95,12 @@ const featuredPerson = config.people.find(p => p.featured);
     <!-- Sidebar content -->
     <Fragment slot="sidebar">
       <FactBox facts={factBoxData} />
+      <!-- Neutral attribution only: template copy must never be presented as
+           a review collected on a named third-party platform. -->
       <ReviewInline
         text="The team were brilliant. Knew exactly where to park in our awkward street and had everything moved in under 4 hours."
-        name="Local Customer"
-        context="Google Review"
+        name="Customer review"
+        context={area.name}
       />
       {featuredPerson && <AuthorBox authorSlug={featuredPerson.slug} variant="full" />}
     </Fragment>

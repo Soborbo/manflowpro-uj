@@ -43,7 +43,9 @@ interface Props {
 const {
   price,
   eyebrow = t('quoteResult.eyebrow'),
-  validityNote = t('quoteResult.validityNote'),
+  validityNote = config.forms.vatInclusive
+    ? t('quoteResult.validityNoteIncVat')
+    : t('quoteResult.validityNoteExVat'),
   surveyNote = t('quoteResult.surveyNote'),
   steps = tArray<string>('quoteResult.steps'),
   ctaLabel = t('quoteResult.ctaLabel'),
@@ -54,11 +56,41 @@ const {
   breakdownTitle = t('quoteResult.breakdownTitle'),
   disclaimer = t('quoteResult.disclaimer'),
   quoteRef,
-  restartHref = '/',
+  restartHref = config.forms.quotePath,
   restartLabel = t('quoteResult.restartLabel'),
 } = Astro.props;
 
 const primaryReview = config.reviews.find(r => r.primary) || config.reviews[0];
+
+// The opening hours under the phone fallback are derived from config.hours —
+// a hardcoded line tells Saturday visitors the phone is dead when it is not.
+const DAY_ORDER = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
+const dayFormatter = new Intl.DateTimeFormat(config.locale, { weekday: 'short', timeZone: 'UTC' });
+// 2024-01-01 was a Monday, so index 0 lines up with DAY_ORDER.
+const shortDay = (day: string): string =>
+  dayFormatter.format(new Date(Date.UTC(2024, 0, 1 + DAY_ORDER.indexOf(day as typeof DAY_ORDER[number]))));
+
+const use12Hour = config.locale.startsWith('en');
+function shortTime(hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number);
+  if (!use12Hour) return hhmm;
+  const suffix = h < 12 ? 'am' : 'pm';
+  const hour12 = h % 12 === 0 ? 12 : h % 12;
+  return m === 0 ? `${hour12}${suffix}` : `${hour12}.${String(m).padStart(2, '0')}${suffix}`;
+}
+
+function formatDays(days: readonly string[]): string {
+  const indexes = days.map(d => DAY_ORDER.indexOf(d as typeof DAY_ORDER[number])).sort((a, b) => a - b);
+  const contiguous = indexes.every((v, i) => i === 0 || v === indexes[i - 1] + 1);
+  if (contiguous && indexes.length > 2) {
+    return `${shortDay(DAY_ORDER[indexes[0]])}–${shortDay(DAY_ORDER[indexes[indexes.length - 1]])}`;
+  }
+  return indexes.map(i => shortDay(DAY_ORDER[i])).join(', ');
+}
+
+const openingHours = config.hours
+  .map(h => `${formatDays(h.days)} ${shortTime(h.opens)}–${shortTime(h.closes)}`)
+  .join(' · ');
 ---
 
 <section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -116,6 +148,7 @@ const primaryReview = config.reviews.find(r => r.primary) || config.reviews[0];
       >
         {ctaLabel}
       </button>
+      <p class="text-xs text-gray-500 text-center mt-2">{config.cta.riskReversal}</p>
 
       {personName && (
         <div class="flex items-center gap-3 mt-5">
@@ -139,7 +172,7 @@ const primaryReview = config.reviews.find(r => r.primary) || config.reviews[0];
       >
         {config.contact.phoneDisplay}
       </a>
-      <p class="text-xs text-gray-400 text-center mt-2">{t('quoteResult.hours')}</p>
+      <p class="text-xs text-gray-400 text-center mt-2">{openingHours}</p>
     </div>
   </div>
 

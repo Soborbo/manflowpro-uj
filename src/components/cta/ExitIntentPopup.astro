@@ -34,7 +34,9 @@ import Button from '../ui/Button.astro';
         {t('exitIntent.description')}
       </p>
 
-      <Button href="/contact/" variant="primary" size="lg" fullWidth dataCta="exit-intent-cta">
+      <!-- The copy promises a price in seconds, so it must land on the funnel
+           that produces one, not on the generic callback form. -->
+      <Button href={config.forms.quotePath} variant="primary" size="lg" fullWidth dataCta="exit-intent-cta">
         {config.cta.primary}
       </Button>
 
@@ -54,27 +56,38 @@ import Button from '../ui/Button.astro';
 
     // Only show once per session
     if (!sessionStorage.getItem(SESSION_KEY)) {
+      // One interrupting surface at a time. `body[data-overlay]` is the shared
+      // flag: whoever owns the screen sets it, the others stand down until
+      // `overlay:change` says it is clear.
+      const announce = () => document.dispatchEvent(new CustomEvent('overlay:change'));
+
+      const onMouseOut = (e: MouseEvent) => {
+        if (e.clientY <= 0 && Math.abs(e.movementY) > 5) showPopup();
+      };
+
       function showPopup() {
-        if (shown) return;
+        if (shown || document.body.dataset.overlay) return;
         shown = true;
         sessionStorage.setItem(SESSION_KEY, '1');
+        // Fires once per session — the listener has no further job.
+        document.removeEventListener('mouseout', onMouseOut);
         previousFocus = document.activeElement as HTMLElement;
         popup!.classList.remove('hidden');
+        document.body.dataset.overlay = 'exit-intent';
+        announce();
         (closeBtn as HTMLElement)?.focus();
       }
 
       function closePopup() {
         popup!.classList.add('hidden');
+        delete document.body.dataset.overlay;
+        announce();
         previousFocus?.focus();
       }
 
       // Activate after 30 seconds
       setTimeout(() => {
-        document.addEventListener('mouseout', (e) => {
-          if (e.clientY <= 0 && Math.abs(e.movementY) > 5) {
-            showPopup();
-          }
-        });
+        document.addEventListener('mouseout', onMouseOut);
       }, 30000);
 
       closeBtn?.addEventListener('click', closePopup);

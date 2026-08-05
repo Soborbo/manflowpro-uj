@@ -1,13 +1,38 @@
 /**
- * Unified tracking entry point
- * Re-exports consent and events modules
+ * Unified tracking entry point.
+ *
+ * `initSiteTracking()` is the ONE call a layout makes; everything else here is
+ * a helper for a specific component or feature.
  */
 
-export { hasMarketingConsent, hasAnalyticsConsent, onConsentChange, waitForConsent } from './consent';
-export { pushLeadConversion, pushContactConversion, trackCalculatorStart, trackPhoneClick, trackCallbackClick, initFormAbandonTracking, initScrollTracking } from './events';
+export {
+  hasMarketingConsent,
+  hasAnalyticsConsent,
+  hasConsent,
+  getConsentState,
+  isConsentKnown,
+  onConsentChange,
+  waitForConsent,
+} from './consent';
+export type { ConsentCategory, ConsentState } from './consent';
+export {
+  pushLeadConversion,
+  pushContactConversion,
+  trackCalculatorStart,
+  trackCalculatorStep,
+  trackCalculatorOption,
+  trackAttributionSelected,
+  trackAttributionSkipped,
+  trackPhoneClick,
+  trackCallbackClick,
+  initFormAbandonTracking,
+  initScrollTracking,
+} from './events';
 export { initAttribution, getFirstTouch, getLastTouch } from './persistence';
 
-import { getFirstTouch, getLastTouch } from './persistence';
+import { initScrollTracking } from './events';
+import { getFirstTouch, getLastTouch, initAttribution } from './persistence';
+import { initWebVitals } from '../errors/web-vitals';
 
 declare global {
   interface Window {
@@ -28,9 +53,30 @@ export function generateEventId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
 }
 
-/** Initialize tracking — call on page load */
-export function initTracking(): void {
+let _started = false;
+
+/**
+ * Start the measurement layer. Call ONCE per page load, from the layout.
+ *
+ * In order:
+ *   1. `window.dataLayer` exists before anything can push to it.
+ *   2. Landing-page attribution is captured into sessionStorage — this must
+ *      happen on the page the ad clicked, not on the form page.
+ *   3. Scroll-depth listener (consent checked per event, not here).
+ *   4. Web Vitals observers, reporting poor CWV through the error pipeline.
+ *
+ * Nothing here is consent-gated at init: the gate lives at emit time so a
+ * visitor who accepts the banner later is still measured. Idempotent — safe
+ * across view transitions and double-mounts.
+ */
+export function initSiteTracking(): void {
+  if (typeof window === 'undefined' || _started) return;
+  _started = true;
+
   window.dataLayer = window.dataLayer || [];
+  initAttribution();
+  initScrollTracking();
+  initWebVitals();
 }
 
 /** Populate hidden form fields with tracking data */
@@ -92,37 +138,5 @@ export function getSessionId(): string {
     return id;
   } catch {
     return '';
-  }
-}
-
-/** Build payload for Google Sheets */
-export function buildSheetsPayload(form: HTMLFormElement): Record<string, string> {
-  const data = new FormData(form);
-  const payload: Record<string, string> = {};
-
-  for (const [key, value] of data.entries()) {
-    if (key !== 'website' && key !== 'cf-turnstile-response') {
-      payload[key] = String(value);
-    }
-  }
-
-  payload.timestamp = new Date().toISOString();
-  payload.page = window.location.pathname;
-  payload.referrer = document.referrer || '';
-
-  return payload;
-}
-
-/** Send beacon to tracking endpoint */
-export function sendBeacon(endpoint: string, data: Record<string, unknown>): void {
-  if (navigator.sendBeacon) {
-    navigator.sendBeacon(endpoint, JSON.stringify(data));
-  } else {
-    fetch(endpoint, {
-      method: 'POST',
-      body: JSON.stringify(data),
-      headers: { 'Content-Type': 'application/json' },
-      keepalive: true,
-    }).catch(() => {});
   }
 }

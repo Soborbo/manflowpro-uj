@@ -1,0 +1,46 @@
+---
+/**
+ * The VISIBLE breadcrumb trail.
+ *
+ * Its reason to exist is a contract, not decoration: every page that emits a
+ * BreadcrumbList through `breadcrumbSchema()` must render the same crumbs, in
+ * the same order, from the same array. Marking up a trail the reader cannot see
+ * is exactly what the structured-data general guidelines forbid, and it was
+ * true of 13 of this site's 20 indexable URLs.
+ *
+ * Feed this and `breadcrumbSchema(config, crumbs)` the SAME `crumbs` value.
+ * The last crumb is the current page and is never a link.
+ */
+
+import { t } from '../../i18n/utils';
+
+export interface Props {
+  /** Home → … → current page. Same array the JSON-LD is built from. */
+  crumbs: Array<{ name: string; path: string }>;
+  class?: string;
+}
+
+const { crumbs, class: className } = Astro.props;
+---
+
+{crumbs.length > 1 && (
+  <nav
+    class:list={['max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 text-sm text-gray-500', className]}
+    aria-label={t('a11y.breadcrumb')}
+  >
+    <ol class="flex flex-wrap items-center gap-2">
+      {crumbs.map((crumb, i) => (
+        <>
+          {i > 0 && <li aria-hidden="true">/</li>}
+          <li>
+            {i === crumbs.length - 1 ? (
+              <span class="text-[var(--color-dark)] font-medium" aria-current="page">{crumb.name}</span>
+            ) : (
+              <a href={crumb.path} class="hover:text-[var(--color-primary-600)]">{crumb.name}</a>
+            )}
+          </li>
+        </>
+      ))}
+    </ol>
+  </nav>
+)}

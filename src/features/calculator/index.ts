@@ -54,6 +54,7 @@ export type {
 
   // Pricing
   PricingConfig,
+  PricingLabels,
   PriceBreakdownItem,
   PriceResult,
   PricingData,
@@ -70,7 +71,13 @@ export { CALCULATOR_LIMITS } from './types';
 // Pricing Engine
 // =============================================================================
 
-export { calculatePrice, calculatePriceRange, formatPrice } from './lib/pricing';
+export {
+  calculatePrice,
+  calculatePriceRange,
+  formatPrice,
+  parseAnswerDate,
+  isWeekendAnswer,
+} from './lib/pricing';
 
 // =============================================================================
 // defineCalculator Helper
@@ -80,7 +87,10 @@ import type { CalculatorConfig } from './types';
 import { CALCULATOR_LIMITS } from './types';
 
 /**
- * Define a calculator configuration with validation
+ * Define a calculator configuration with validation.
+ *
+ * Pass `currency` and `locale` from the site config — the fallbacks here exist
+ * only so a half-written config still renders a price instead of a NaN.
  */
 export function defineCalculator(config: CalculatorConfig): CalculatorConfig {
   // Validate step count
@@ -111,8 +121,8 @@ export function defineCalculator(config: CalculatorConfig): CalculatorConfig {
 
   // Set defaults
   return {
-    currency: 'HUF',
-    locale: 'hu-HU',
+    currency: 'GBP',
+    locale: 'en-GB',
     ...config,
   };
 }
@@ -183,6 +193,8 @@ export function getCompletionPercentage(
   answers: Record<string, unknown>
 ): number {
   const requiredSteps = config.steps.filter((s) => !s.optional);
+  if (requiredSteps.length === 0) return 100;
+
   const completedSteps = requiredSteps.filter(
     (s) => answers[s.id] !== undefined && answers[s.id] !== null
   );

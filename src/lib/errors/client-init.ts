@@ -17,8 +17,7 @@ interface InitConfig {
 }
 
 // Resource-element types whose load failures should be reported as resource
-// errors rather than runtime JS errors. The 'error' event bubbles to window
-// for these even though they don't cross the runtime boundary.
+// errors rather than runtime JS errors.
 const RESOURCE_NODES = new Set(['IMG', 'SCRIPT', 'LINK', 'SOURCE', 'VIDEO', 'AUDIO']);
 
 export function initErrorTracker(config: InitConfig): void {
@@ -28,7 +27,14 @@ export function initErrorTracker(config: InitConfig): void {
   configureTracker({ endpoint: config.endpoint, siteId: config.siteId });
 
   // Uncaught synchronous errors AND sub-resource load failures.
-  // Both bubble through the same listener; distinguish via event.target.
+  // `capture: true` is load-bearing: a resource 'error' event does NOT bubble,
+  // so it is only observable at window during the CAPTURE phase. Without it the
+  // RESOURCE_NODES branch below is unreachable and IMG-LOAD-001 /
+  // NET-RESOURCE-001 can never fire. Window-targeted runtime errors are still
+  // delivered to this listener (AT_TARGET runs capture and bubble listeners).
+  //
+  // Resource errors arrive as a plain Event, not an ErrorEvent — the target
+  // branch returns before any ErrorEvent-only field is read.
   window.addEventListener('error', (event: ErrorEvent) => {
     const target = event.target as (Element & { src?: string; href?: string }) | Window | null;
 
@@ -61,7 +67,7 @@ export function initErrorTracker(config: InitConfig): void {
       },
       `global:${event.filename || 'unknown'}`,
     );
-  });
+  }, true);
 
   // Unhandled promise rejections. Pass the ORIGINAL reason to detectCode so
   // TypeError/ReferenceError prototypes survive — wrapping in

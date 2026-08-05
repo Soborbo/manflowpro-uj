@@ -5,6 +5,8 @@
  * Card-style checkbox for selecting multiple options.
  */
 
+import { config } from '../../../config/siteConfig.example';
+
 export interface Props {
   /** Input name (shared across options) */
   name: string;
@@ -20,7 +22,7 @@ export interface Props {
   description?: string;
   /** Optional price to show */
   price?: number;
-  /** Currency for price display */
+  /** ISO currency code for price display */
   currency?: string;
   /** Is this option selected? */
   checked?: boolean;
@@ -36,13 +38,18 @@ const {
   icon,
   description,
   price,
-  currency = 'Ft',
+  currency = config.currency,
   checked = false,
   disabled = false,
 } = Astro.props;
 
 const formattedPrice = price
-  ? new Intl.NumberFormat('hu-HU').format(price) + ' ' + currency
+  ? new Intl.NumberFormat(config.locale, {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(price)
   : null;
 ---
 
@@ -54,6 +61,8 @@ const formattedPrice = price
     'transition-all duration-200',
     'has-[:checked]:bg-primary-50 has-[:checked]:border-primary-600',
     'has-[:disabled]:opacity-50 has-[:disabled]:cursor-not-allowed',
+    // The input is sr-only, so the card carries the focus ring
+    'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-500 has-[:focus-visible]:ring-offset-2',
   ]}
 >
   {/* Checkbox */}

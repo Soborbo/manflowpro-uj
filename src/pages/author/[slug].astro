@@ -5,10 +5,12 @@ import Footer from '../../components/navigation/Footer.astro';
 import StickyHeaderCTA from '../../components/cta/StickyHeaderCTA.astro';
 import StickyMobileCTA from '../../components/cta/StickyMobileCTA.astro';
 import SectionWrapper from '../../components/ui/SectionWrapper.astro';
-import Button from '../../components/ui/Button.astro';
 import FinalCTA from '../../components/sections/FinalCTA.astro';
 import { config } from '../../config/siteConfig.example';
-import { personSchema, breadcrumbSchema } from '../../config/schema';
+import Breadcrumbs from '../../components/navigation/Breadcrumbs.astro';
+import { isConfigured } from '../../config/siteConfig';
+import { personSchema, breadcrumbSchema, trail } from '../../config/schema';
+import { postsByAuthor } from '../../data/blog';
 import { t } from '../../i18n/utils';
 
 export const prerender = true;
@@ -22,12 +24,18 @@ export function getStaticPaths() {
 
 const { person } = Astro.props;
 const schema = personSchema(config, person.slug);
-(schema['@graph'] as unknown[]).push(breadcrumbSchema(config, [
-  { name: 'Home', path: '/' },
-  { name: person.name, path: `/author/${person.slug}/` },
-]));
+// One array, two consumers: the visible trail below and the BreadcrumbList.
+const crumbs = trail.author(person.name, person.slug);
+(schema['@graph'] as unknown[]).push(breadcrumbSchema(config, crumbs));
+
+// The same placeholder filter the JSON-LD `sameAs` uses: an un-filled officer
+// id ('.../officers/XXXXXXX/appointments') would render a visible link to a
+// 404 on the page whose whole job is to establish who this person is.
+const profileLinks = person.sameAs.filter(url => isConfigured(url));
 
 const expertiseAreas = config.services.map(s => s.name);
+const authored = postsByAuthor(person.slug);
+const dateFormat: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' };
 ---
 
 <BaseLayout
@@ -37,6 +45,8 @@ const expertiseAreas = config.services.map(s => s.name);
   schema={schema}
 >
   <Header slot="header" />
+
+  <Breadcrumbs crumbs={crumbs} />
 
   <SectionWrapper id="author-header" background="white" padding="lg">
     <div class="max-w-3xl mx-auto text-center">
@@ -52,9 +62,9 @@ const expertiseAreas = config.services.map(s => s.name);
       <p class="text-lg text-[var(--color-primary-600)] font-medium mb-4">{person.jobTitle || person.role}</p>
       {person.bio && <p class="text-gray-600 max-w-xl mx-auto">{person.bio}</p>}
 
-      {person.sameAs.length > 0 && (
+      {profileLinks.length > 0 && (
         <div class="flex justify-center gap-4 mt-4">
-          {person.sameAs.map(url => (
+          {profileLinks.map(url => (
             <a href={url} target="_blank" rel="noopener noreferrer" class="text-sm text-[var(--color-primary-600)] hover:underline">
               {url.includes('linkedin') ? 'LinkedIn' : url.includes('company-information') ? 'Companies House' : 'Profile'}
             </a>
@@ -78,7 +88,23 @@ const expertiseAreas = config.services.map(s => s.name);
   <SectionWrapper id="published" background="white">
     <h2 class="text-2xl font-bold text-[var(--color-dark)] text-center mb-8">{t('author.articlesHeading')}</h2>
     <div class="max-w-2xl mx-auto">
-      <p class="text-center text-gray-500">Blog posts by {person.name} will appear here.</p>
+      {authored.length > 0 ? (
+        <ul class="space-y-4">
+          {authored.map(post => (
+            <li>
+              <a href={`/blog/${post.slug}/`} class="block bg-white border border-gray-200 rounded-lg p-5 hover:shadow-md hover:-translate-y-0.5 transition-all">
+                <time datetime={post.publishDate} class="text-xs text-gray-500">
+                  {new Date(post.publishDate).toLocaleDateString(config.locale, dateFormat)}
+                </time>
+                <h3 class="font-semibold text-[var(--color-dark)] mt-1 mb-1">{post.visualTitle}</h3>
+                <p class="text-sm text-gray-600">{post.description}</p>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="text-center text-gray-500">Blog posts by {person.name} will appear here.</p>
+      )}
     </div>
   </SectionWrapper>
 

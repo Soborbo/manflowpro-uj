@@ -1,0 +1,752 @@
+---
+/**
+ * /quote/ — the instant-quote funnel every CTA on the site points at
+ * (config.forms.quotePath).
+ *
+ * One page, one step machine: every step is rendered up front as a
+ * [data-step-panel] and src/features/calculator/client shows exactly the one
+ * the state points at. There is no URL per step and no page load between them.
+ *
+ * The whole funnel lives inside ONE <form> that posts to /api/contact, so the
+ * quote lead travels the same pipeline as the site contact form — same
+ * validation, same dedupe, same CRM/Sheets/email legs, same server-returned
+ * event_id for Pixel↔CAPI dedup.
+ *
+ * The step questions and options below are DEMO CONTENT, like the rest of
+ * siteConfig.example: a real site replaces them (and the pricing) with its own.
+ * Page copy and meta come from the shared quote.* keys.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/navigation/Header.astro';
+import Footer from '../components/navigation/Footer.astro';
+import ProgressBar from '../features/calculator/steps/ProgressBar.astro';
+import RadioCard from '../features/calculator/steps/RadioCard.astro';
+import CheckboxCard from '../features/calculator/steps/CheckboxCard.astro';
+import DatePicker from '../features/calculator/steps/DatePicker.astro';
+import AddressInput from '../features/calculator/steps/AddressInput.astro';
+import ContactStep from '../features/calculator/steps/ContactForm.astro';
+import QuoteResult from '../features/calculator/components/QuoteResult.astro';
+import { defineCalculator } from '../features/calculator';
+import type { SelectOption } from '../features/calculator';
+import { config } from '../config/siteConfig.example';
+import { isConfigured } from '../config/siteConfig';
+import Breadcrumbs from '../components/navigation/Breadcrumbs.astro';
+import { calculatorSchema, trail } from '../config/schema';
+import { t } from '../i18n/utils';
+
+// Nothing on this page depends on the request: the quote itself is computed in
+// the browser from the visitor's answers.
+export const prerender = true;
+
+const SERVICE_OPTIONS: SelectOption[] = [
+  { value: 'house',       label: 'House move',           icon: '🏠', multiplier: 1 },
+  { value: 'office',      label: 'Office move',          icon: '🏢', multiplier: 1.6 },
+  { value: 'man-and-van', label: 'Man & van',            icon: '🚐', multiplier: 0.5 },
+  { value: 'single-item', label: 'Single item or piano', icon: '🎹', multiplier: 0.6 },
+];
+
+const SIZE_OPTIONS: SelectOption[] = [
+  { value: 'studio', label: 'Studio or 1 bed', multiplier: 0.75 },
+  { value: 'two',    label: '2 bedrooms',      multiplier: 1 },
+  { value: 'three',  label: '3 bedrooms',      multiplier: 1.4 },
+  { value: 'four',   label: '4+ bedrooms',     multiplier: 1.9 },
+];
+
+// Field-level copy for the two steps whose components need their own label.
+const DATE_LABEL = 'Preferred moving date';
+const WEEKEND_NOTICE = 'Weekend moves carry a surcharge';
+
+const EXTRA_OPTIONS: SelectOption[] = [
+  { value: 'packing',     label: 'Full packing service',    description: 'We bring the boxes and pack for you',  price: 180 },
+  { value: 'dismantling', label: 'Dismantling & reassembly', description: 'Beds, wardrobes and flat-pack',       price: 90 },
+  { value: 'storage',     label: 'Short-term storage',       description: 'Secure, insured, by the week',        price: 120 },
+  { value: 'cleaning',    label: 'End-of-tenancy clean',     description: 'Deposit-standard clean after the move', price: 140 },
+];
+
+const calculator = defineCalculator({
+  id: 'quote',
+  title: t('quote.heading'),
+  description: t('quote.description'),
+  currency: config.currency,
+  locale: config.locale,
+  steps: [
+    {
+      id: 'service',
+      type: 'single-select',
+      title: 'What can we move for you?',
+      shortTitle: 'Service',
+      options: SERVICE_OPTIONS,
+    },
+    {
+      id: 'size',
+      type: 'single-select',
+      title: 'How much is there to move?',
+      shortTitle: 'Size',
+      description: 'Pick the closest match — we confirm everything at the survey.',
+      options: SIZE_OPTIONS,
+    },
+    {
+      id: 'extras',
+      type: 'multi-select',
+      title: 'Anything else you need?',
+      shortTitle: 'Extras',
+      description: 'Optional — skip if you just need the move.',
+      optional: true,
+      options: EXTRA_OPTIONS,
+    },
+    {
+      id: 'moving_date',
+      type: 'date',
+      title: 'When are you moving?',
+      shortTitle: 'Date',
+      description: 'Not fixed yet? Skip this and give us a rough idea on the call.',
+      optional: true,
+      minDate: 'today',
+      weekendPricing: 1.15,
+    },
+    {
+      id: 'from_address',
+      type: 'address',
+      title: 'Where are we collecting from?',
+      shortTitle: 'Address',
+      description: 'The postcode is enough to price the distance.',
+      showCity: true,
+    },
+    {
+      id: 'contact',
+      type: 'contact',
+      title: t('calculator.contact.heading'),
+      shortTitle: 'Details',
+      fields: ['name', 'email', 'phone', 'message'],
+      privacyUrl: config.legal.privacyPolicyPath,
+    },
+  ],
+  pricing: {
+    base: 350,
+    currency: config.currency,
+  },
+});
+
+const stepLabels = calculator.steps.map(s => s.shortTitle || s.title);
+const firstStep = calculator.steps[0];
+
+// The step machine keeps a counter in step only when it is given the translated
+// template; passing the literal braces through t() yields exactly that.
+const stepCounterTemplate = t('calculator.progress.stepOf', {
+  current: '{current}',
+  total: '{total}',
+});
+
+// Same gate as the site contact form: a placeholder sitekey paints a challenge
+// that can never be solved. When a real key IS configured the server REQUIRES a
+// token (submit.ts step 3), so the widget has to live inside the funnel.
+const turnstileEnabled = isConfigured(config.forms.turnstileSiteKey);
+
+const featuredPerson = config.people.find(p => p.featured) || config.people[0];
+
+// QuoteResult is server-rendered with these sentinels and parked in a <template>
+// (inert markup — never rendered, never indexed). The submit handler clones it,
+// fills the sentinels with the real quote and inserts it.
+const PRICE_SLOT = '⟦price⟧';
+const QUOTE_REF_SLOT = '⟦qref⟧';
+const BREAKDOWN_PROTOTYPE = [{ label: '⟦bdlabel⟧', value: '⟦bdvalue⟧' }];
+
+/**
+ * The client re-parses this to drive the step machine and the pricing engine.
+ * JSON cannot carry a function, so a `pricing.formula` would be dropped here
+ * and `calculatePrice` would silently fall through to the additive path and
+ * quote the base price — with no type error and a green build. Fail loudly
+ * instead: client-side pricing is data-only.
+ */
+if (typeof (calculator.pricing as { formula?: unknown }).formula === 'function') {
+  throw new Error(
+    `[quote] calculator "${calculator.id}" defines pricing.formula, which cannot be serialised to the browser. ` +
+      'Express the rule with base/multipliers/extras, or price on the server.',
+  );
+}
+
+const calculatorJson = JSON.stringify(calculator).replace(/</g, '\\u003c');
+
+// The highest-intent indexable page on the site: without this it is the only
+// one with no JSON-LD at all.
+const quoteSlug = config.forms.quotePath.replace(/^\/|\/$/g, '');
+const schema = calculatorSchema(config, {
+  name: t('quote.heading'),
+  slug: quoteSlug,
+  description: t('quote.description'),
+});
+// Same array the BreadcrumbList inside `schema` is built from.
+const crumbs = trail.page(t('quote.heading'), quoteSlug);
+---
+
+<BaseLayout
+  title={t('quote.title')}
+  description={t('quote.description')}
+  canonicalPath={config.forms.quotePath}
+  schema={schema}
+  isContactPage={true}
+>
+  <Header slot="header" />
+
+  <Breadcrumbs crumbs={crumbs} class="max-w-3xl" />
+
+  <section class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 lg:pb-14 pt-4">
+    <header class="text-center mb-8">
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-[var(--color-dark)]">{t('quote.heading')}</h1>
+      <p class="mt-3 text-lg text-gray-600">{t('quote.subheading')}</p>
+    </header>
+
+    <div id="quote-funnel" class="bg-white rounded-2xl shadow-lg border border-gray-200 p-5 sm:p-8">
+      <!-- The action keeps its trailing slash: trailingSlash: 'always' compiles
+           the endpoint route to ^\/api\/contact\/$, so the unslashed path 404s,
+           and middleware.ts deliberately exempts /api from the canonicalising
+           301 (a 301 would turn this POST into a GET and drop the lead). -->
+      <form
+        id="quote-form"
+        method="post"
+        action="/api/contact/"
+        data-form-id="quote"
+        data-thankyou-path={config.forms.thankYouPath}
+        data-error-text={config.forms.errorMessage}
+        data-price-label={t('quoteResult.eyebrow')}
+        data-ref-label={t('quoteResult.quoteRef')}
+      >
+        <!-- Honeypot -->
+        <div class="hidden" aria-hidden="true">
+          <input type="text" name="website" tabindex="-1" autocomplete="off" />
+        </div>
+
+        <!-- Hidden tracking fields. `heard_about` is the one the quote-loading
+             interstitial fills with the attribution answer; without it the
+             answer can never reach the CRM. -->
+        <input type="hidden" name="event_id" />
+        <input type="hidden" name="marketing_consent" value="false" />
+        <input type="hidden" name="source_page" value="" />
+        <input type="hidden" name="utm_source" />
+        <input type="hidden" name="utm_medium" />
+        <input type="hidden" name="utm_campaign" />
+        <input type="hidden" name="utm_content" />
+        <input type="hidden" name="utm_term" />
+        <input type="hidden" name="utm_id" />
+        <input type="hidden" name="utm_source_platform" />
+        <input type="hidden" name="utm_creative_format" />
+        <input type="hidden" name="utm_marketing_tactic" />
+        <input type="hidden" name="referrer" />
+        <input type="hidden" name="gclid" />
+        <input type="hidden" name="gbraid" />
+        <input type="hidden" name="wbraid" />
+        <input type="hidden" name="fbclid" />
+        <input type="hidden" name="msclkid" />
+        <input type="hidden" name="fbc" />
+        <input type="hidden" name="fbp" />
+        <input type="hidden" name="session_id" />
+        <input type="hidden" name="heard_about" />
+
+        <div
+          class="calculator"
+          data-calculator={calculator.id}
+          data-current-step="0"
+          data-step-count={calculator.steps.length}
+          data-total-steps={calculator.steps.length}
+          data-step-counter-template={stepCounterTemplate}
+        >
+          <div class="mb-8" data-quote-js-only>
+            <ProgressBar
+              current={1}
+              total={calculator.steps.length}
+              labels={stepLabels}
+              clickable={true}
+              allowBackward={true}
+              allowForward={false}
+            />
+          </div>
+
+          <!-- One header for every panel; the machine retitles it per step. -->
+          <header class="text-center mb-6">
+            <h2 class="text-2xl md:text-3xl font-bold text-[var(--color-dark)]" data-step-title tabindex="-1">
+              {firstStep.title}
+            </h2>
+            <p class="mt-2 text-gray-600" data-step-description hidden={!firstStep.description}>
+              {firstStep.description}
+            </p>
+          </header>
+
+          <!-- STEP 1 — service -->
+          <div data-step-panel="service">
+            <div class="grid grid-cols-2 gap-3 sm:gap-4">
+              {SERVICE_OPTIONS.map(option => (
+                <RadioCard
+                  name="service"
+                  value={option.value}
+                  label={option.label}
+                  icon={option.icon}
+                />
+              ))}
+            </div>
+          </div>
+
+          <!-- STEP 2 — size -->
+          <div data-step-panel="size" hidden>
+            <div class="grid grid-cols-2 gap-3 sm:gap-4">
+              {SIZE_OPTIONS.map(option => (
+                <RadioCard name="size" value={option.value} label={option.label} />
+              ))}
+            </div>
+          </div>
+
+          <!-- STEP 3 — extras. The min/max contract lives on the group
+               container: CheckboxCard cannot emit it. -->
+          <div data-step-panel="extras" hidden>
+            <div class="space-y-3" data-min-select="0">
+              {EXTRA_OPTIONS.map(option => (
+                <CheckboxCard
+                  name="extras"
+                  value={option.value}
+                  label={option.label}
+                  description={option.description}
+                  price={option.price}
+                />
+              ))}
+            </div>
+          </div>
+
+          <!-- STEP 4 — moving date -->
+          <div data-step-panel="moving_date" hidden>
+            <DatePicker
+              name="moving_date"
+              min="today"
+              label={DATE_LABEL}
+              weekendLabel={WEEKEND_NOTICE}
+              weekendSurcharge={15}
+            />
+          </div>
+
+          <!-- STEP 5 — collection address. Deliberately NOT `required`: a
+               required control inside a hidden panel blocks native submit
+               validation on the final step, and the postcode is a nice-to-have
+               rather than something worth losing a lead over. -->
+          <div data-step-panel="from_address" hidden>
+            <AddressInput idPrefix="from" />
+          </div>
+
+          <!-- STEP 6 — contact. Field names match the /api/contact schema. -->
+          <div data-step-panel="contact" hidden>
+            <ContactStep idPrefix="quote" showMessage={true} />
+
+            {turnstileEnabled && (
+              <div
+                class="cf-turnstile mt-4"
+                data-sitekey={config.forms.turnstileSiteKey}
+                data-refresh-expired="auto"
+              ></div>
+            )}
+          </div>
+
+          <!-- Navigation. Rendered unconditionally — the machine decides which
+               control is visible on which step; a button that only exists in
+               the markup for step 2 can never be shown on step 2. -->
+          <nav class="mt-8 flex items-center justify-between gap-4" data-quote-js-only>
+            <button
+              type="button"
+              data-prev-step
+              hidden
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-gray-600 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-500)] transition-colors"
+            >
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+              </svg>
+              {t('calculator.nav.back')}
+            </button>
+
+            <button
+              type="button"
+              data-next-step
+              class="ml-auto inline-flex items-center gap-2 px-6 py-3 bg-[var(--color-primary-600)] hover:bg-[var(--color-primary-700)] text-white font-medium rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-500)] focus-visible:ring-offset-2 transition-colors"
+            >
+              {t('calculator.nav.next')}
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </nav>
+
+          <div class="mt-4 text-center" data-quote-js-only>
+            <button
+              type="button"
+              data-skip-step
+              hidden
+              class="text-sm text-gray-500 hover:text-gray-700 underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-500)]"
+            >
+              {t('calculator.nav.skip')}
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <p class="mt-6 text-center text-sm text-gray-500">{config.cta.riskReversal}</p>
+    </div>
+
+    <!-- The quote itself, inserted from the template below once the server has
+         confirmed the lead. -->
+    <div id="quote-result" hidden tabindex="-1"></div>
+
+    <noscript>
+      <style is:inline>
+        [data-step-panel][hidden] { display: block !important; }
+        [data-quote-js-only] { display: none !important; }
+      </style>
+      <p class="mt-6 text-center text-gray-600">
+        {t('quote.subheading')}
+      </p>
+      <p class="mt-2 text-center">
+        <a class="font-semibold text-[var(--color-primary-600)] underline" href={`tel:${config.contact.phone}`}>
+          {config.cta.secondary}: {config.contact.phoneDisplay}
+        </a>
+      </p>
+    </noscript>
+  </section>
+
+  <template id="quote-result-template">
+    <QuoteResult
+      price={PRICE_SLOT}
+      quoteRef={QUOTE_REF_SLOT}
+      breakdown={BREAKDOWN_PROTOTYPE}
+      personName={featuredPerson?.name}
+      personPhoto={featuredPerson?.image}
+    />
+  </template>
+
+  <script is:inline type="application/json" id="quote-config" set:html={calculatorJson}></script>
+
+  {turnstileEnabled && (
+    <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  )}
+
+  <Footer slot="footer" />
+</BaseLayout>
+
+<script>
+  import {
+    initCalculator,
+    isLastStep,
+    navigateToNextStep,
+    getAnswers,
+    getQuoteId,
+    clearState,
+    destroyNavigation,
+    startLoadingInterstitial,
+    trackSubmit,
+  } from '../features/calculator/client';
+  import { resetTurnstileWidget } from '../lib/forms/turnstile-widget';
+  import { calculatePrice, formatPrice } from '../features/calculator';
+  import type { CalculatorConfig, CalculatorStep, PriceResult } from '../features/calculator';
+  import { populateHiddenFields, initFormAbandonTracking } from '../lib/tracking/index';
+  import { hasMarketingConsent } from '../lib/tracking/consent';
+  import { trackPhoneClick, trackCallbackClick } from '../lib/tracking/events';
+
+  /** Max length the /api/contact schema accepts for `message`. */
+  const MESSAGE_LIMIT = 1900;
+  const SLOT_PATTERN = /⟦([a-z]+)⟧/gi;
+
+  interface SubmitResponse {
+    success?: boolean;
+    error?: string;
+    eventId?: string;
+    /** Set on a success that must NOT be counted again (FORM-SUBMIT-003). */
+    code?: string;
+  }
+
+  function readCalculatorConfig(): CalculatorConfig | null {
+    const el = document.getElementById('quote-config');
+    if (!el?.textContent) return null;
+    try {
+      return JSON.parse(el.textContent) as CalculatorConfig;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Option labels, not raw values — this text is read by a human in the CRM. */
+  function describeAnswer(step: CalculatorStep, value: unknown): string {
+    if (value === undefined || value === null || value === '') return '';
+
+    const options = 'options' in step ? step.options : undefined;
+
+    if (Array.isArray(value)) {
+      return value
+        .map(v => options?.find(o => o.value === v)?.label ?? String(v))
+        .filter(Boolean)
+        .join(', ');
+    }
+
+    if (typeof value === 'object') {
+      const parts = value as Record<string, unknown>;
+      return [parts.postcode, parts.city].filter(Boolean).join(', ');
+    }
+
+    if (options) {
+      return options.find(o => o.value === value)?.label ?? String(value);
+    }
+
+    return String(value);
+  }
+
+  /**
+   * The contact schema has no field for the quote, and zod strips unknown keys —
+   * so the answers travel in `message`. Without this the admin gets a lead with
+   * no idea what was asked for.
+   */
+  function buildMessage(
+    form: HTMLFormElement,
+    calcConfig: CalculatorConfig,
+    answers: Record<string, unknown>,
+    price: PriceResult,
+    quoteRef: string,
+    typed: string,
+  ): string {
+    const lines = [
+      `${form.dataset.priceLabel || ''}: ${price.formatted}`.trim(),
+      `${form.dataset.refLabel || ''} ${quoteRef}`.trim(),
+      ...calcConfig.steps
+        .filter(step => step.type !== 'contact')
+        .map(step => {
+          const described = describeAnswer(step, answers[step.id]);
+          return described ? `${step.shortTitle || step.title}: ${described}` : '';
+        })
+        .filter(Boolean),
+    ];
+
+    if (typed.trim()) lines.push('', typed.trim());
+    return lines.join('\n').slice(0, MESSAGE_LIMIT);
+  }
+
+  /**
+   * The engine labels a multiplier line with the step's QUESTION ("How much is
+   * there to move? (×1.4)"), which reads as machinery on a customer-facing
+   * card. Where the step's own short title and answer are to hand, say that
+   * instead; every other line already carries the option's own label.
+   */
+  function lineLabel(
+    item: PriceResult['breakdown'][number],
+    calcConfig: CalculatorConfig,
+    answers: Record<string, unknown>,
+  ): string {
+    const suffix = ['_multiplier', '_units'].find(s => item.key.endsWith(s));
+    if (!suffix) return item.label;
+
+    const stem = item.key.slice(0, -suffix.length);
+    const step = calcConfig.steps.find(s => s.id === stem);
+    if (!step || !item.label.startsWith(step.title)) return item.label;
+
+    const described = describeAnswer(step, answers[step.id]);
+    const name = step.shortTitle || step.title;
+    return described ? `${name}: ${described}` : name;
+  }
+
+  /** A reduction is signed in the engine; show it that way. */
+  function formatLine(amount: number, currency: string, locale?: string): string {
+    const formatted = formatPrice(Math.abs(amount), currency, locale);
+    return amount < 0 ? `−${formatted}` : formatted;
+  }
+
+  function fillSlots(node: Node, values: Record<string, string>): void {
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    const texts: Text[] = [];
+    while (walker.nextNode()) texts.push(walker.currentNode as Text);
+
+    for (const text of texts) {
+      const raw = text.nodeValue ?? '';
+      if (!raw.includes('⟦')) continue;
+      text.nodeValue = raw.replace(SLOT_PATTERN, (_, key: string) => values[key.toLowerCase()] ?? '');
+    }
+  }
+
+  function init(): void {
+    const form = document.getElementById('quote-form') as HTMLFormElement | null;
+    const root = document.querySelector<HTMLElement>('[data-calculator]');
+    const calcConfig = readCalculatorConfig();
+    if (!form || !root || !calcConfig) return;
+    // Bind once: a second listener would post the lead twice.
+    if (form.dataset.initialized === 'true') return;
+    form.dataset.initialized = 'true';
+
+    // ProgressBar renders its counter server-side and would freeze at step 1;
+    // the machine keeps it in step once it has the template.
+    const template = root.dataset.stepCounterTemplate;
+    if (template) {
+      root.querySelectorAll<HTMLElement>('.step-counter').forEach(el => {
+        el.dataset.template = template;
+      });
+    }
+
+    initCalculator({ config: calcConfig, root });
+    populateHiddenFields(form);
+    initFormAbandonTracking(form);
+
+    // Implicit submission: Enter in any field would otherwise post a
+    // half-finished funnel from step 1 and show the visitor a validation error.
+    form.addEventListener('keydown', event => {
+      if (event.key !== 'Enter') return;
+      if (event.target instanceof HTMLTextAreaElement) return;
+      if (isLastStep()) return;
+      event.preventDefault();
+      navigateToNextStep();
+    });
+
+    let submitting = false;
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (submitting) return;
+      submitting = true;
+
+      const answers = getAnswers(calcConfig.id);
+      const price = calculatePrice(calcConfig, answers);
+      const quoteRef = getQuoteId(calcConfig.id);
+
+      const consentField = form.querySelector<HTMLInputElement>('[name="marketing_consent"]');
+      if (consentField) consentField.value = hasMarketingConsent() ? 'true' : 'false';
+
+      // The interstitial is a FLOOR, not a queue. `answered` settles the moment
+      // the attribution answer is final — a click, a skip, the cap, or the tab
+      // being hidden — so the POST is never parked behind the animation, and a
+      // visitor who switches away mid-wait still has their lead delivered.
+      const ui = startLoadingInterstitial({ form });
+      await ui.answered;
+
+      // Snapshot AFTER the interstitial so `heard_about` is in it. The summary
+      // is composed on the payload, never written back into the textarea: a
+      // retry would otherwise fold the previous summary into the next one.
+      const payload = new FormData(form);
+      payload.set(
+        'message',
+        buildMessage(form, calcConfig, answers, price, quoteRef, String(payload.get('message') || '')),
+      );
+
+      const fail = (message?: string) => {
+        ui.finish();
+        submitting = false;
+        // The Turnstile token this attempt spent is gone: a token is
+        // single-use, so without a fresh one every retry replays it and
+        // siteverify answers timeout-or-duplicate forever.
+        resetTurnstileWidget(form);
+        const errorBox = form.querySelector<HTMLElement>('[data-form-error] p');
+        if (errorBox && message) errorBox.textContent = message;
+        // ContactForm disables its submit button on submit and only gives it
+        // back on this event. Without it the visitor cannot retry.
+        form.dispatchEvent(new CustomEvent('calculator:submit-error', { bubbles: true }));
+      };
+
+      try {
+        // keepalive: the interstitial is exactly the window in which a visitor
+        // closes the tab, and a cancelled POST is a lost lead.
+        const response = await fetch(form.action, {
+          method: 'POST',
+          body: payload,
+          keepalive: true,
+        });
+        const result = (await response.json().catch(() => ({}))) as SubmitResponse;
+
+        if (response.ok && result.success) {
+          // ONE conversion, only after the server confirmed the lead, and only
+          // on the server's own event_id so the Pixel and CAPI legs
+          // deduplicate. A success with no eventId is a submission the server
+          // discarded (honeypot); FORM-SUBMIT-003 is a lead already counted,
+          // and Meta would dedup the repeat but GA4 would not. No PII:
+          // trackSubmit cannot take any.
+          if (result.eventId && result.code !== 'FORM-SUBMIT-003') {
+            trackSubmit({
+              calculatorId: calcConfig.id,
+              eventId: result.eventId,
+              value: price.total,
+              currency: price.currency,
+            });
+          }
+
+          await ui.done;
+          showResult(calcConfig, answers, price, quoteRef);
+          clearState(calcConfig.id);
+          // The funnel is gone from the screen; leave its listeners and its
+          // history entries behind too, or browser Back re-seeds a fresh
+          // calculator state from a panel the visitor cannot see.
+          destroyNavigation();
+          history.replaceState({}, '', window.location.pathname + window.location.search);
+          return;
+        }
+
+        fail(result.error || form.dataset.errorText);
+      } catch {
+        fail(form.dataset.errorText);
+      }
+    });
+  }
+
+  function showResult(
+    calcConfig: CalculatorConfig,
+    answers: Record<string, unknown>,
+    price: PriceResult,
+    quoteRef: string,
+  ): void {
+    const host = document.getElementById('quote-result');
+    const source = document.getElementById('quote-result-template') as HTMLTemplateElement | null;
+    const funnel = document.getElementById('quote-funnel');
+    if (!host || !source) return;
+
+    const fragment = source.content.cloneNode(true) as DocumentFragment;
+
+    // The server-rendered card carries one prototype row; repeat it per line.
+    const list = fragment.querySelector('dl');
+    const prototype = list?.firstElementChild as HTMLElement | null;
+    if (list && prototype) {
+      list.replaceChildren();
+      for (const item of price.breakdown) {
+        const row = prototype.cloneNode(true) as HTMLElement;
+        const label = row.querySelector('dt');
+        const value = row.querySelector('dd');
+        if (label) label.textContent = lineLabel(item, calcConfig, answers);
+        if (value) {
+          value.textContent = formatLine(item.amount, price.currency, calcConfig.locale);
+        }
+        list.appendChild(row);
+      }
+    }
+
+    fillSlots(fragment, { price: price.formatted, qref: quoteRef });
+
+    host.replaceChildren(fragment);
+    host.hidden = false;
+    if (funnel) funnel.hidden = true;
+
+    wireResultCtas(host);
+
+    host.focus({ preventScroll: true });
+    host.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  }
+
+  /**
+   * The lead is already delivered at this point, so the result CTAs confirm
+   * intent rather than submitting again: the callback button lands on the
+   * thank-you page, the phone number is measured like every other tel: link.
+   */
+  function wireResultCtas(host: HTMLElement): void {
+    const thankYouPath =
+      (document.getElementById('quote-form') as HTMLFormElement | null)?.dataset.thankyouPath ||
+      '/thank-you/';
+
+    host.querySelector<HTMLElement>('[data-callback-cta]')?.addEventListener('click', () => {
+      trackCallbackClick(thankYouPath);
+      window.location.href = thankYouPath;
+    });
+
+    const phoneLink = host.querySelector<HTMLAnchorElement>('[data-cta="quote-phone"]');
+    phoneLink?.addEventListener('click', () => {
+      trackPhoneClick(phoneLink.getAttribute('href')?.replace('tel:', '') || '');
+    });
+  }
+
+  init();
+  document.addEventListener('astro:page-load', init);
+</script>

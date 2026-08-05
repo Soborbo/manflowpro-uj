@@ -1,16 +1,40 @@
+# SCOPE — read this before adding a security header here.
+#
+# On Cloudflare Workers `_headers` is applied by the ASSET layer only. This site
+# is output:'server', so every worker-rendered response — homepage, /contact/,
+# /about/, the hub pages, /api/*, 404 — never sees a single rule in this file.
+# Security headers for those belong in src/middleware.ts; this file covers the
+# static files under /_astro/, /images/, /img/ and the hand-placed root assets.
+# Keep the two in sync: a header worth setting here is worth setting there.
+#
+# Deliberately NOT here: Content-Security-Policy. A leadgen site holds nothing
+# worth stealing and an enforcing CSP costs measurement (GTM requires
+# 'unsafe-inline') and therefore leads. If CSP is ever switched on it is
+# report-only, behind config.security.cspReportOnly, and set by the middleware.
+#
+# Also deliberately NOT here: Strict-Transport-Security. This file has no access
+# to `config.security.hsts`, so an entry here would ship HSTS — with
+# includeSubDomains and preload — from the layer that serves EVERY prerendered
+# page, on a site whose config says HSTS is off. A clone that still runs an
+# http-only subdomain would lose it for a year with nothing in the repo to
+# explain why. HSTS therefore has exactly one home in code (src/middleware.ts,
+# gated on the flag, SSR routes only); for the static layer it belongs to the
+# Cloudflare zone's own HSTS setting, which is where a real deployment can see
+# and undo it.
 /*
-  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
-  X-Frame-Options: DENY
+  X-Frame-Options: SAMEORIGIN
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
-/fonts/*
-  Cache-Control: public, max-age=31536000, immutable
-
 # Hand-placed, un-hashed files — cacheable but NOT immutable (a replaced
 # hero would otherwise never refresh without renaming).
 /images/*
+  Cache-Control: public, max-age=86400
+
+# optimize-images.mjs output. Same policy as /images/*: the width-suffixed
+# names are stable across regeneration, so immutable would pin a stale variant.
+/img/*
   Cache-Control: public, max-age=86400
 
 # Hashed build assets — immutable is correct here. The CF adapter also

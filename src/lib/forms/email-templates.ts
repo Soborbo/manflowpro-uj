@@ -126,16 +126,32 @@ export function adminSubject(theme: AdminTheme, name: string): string {
   return `${c.emoji} ${themeLabel(theme)} — ${name}`;
 }
 
+/** Plain-text part for the admin notification (deliverability: text + HTML). */
+export function adminNotificationText(opts: {
+  theme: AdminTheme;
+  rows: Array<[string, string]>;
+}): string {
+  const body = opts.rows
+    .filter(([, v]) => v)
+    .map(([k, v]) => `${k}: ${v}`)
+    .join('\n');
+  return `${themeLabel(opts.theme)}\n\n${body}`;
+}
+
 export function adminNotificationHtml(opts: {
   theme: AdminTheme;
   rows: Array<[string, string]>;
 }): string {
   const c = THEME_COLORS[opts.theme];
+  // `white-space:pre-wrap` on the VALUE cell: sanitizeMultiline exists to keep
+  // the line breaks in the message, and the /quote/ funnel puts its whole
+  // answer summary in that one field — HTML would otherwise collapse both into
+  // one unreadable run-on line, in the only email an admin actually reads.
   const rowsHtml = opts.rows
     .filter(([, v]) => v)
     .map(
       ([k, v]) =>
-        `<tr><td style="padding:6px 12px 6px 0;color:#666;white-space:nowrap;vertical-align:top;"><strong>${escapeHtml(k)}</strong></td><td style="padding:6px 0;">${escapeHtml(v)}</td></tr>`,
+        `<tr><td style="padding:6px 12px 6px 0;color:#666;white-space:nowrap;vertical-align:top;"><strong>${escapeHtml(k)}</strong></td><td style="padding:6px 0;white-space:pre-wrap;">${escapeHtml(v)}</td></tr>`,
     )
     .join('\n');
   return `<!DOCTYPE html>

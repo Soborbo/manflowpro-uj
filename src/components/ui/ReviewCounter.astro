@@ -1,15 +1,15 @@
 ---
 interface Props {
+  /** Counts up. Pass a review COUNT, not a rating — a rating that ticks up
+      from zero reads as a gimmick and undermines the number it is selling. */
   targetNumber: number;
   duration?: number;
-  platform?: string;
   class?: string;
 }
 
 const {
   targetNumber,
   duration = 2000,
-  platform = 'Google',
   class: className = '',
 } = Astro.props;
 ---
@@ -18,7 +18,6 @@ const {
   class:list={['review-counter inline-block tabular-nums', className]}
   data-target={targetNumber}
   data-duration={duration}
-  aria-label={String(targetNumber)}
 >
   {targetNumber}
 </span>
@@ -28,25 +27,29 @@ const {
     private el: HTMLElement;
     private target: number;
     private duration: number;
+    private decimals: number;
     private animated = false;
 
     constructor(el: HTMLElement) {
       this.el = el;
       this.target = parseFloat(el.dataset.target || '0');
       this.duration = parseInt(el.dataset.duration || '2000', 10);
+      this.decimals = Number.isInteger(this.target) ? 0 : 1;
 
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (
+        !Number.isFinite(this.target) ||
+        typeof IntersectionObserver === 'undefined' ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
         return;
       }
-
-      this.el.textContent = '0';
 
       const observer = new IntersectionObserver(
         (entries) => {
           if (entries[0].isIntersecting && !this.animated) {
             this.animated = true;
-            this.animate();
             observer.disconnect();
+            this.animate();
           }
         },
         { threshold: 0.5 },
@@ -56,21 +59,21 @@ const {
 
     private animate() {
       const start = performance.now();
-      const from = 0.1;
+      // The server-rendered number stays put until the animation actually
+      // begins, so a crawler, a JS-off visitor or a counter that never scrolls
+      // into view always sees the real figure — never a zero or a mid-tween.
+      const from = 0;
 
       const tick = (now: number) => {
-        const elapsed = now - start;
-        const progress = Math.min(elapsed / this.duration, 1);
+        const progress = Math.min((now - start) / this.duration, 1);
         // easeOutExpo
         const eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
-        const current = from + (this.target - from) * eased;
-
-        this.el.textContent = current.toFixed(1);
 
         if (progress < 1) {
+          this.el.textContent = (from + (this.target - from) * eased).toFixed(this.decimals);
           requestAnimationFrame(tick);
         } else {
-          this.el.textContent = this.target.toString();
+          this.el.textContent = String(this.target);
         }
       };
 

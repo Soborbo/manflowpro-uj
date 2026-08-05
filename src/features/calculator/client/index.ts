@@ -1,14 +1,8 @@
 /**
  * @leadgen/calculator/client
  *
- * Client-side calculator functionality.
- * CLIENT-ONLY - Do not import in server context.
+ * Client-side calculator functionality. One page, one step machine.
  */
-
-// Browser guard
-if (typeof window === 'undefined') {
-  throw new Error('@leadgen/calculator/client can only be used in browser');
-}
 
 // =============================================================================
 // Re-exports
@@ -19,11 +13,13 @@ export {
   getState,
   setState,
   setAnswer,
+  clearAnswer,
   getAnswer,
   getAnswers,
   clearState,
   setCurrentStep,
   getCurrentStep,
+  isValidState,
   generateQuoteId,
   setQuoteId,
   getQuoteId,
@@ -32,10 +28,13 @@ export {
 // Navigation
 export {
   initNavigation,
+  destroyNavigation,
   navigateToNextStep,
   navigateToPrevStep,
   navigateToStep,
+  skipStep,
   getCurrentStepInfo,
+  getNavigationState,
   isFirstStep,
   isLastStep,
   getTotalSteps,
@@ -43,8 +42,10 @@ export {
   initCheckboxHandler,
   initDropdownAutoAdvance,
   initNumberInput,
-  prefetchNextStep,
-  initPrefetch,
+  initRangeInput,
+  initDateInput,
+  initTextInput,
+  initAddressInput,
   // Result page navigation
   navigateToResult,
   encodeAnswersToHash,
@@ -55,28 +56,21 @@ export {
   navigateViaProgressBar,
 } from './navigation';
 
+export type { NavigationConfig, NavigationStep } from './navigation';
+
 // Events
 export {
   trackStart,
-  trackStepView,
+  trackStepCompleted,
   trackOptionSelect,
   trackSubmit,
-  trackValue,
-  trackComplete,
-  trackConversion,
+  trackAttribution,
   getCalculatorEvents,
 } from './events';
 
-// Async Step Loading
-export {
-  initAsyncLoader,
-  loadStep,
-  preloadNextSteps,
-  renderStep,
-  clearStepCache,
-  isStepCached,
-  getCacheStats,
-} from './async-loader';
+// Quote-loading interstitial
+export { startLoadingInterstitial, runLoadingInterstitial } from './interstitial';
+export type { InterstitialOptions, InterstitialHandle } from './interstitial';
 
 // =============================================================================
 // Main Initialization
@@ -85,19 +79,23 @@ export {
 import type { CalculatorConfig } from '../types';
 import {
   initNavigation,
-  initPrefetch,
   initRadioAutoAdvance,
   initCheckboxHandler,
   initDropdownAutoAdvance,
   initNumberInput,
+  initRangeInput,
+  initDateInput,
+  initTextInput,
+  initAddressInput,
 } from './navigation';
 import { trackStart } from './events';
 import { getState } from './state';
 
-interface InitOptions {
+export interface InitOptions {
   config: CalculatorConfig;
+  /** Calculator root. Resolved from [data-calculator] when omitted. */
+  root?: HTMLElement | null;
   onStepChange?: (stepIndex: number, stepId: string) => void;
-  basePath?: string;
   /** Auto-advance on single select (radio) - default: true */
   autoNextOnSingleSelect?: boolean;
   /** Auto-advance when all checkboxes are selected - default: false */
@@ -106,80 +104,106 @@ interface InitOptions {
   allowBackwardNavigation?: boolean;
   /** Allow forward navigation via progress bar - default: false */
   allowForwardNavigation?: boolean;
-  /** Enable hash-based URLs for result page - default: false */
+  /** Enable hash-based URLs for a separate result page - default: false */
   hashableResultUrl?: boolean;
+  /** Mirror the current step in the URL hash - default: true */
+  reflectHash?: boolean;
 }
 
 /**
- * Initialize calculator with all client-side functionality
+ * Initialize a calculator: step machine, answer capture, funnel events.
+ *
+ * Re-entrant — calling it again rebinds with the NEW options instead of
+ * silently keeping the first caller's.
  */
 export function initCalculator(options: InitOptions): void {
+  if (typeof document === 'undefined') return;
+
   const {
     config,
+    root,
     onStepChange,
-    basePath,
     autoNextOnSingleSelect = true,
     autoNextOnAllSelected = false,
     allowBackwardNavigation = true,
     allowForwardNavigation = false,
     hashableResultUrl = false,
+    reflectHash = true,
   } = options;
 
-  // Initialize navigation
+  const container =
+    root ?? document.querySelector<HTMLElement>(`[data-calculator="${config.id}"]`);
+
   initNavigation({
     calculatorId: config.id,
-    steps: config.steps.map((s) => s.id),
+    steps: config.steps.map((s) => ({
+      id: s.id,
+      optional: s.optional,
+      title: s.title,
+      description: s.description ?? s.subtitle,
+    })),
+    root: container,
     onStepChange,
-    basePath,
     autoNextOnSingleSelect,
     autoNextOnAllSelected,
     allowBackwardNavigation,
     allowForwardNavigation,
     hashableResultUrl,
+    reflectHash,
   });
 
-  // Track start if first interaction
-  const state = getState(config.id);
-  if (Object.keys(state.answers).length === 0) {
-    trackStart(config.id);
-  }
+  initStepComponents(container);
+  trackStart(config.id);
 
-  // Initialize prefetching
-  initPrefetch();
-
-  // Listen for step changes to re-init components
-  window.addEventListener('calculator:step-change', () => {
-    initPrefetch();
-  });
-
-  // Debug mode
   if (config.debug) {
-    console.log('[Calculator] Initialized:', config.id);
-    console.log('[Calculator] State:', state);
+    console.log('[Calculator] Initialized:', config.id, getState(config.id));
   }
 }
 
 /**
- * Auto-initialize all step components on current page
+ * Wire every step input to the state. Idempotent: elements are bound once, so
+ * Astro re-running page scripts after a view transition cannot double-bind and
+ * double-count.
+ *
+ * Contact fields are deliberately absent — name, email and phone go straight
+ * to the API and must never sit in localStorage or in a shareable hash.
  */
-export function initStepComponents(): void {
-  // Radio cards with auto-advance
-  document.querySelectorAll<HTMLElement>('[data-auto-advance]').forEach((container) => {
+export function initStepComponents(root?: HTMLElement | null): void {
+  if (typeof document === 'undefined') return;
+  const scope: Document | HTMLElement = root ?? document;
+
+  scope.querySelectorAll<HTMLElement>('[data-auto-advance]').forEach((container) => {
+    if (container instanceof HTMLSelectElement) return;
     initRadioAutoAdvance(container);
   });
 
-  // Checkbox groups
-  document.querySelectorAll<HTMLElement>('[data-min-select]').forEach((container) => {
+  scope.querySelectorAll<HTMLElement>('[data-min-select]').forEach((container) => {
     initCheckboxHandler(container);
   });
 
-  // Dropdowns
-  document.querySelectorAll('select[data-calculator-select]').forEach((select) => {
+  scope.querySelectorAll<HTMLElement>('select[data-calculator-select]').forEach((select) => {
     initDropdownAutoAdvance(select as unknown as HTMLSelectElement);
   });
 
-  // Number inputs
-  document.querySelectorAll<HTMLElement>('[data-number-input]').forEach((container) => {
+  scope.querySelectorAll<HTMLElement>('[data-number-input]').forEach((container) => {
     initNumberInput(container);
   });
+
+  scope.querySelectorAll<HTMLInputElement>('[data-range-input]').forEach((input) => {
+    initRangeInput(input);
+  });
+
+  scope.querySelectorAll<HTMLInputElement>('[data-date-input]').forEach((input) => {
+    initDateInput(input);
+  });
+
+  scope.querySelectorAll<HTMLElement>('[data-address-input]').forEach((container) => {
+    initAddressInput(container);
+  });
+
+  scope
+    .querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-calculator-text]')
+    .forEach((input) => {
+      initTextInput(input);
+    });
 }

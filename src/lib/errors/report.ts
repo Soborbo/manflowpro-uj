@@ -14,6 +14,11 @@ export function reportServerError(
   context: Record<string, unknown> = {},
   url = '',
 ): void {
+  // Callers on a request path put the route's id in context.requestId. Reuse it
+  // as the top-level field so every report from ONE submission joins up in the
+  // notifier; minting a fresh id per call made them look unrelated.
+  const contextRequestId = typeof context.requestId === 'string' ? context.requestId : '';
+
   try {
     console.error(
       JSON.stringify({
@@ -25,7 +30,7 @@ export function reportServerError(
         context,
         stack: '',
         ts: new Date().toISOString(),
-        requestId: crypto.randomUUID().slice(0, 12),
+        requestId: contextRequestId || crypto.randomUUID().slice(0, 12),
         fingerprint: `${code}:${source}`,
         pageLoadedAgo: 0,
         userAgent: '',

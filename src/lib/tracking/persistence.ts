@@ -77,36 +77,62 @@ function captureAttribution(): Attribution {
   };
 }
 
+// Every storage access is wrapped: Safari private mode and "block all cookies"
+// throw on setItem, and this runs first in the init chain — an uncaught throw
+// here would take scroll depth, web vitals and the rest of the page's scripts
+// down with it.
+function readStore(key: string): string | null {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStore(key: string, value: string): void {
+  try {
+    sessionStorage.setItem(key, value);
+  } catch {
+    /* storage blocked — attribution degrades to the current URL's params */
+  }
+}
+
+/**
+ * Capture landing-page attribution. MUST run on every page view, as early as
+ * possible: an ad click lands on a marketing page, and by the time the visitor
+ * reaches the form the URL is clean, so a submit-time read of
+ * `location.search` finds nothing.
+ */
 export function initAttribution(): void {
   if (typeof window === 'undefined') return;
 
   const current = captureAttribution();
 
   // First touch — only set if not already present
-  if (!sessionStorage.getItem(FIRST_TOUCH_KEY)) {
-    sessionStorage.setItem(FIRST_TOUCH_KEY, JSON.stringify(current));
+  if (!readStore(FIRST_TOUCH_KEY)) {
+    writeStore(FIRST_TOUCH_KEY, JSON.stringify(current));
   }
 
   // Last touch — always update if UTM params or a click ID are present
   if (current.utm_source || current.gclid || current.fbclid || current.wbraid || current.gbraid || current.msclkid) {
-    sessionStorage.setItem(LAST_TOUCH_KEY, JSON.stringify(current));
+    writeStore(LAST_TOUCH_KEY, JSON.stringify(current));
+  }
+}
+
+function readTouch(key: string): Attribution | null {
+  const data = readStore(key);
+  if (!data) return null;
+  try {
+    return JSON.parse(data) as Attribution;
+  } catch {
+    return null;
   }
 }
 
 export function getFirstTouch(): Attribution | null {
-  try {
-    const data = sessionStorage.getItem(FIRST_TOUCH_KEY);
-    return data ? JSON.parse(data) : null;
-  } catch {
-    return null;
-  }
+  return readTouch(FIRST_TOUCH_KEY);
 }
 
 export function getLastTouch(): Attribution | null {
-  try {
-    const data = sessionStorage.getItem(LAST_TOUCH_KEY);
-    return data ? JSON.parse(data) : null;
-  } catch {
-    return null;
-  }
+  return readTouch(LAST_TOUCH_KEY);
 }

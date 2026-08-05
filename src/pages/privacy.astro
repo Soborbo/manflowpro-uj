@@ -3,6 +3,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/navigation/Header.astro';
 import Footer from '../components/navigation/Footer.astro';
 import { config } from '../config/siteConfig.example';
+
+export const prerender = true;
+
+// noindex,follow is deliberate and matches astro.config.mjs, which keeps
+// /privacy/ and /terms/ out of the sitemap: these pages exist for the visitor
+// and the regulator, not for search. Both legal pages are treated the same way.
 ---
 
 <BaseLayout

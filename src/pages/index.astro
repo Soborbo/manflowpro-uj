@@ -15,9 +15,13 @@ import Testimonials from '../components/sections/Testimonials.astro';
 import ServicesRoster from '../components/sections/ServicesRoster.astro';
 import FAQ from '../components/sections/FAQ.astro';
 import FinalCTA from '../components/sections/FinalCTA.astro';
-import LCPTracker from '../components/images/LCPTracker.astro';
 import { config } from '../config/siteConfig.example';
 import { homepageSchema, faqSchema } from '../config/schema';
+
+// @astrojs/sitemap can only emit PRERENDERED routes, and this project is
+// output:'server' — without this the homepage is absent from the sitemap
+// robots.txt advertises.
+export const prerender = true;
 
 const homepageFaqs = [
   { question: 'How much do house removals cost in Bristol?', answer: 'Our house removals in Bristol typically start from around £350 for a one-bedroom flat. We provide fixed-price quotes with no hidden fees, so the price we quote is the price you pay.' },
@@ -66,6 +70,4 @@ const schema = homepageSchema(config);
     <CTACard />
     <ExitIntentPopup />
   </Fragment>
-
-  <LCPTracker slot="head-extra" />
 </BaseLayout>

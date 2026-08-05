@@ -2,9 +2,14 @@
 /**
  * CallbackRequest - Request callback button for calculator result
  *
- * When clicked, sends immediate email notification to admin
- * that customer requested a callback.
+ * Posts to `endpoint` (the site's /api/contact) so the admin notification,
+ * CRM and sheets legs fire exactly like the contact form. That endpoint
+ * validates name + email + phone + consent, so a result page must pass the
+ * email captured in the contact step and set `consentGiven`.
  */
+
+import { config } from '../../../config/siteConfig.example';
+import { t } from '../../../i18n/utils';
 
 export interface Props {
   /** Callback endpoint URL */
@@ -13,14 +18,16 @@ export interface Props {
   quoteId: string;
   /** Customer phone (pre-filled from contact step) */
   phone?: string;
-  /** Customer name */
+  /** Customer name (pre-filled from contact step) */
   name?: string;
-  /** Customer email */
+  /** Customer email (pre-filled from contact step) */
   email?: string;
   /** Button text */
   buttonText?: string;
   /** Success redirect URL */
   successUrl?: string;
+  /** Consent already captured earlier in the funnel */
+  consentGiven?: boolean;
   /** Brand/primary color */
   brandColor?: string;
   /** Additional CSS classes */
@@ -33,8 +40,9 @@ const {
   phone = '',
   name = '',
   email = '',
-  buttonText = 'Visszahívást kérek',
-  successUrl = '/koszonjuk-visszahivas',
+  buttonText = t('calculator.callback.submit'),
+  successUrl = config.forms.thankYouPath,
+  consentGiven = false,
   brandColor = 'var(--color-primary, #2563eb)',
   class: className = '',
 } = Astro.props;
@@ -46,13 +54,17 @@ const {
 >
   <form
     class="callback-form"
+    method="post"
+    action={endpoint}
     data-endpoint={endpoint}
     data-success-url={successUrl}
+    data-form-id="quote-callback"
   >
     <input type="hidden" name="quoteId" value={quoteId} />
-    <input type="hidden" name="name" value={name} />
     <input type="hidden" name="email" value={email} />
     <input type="hidden" name="requestType" value="callback" />
+    <input type="hidden" name="event_id" />
+    {consentGiven && <input type="hidden" name="consent" value="on" />}
 
     <div class="callback-content">
       <div class="callback-icon" aria-hidden="true">
@@ -62,107 +74,160 @@ const {
       </div>
 
       <div class="callback-text">
-        <p class="callback-title">Szeretne, hogy visszahívjuk?</p>
+        <p class="callback-title">{t('calculator.callback.heading')}</p>
         <p class="callback-description">
-          Munkatársunk hamarosan felveszi Önnel a kapcsolatot.
+          {t('calculator.callback.description')}
         </p>
       </div>
     </div>
 
-    <div class="callback-phone-input">
-      <label for="callback-phone" class="sr-only">Telefonszám</label>
+    <div class="callback-field">
+      <label for="callback-name" class="callback-label">{t('calculator.callback.name')}</label>
+      <input
+        type="text"
+        id="callback-name"
+        name="name"
+        value={name}
+        required
+        autocomplete="name"
+        class="callback-input"
+      />
+    </div>
+
+    <div class="callback-field">
+      <label for="callback-phone" class="callback-label">{t('calculator.callback.phone')}</label>
       <input
         type="tel"
         id="callback-phone"
         name="phone"
         value={phone}
-        placeholder="Telefonszám"
         required
-        class="phone-input"
+        autocomplete="tel"
+        inputmode="tel"
+        class="callback-input"
       />
     </div>
 
+    {!consentGiven && (
+      <div class="callback-consent">
+        <input type="checkbox" id="callback-consent" name="consent" required />
+        <label for="callback-consent">
+          {config.forms.consentText}{' '}
+          <a href={config.legal.privacyPolicyPath} target="_blank" rel="noopener">
+            {t('footer.privacyPolicy')}
+          </a>
+        </label>
+      </div>
+    )}
+
     <button type="submit" class="callback-button">
-      <svg class="button-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <svg class="button-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
       </svg>
       <span class="button-text">{buttonText}</span>
-      <span class="button-loading" aria-hidden="true">
-        <svg class="spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <span class="button-loading">
+        <svg class="spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <circle cx="12" cy="12" r="10" stroke-opacity="0.25"></circle>
           <path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"></path>
         </svg>
+        {t('calculator.callback.submitting')}
       </span>
     </button>
+
+    <p class="callback-error" role="alert" hidden>
+      {t('calculator.callback.error')}
+    </p>
   </form>
 
-  <div class="callback-success" aria-hidden="true">
-    <div class="success-icon">
+  <div class="callback-success" role="status" hidden>
+    <div class="success-icon" aria-hidden="true">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
         <polyline points="22 4 12 14.01 9 11.01"></polyline>
       </svg>
     </div>
-    <p class="success-message">Hamarosan hívjuk!</p>
+    <p class="success-message">{t('calculator.callback.success')}</p>
   </div>
 </div>
 
 <script>
-  document.addEventListener('DOMContentLoaded', () => {
-    const forms = document.querySelectorAll<HTMLFormElement>('.callback-form');
+  import { populateHiddenFields, pushContactConversion } from '../../../lib/tracking/index';
+  import { resetTurnstileWidget } from '../../../lib/forms/turnstile-widget';
 
-    forms.forEach((form) => {
+  function initCallbackForms(): void {
+    document.querySelectorAll<HTMLFormElement>('.callback-form').forEach((form) => {
+      if (form.dataset.initialized === 'true') return;
+      form.dataset.initialized = 'true';
+
       const container = form.closest('.callback-request');
       const button = form.querySelector<HTMLButtonElement>('.callback-button');
-      const successEl = container?.querySelector('.callback-success');
+      const errorEl = form.querySelector<HTMLElement>('.callback-error');
+      const successEl = container?.querySelector<HTMLElement>('.callback-success');
       const endpoint = form.dataset.endpoint;
       const successUrl = form.dataset.successUrl;
 
       if (!button || !endpoint) return;
 
+      // Attribution + event_id, same hidden-field contract as the contact form.
+      populateHiddenFields(form);
+
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        // Disable button and show loading
         button.disabled = true;
         button.classList.add('is-loading');
+        errorEl?.setAttribute('hidden', '');
 
         try {
-          const formData = new FormData(form);
-          const data = Object.fromEntries(formData.entries());
-
+          // keepalive: a cancelled POST after the visitor navigates away is a
+          // lost lead, and this form sits on the result screen people leave.
           const response = await fetch(endpoint, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(data),
+            body: new FormData(form),
+            keepalive: true,
           });
 
-          if (!response.ok) {
-            throw new Error('Request failed');
+          const result = (await response.json().catch(() => ({}))) as {
+            success?: boolean;
+            eventId?: string;
+            code?: string;
+          };
+
+          if (!response.ok || !result.success) throw new Error('Request failed');
+
+          // Fired only after the server confirmed the lead, and only on the
+          // SERVER's event_id — a locally minted one differs from the id the
+          // CAPI leg replays and double-counts the conversion. No eventId means
+          // the server discarded the submission (honeypot); FORM-SUBMIT-003
+          // means it was already counted. No PII.
+          if (result.eventId && result.code !== 'FORM-SUBMIT-003') {
+            pushContactConversion({
+              eventId: result.eventId,
+              formId: form.dataset.formId || 'quote-callback',
+            });
           }
 
-          // Show success state
-          form.classList.add('is-hidden');
-          successEl?.classList.add('is-visible');
-          successEl?.setAttribute('aria-hidden', 'false');
+          form.hidden = true;
+          successEl?.removeAttribute('hidden');
 
-          // Redirect after delay (if URL provided)
           if (successUrl) {
             setTimeout(() => {
               window.location.href = successUrl;
             }, 1500);
           }
-        } catch (error) {
-          console.error('Callback request failed:', error);
+        } catch {
           button.disabled = false;
           button.classList.remove('is-loading');
-
-          // Show error (could be improved with toast)
-          alert('Hiba történt. Kérjük, próbálja újra.');
+          errorEl?.removeAttribute('hidden');
+          // A Turnstile token is single-use; the retry needs a fresh one.
+          resetTurnstileWidget(form);
         }
       });
     });
-  });
+  }
+
+  initCallbackForms();
+  document.addEventListener('astro:page-load', initCallbackForms);
 </script>
 
 <style>
@@ -179,7 +244,9 @@ const {
     gap: 1rem;
   }
 
-  .callback-form.is-hidden {
+  /* [hidden] loses to an author display rule — restate it */
+  .callback-form[hidden],
+  .callback-success[hidden] {
     display: none;
   }
 
@@ -222,11 +289,19 @@ const {
     margin: 0;
   }
 
-  .callback-phone-input {
+  .callback-field {
     width: 100%;
   }
 
-  .phone-input {
+  .callback-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #374151;
+    margin-bottom: 0.25rem;
+  }
+
+  .callback-input {
     width: 100%;
     padding: 0.75rem 1rem;
     font-size: 1rem;
@@ -236,10 +311,29 @@ const {
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
 
-  .phone-input:focus {
+  .callback-input:focus {
     outline: none;
     border-color: var(--brand-color);
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  }
+
+  .callback-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    color: #4b5563;
+  }
+
+  .callback-consent a {
+    color: #166534;
+    text-decoration: underline;
+  }
+
+  .callback-error {
+    margin: 0;
+    font-size: 0.875rem;
+    color: #b91c1c;
   }
 
   .callback-button {
@@ -267,6 +361,11 @@ const {
     transform: scale(0.98);
   }
 
+  .callback-button:focus-visible {
+    outline: 2px solid #166534;
+    outline-offset: 2px;
+  }
+
   .callback-button:disabled {
     opacity: 0.7;
     cursor: not-allowed;
@@ -279,6 +378,8 @@ const {
 
   .button-loading {
     display: none;
+    align-items: center;
+    gap: 0.5rem;
   }
 
   .callback-button.is-loading .button-icon,
@@ -287,7 +388,7 @@ const {
   }
 
   .callback-button.is-loading .button-loading {
-    display: block;
+    display: flex;
   }
 
   .spinner {
@@ -303,16 +404,12 @@ const {
 
   /* Success state */
   .callback-success {
-    display: none;
+    display: flex;
     flex-direction: column;
     align-items: center;
     gap: 0.75rem;
     padding: 1rem;
     text-align: center;
-  }
-
-  .callback-success.is-visible {
-    display: flex;
   }
 
   .success-icon {
@@ -342,17 +439,5 @@ const {
     0% { transform: scale(0); }
     50% { transform: scale(1.2); }
     100% { transform: scale(1); }
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
   }
 </style>

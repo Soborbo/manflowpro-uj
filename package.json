@@ -2,6 +2,9 @@
   "name": "leadgen-starter",
   "type": "module",
   "version": "1.0.0",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "astro dev",
     "build": "npm run images && astro build",
@@ -12,6 +15,8 @@
     "cf-typegen": "wrangler types",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:e2e:install": "playwright install --with-deps chromium",
     "check:api-keys": "tsx scripts/check-api-keys.ts",
     "check:og-images": "tsx scripts/check-og-images.ts",
     "check:performance": "tsx scripts/check-performance.ts",
@@ -24,6 +29,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
+    "@playwright/test": "^1.62.1",
     "@tailwindcss/vite": "^4.3.3",
     "sharp": "^0.35.3",
     "tailwindcss": "^4.3.3",

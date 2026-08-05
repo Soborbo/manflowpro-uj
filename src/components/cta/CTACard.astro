@@ -8,10 +8,11 @@ const featuredPerson = config.people.find(p => p.featured);
 <div
   class="cta-card fixed bottom-6 right-6 z-30 hidden lg:block opacity-0 transition-all duration-500 pointer-events-none"
   aria-live="polite"
+  inert
   data-cta-card
 >
   <!-- Full card -->
-  <div class="cta-card-full bg-white rounded-2xl shadow-xl border border-gray-100 p-5 max-w-xs" role="region">
+  <div class="cta-card-full relative bg-white rounded-2xl shadow-xl border border-gray-100 p-5 max-w-xs" role="region">
     <button
       class="absolute top-3 right-3 text-gray-400 hover:text-gray-600 p-1"
       aria-label="Close contact card"
@@ -50,6 +51,8 @@ const featuredPerson = config.people.find(p => p.featured);
       {config.contact.phoneDisplay}
     </a>
 
+    <!-- Callback intent, so it stays on the contact form — the quote funnel is
+         for visitors who want a price, not a call back. -->
     <a
       href="/contact/"
       class="block w-full text-center py-2.5 bg-[var(--color-primary-600)] text-white text-sm font-semibold rounded-lg hover:bg-[var(--color-primary-700)]"
@@ -79,16 +82,45 @@ const featuredPerson = config.people.find(p => p.featured);
     const closeBtn = card.querySelector('[data-cta-card-close]');
     const openBtn = card.querySelector('[data-cta-card-open]');
 
+    // One interrupting surface at a time: `body[data-overlay]` is set by
+    // whichever overlay owns the screen (see ExitIntentPopup). This card sits
+    // at z-30, so without the check it stayed visible UNDER the exit modal.
+    const overlayOpen = () => Boolean(document.body.dataset.overlay);
+    let revealed = false;
+
+    const applyVisibility = () => {
+      const visible = revealed && !overlayOpen();
+      card.classList.toggle('opacity-0', !visible);
+      card.classList.toggle('pointer-events-none', !visible);
+      card.classList.toggle('opacity-100', visible);
+      card.classList.toggle('pointer-events-auto', visible);
+      card.toggleAttribute('inert', !visible);
+    };
+
     // Show after 9 seconds
     setTimeout(() => {
-      card.classList.remove('opacity-0', 'pointer-events-none');
-      card.classList.add('opacity-100', 'pointer-events-auto');
+      revealed = true;
+      applyVisibility();
     }, 9000);
 
-    closeBtn?.addEventListener('click', () => {
+    document.addEventListener('overlay:change', applyVisibility);
+
+    // The collapsed state is the featured person's avatar. With no featured
+    // image there is nothing to collapse TO, so closing has to dismiss the
+    // card outright rather than swap it for an invisible, unclickable stub.
+    const collapsible = collapsed.childElementCount > 0;
+
+    const collapse = () => {
+      if (!collapsible) {
+        revealed = false;
+        applyVisibility();
+        return;
+      }
       full.classList.add('hidden');
       collapsed.classList.remove('hidden');
-    });
+    };
+
+    closeBtn?.addEventListener('click', collapse);
 
     const openHandler = () => {
       full.classList.remove('hidden');
@@ -102,11 +134,11 @@ const featuredPerson = config.people.find(p => p.featured);
       }
     });
 
-    // Escape to close
+    // Escape to close — but never steal the Escape that dismisses an overlay
+    // sitting on top of this card.
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !full.classList.contains('hidden')) {
-        full.classList.add('hidden');
-        collapsed.classList.remove('hidden');
+      if (e.key === 'Escape' && !overlayOpen() && !full.classList.contains('hidden')) {
+        collapse();
       }
     });
   }

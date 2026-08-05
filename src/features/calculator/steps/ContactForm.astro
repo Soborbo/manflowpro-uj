@@ -3,12 +3,21 @@
  * ContactForm - Final Step Lead Capture
  *
  * Personal data collection form - ONLY for final calculator step.
- * Includes GDPR consent checkbox.
+ * Field names match the /api/contact schema (name, email, phone, consent):
+ * renaming them drops the value on the server.
+ *
+ * Submission belongs to the client step machine. It owns the button state
+ * through the [data-submit-button] contract and must dispatch
+ * `calculator:submit-error` on the form when a submit fails, or the button
+ * stays disabled and the lead is lost.
  */
 
+import { config } from '../../../config/siteConfig.example';
+import { t } from '../../../i18n/utils';
+
 export interface Props {
-  /** Form name prefix */
-  name?: string;
+  /** Prefix for element ids (labels bind to these) */
+  idPrefix?: string;
   /** Show phone field */
   showPhone?: boolean;
   /** Show company field */
@@ -24,46 +33,53 @@ export interface Props {
 }
 
 const {
-  name = 'contact',
+  idPrefix = 'contact',
   showPhone = true,
   showCompany = false,
   showMessage = false,
-  privacyUrl = '/adatvedelmi-tajekoztato',
-  submitText = 'Árajánlat kérése',
+  privacyUrl = config.legal.privacyPolicyPath,
+  submitText = t('calculator.contact.submit'),
   class: className,
 } = Astro.props;
+
+// Only Hungarian numbers get reformatted as the user types; every other
+// locale is left exactly as typed so a pasted number is never corrupted.
+const phoneFormat = config.locale.startsWith('hu') ? 'hu' : 'none';
 ---
 
-<div class:list={['contact-form', className]} data-contact-form>
+<div
+  class:list={['contact-form', className]}
+  data-contact-form
+  data-phone-format={phoneFormat}
+>
   <div class="space-y-6">
     {/* Name field */}
     <div>
-      <label for={`${name}_name`} class="block text-sm font-medium text-gray-700 mb-1">
-        Név <span class="text-red-500">*</span>
+      <label for={`${idPrefix}_name`} class="block text-sm font-medium text-gray-700 mb-1">
+        {t('calculator.contact.name')} <span class="text-red-500" aria-hidden="true">*</span>
       </label>
       <input
         type="text"
-        id={`${name}_name`}
-        name={`${name}_name`}
+        id={`${idPrefix}_name`}
+        name="name"
         required
         autocomplete="name"
-        placeholder="Teljes név"
         class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
       />
     </div>
 
     {/* Email field */}
     <div>
-      <label for={`${name}_email`} class="block text-sm font-medium text-gray-700 mb-1">
-        Email <span class="text-red-500">*</span>
+      <label for={`${idPrefix}_email`} class="block text-sm font-medium text-gray-700 mb-1">
+        {t('calculator.contact.email')} <span class="text-red-500" aria-hidden="true">*</span>
       </label>
       <input
         type="email"
-        id={`${name}_email`}
-        name={`${name}_email`}
+        id={`${idPrefix}_email`}
+        name="email"
         required
         autocomplete="email"
-        placeholder="pelda@email.hu"
+        inputmode="email"
         class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
       />
     </div>
@@ -71,16 +87,16 @@ const {
     {/* Phone field */}
     {showPhone && (
       <div>
-        <label for={`${name}_phone`} class="block text-sm font-medium text-gray-700 mb-1">
-          Telefon <span class="text-red-500">*</span>
+        <label for={`${idPrefix}_phone`} class="block text-sm font-medium text-gray-700 mb-1">
+          {t('calculator.contact.phone')} <span class="text-red-500" aria-hidden="true">*</span>
         </label>
         <input
           type="tel"
-          id={`${name}_phone`}
-          name={`${name}_phone`}
+          id={`${idPrefix}_phone`}
+          name="phone"
           required
           autocomplete="tel"
-          placeholder="+36 30 123 4567"
+          inputmode="tel"
           class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
         />
       </div>
@@ -89,15 +105,14 @@ const {
     {/* Company field */}
     {showCompany && (
       <div>
-        <label for={`${name}_company`} class="block text-sm font-medium text-gray-700 mb-1">
-          Cégnév
+        <label for={`${idPrefix}_company`} class="block text-sm font-medium text-gray-700 mb-1">
+          Company
         </label>
         <input
           type="text"
-          id={`${name}_company`}
-          name={`${name}_company`}
+          id={`${idPrefix}_company`}
+          name="company"
           autocomplete="organization"
-          placeholder="Cég neve (opcionális)"
           class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
         />
       </div>
@@ -106,14 +121,13 @@ const {
     {/* Message field */}
     {showMessage && (
       <div>
-        <label for={`${name}_message`} class="block text-sm font-medium text-gray-700 mb-1">
-          Megjegyzés
+        <label for={`${idPrefix}_message`} class="block text-sm font-medium text-gray-700 mb-1">
+          {t('form.message')}
         </label>
         <textarea
-          id={`${name}_message`}
-          name={`${name}_message`}
+          id={`${idPrefix}_message`}
+          name="message"
           rows={3}
-          placeholder="További információk (opcionális)"
           class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none"
         />
       </div>
@@ -123,22 +137,22 @@ const {
     <div class="flex items-start gap-3">
       <input
         type="checkbox"
-        id={`${name}_gdpr`}
-        name={`${name}_gdpr`}
+        id={`${idPrefix}_consent`}
+        name="consent"
         required
         class="mt-1 h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
       />
-      <label for={`${name}_gdpr`} class="text-sm text-gray-600">
-        Elolvastam és elfogadom az{' '}
+      <label for={`${idPrefix}_consent`} class="text-sm text-gray-600">
+        {t('calculator.contact.consent')}{' '}
         <a
           href={privacyUrl}
           target="_blank"
           rel="noopener"
           class="text-primary-600 hover:text-primary-700 underline"
         >
-          Adatvédelmi tájékoztatót
+          {t('footer.privacyPolicy')}
         </a>
-        . <span class="text-red-500">*</span>
+        <span class="text-red-500" aria-hidden="true"> *</span>
       </label>
     </div>
 
@@ -146,80 +160,103 @@ const {
     <button
       type="submit"
       data-submit-button
-      class="w-full py-4 px-6 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+      class="w-full py-4 px-6 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <span data-button-text>{submitText}</span>
       <span data-button-loading class="hidden">
-        <svg class="inline-block w-5 h-5 mr-2 animate-spin" fill="none" viewBox="0 0 24 24">
+        <svg class="inline-block w-5 h-5 mr-2 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
           <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
           <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
         </svg>
-        Küldés...
+        {t('calculator.contact.submitting')}
       </span>
     </button>
 
     {/* Error message */}
-    <div data-form-error class="hidden p-4 bg-red-50 border border-red-200 rounded-lg">
+    <div
+      data-form-error
+      role="alert"
+      class="hidden p-4 bg-red-50 border border-red-200 rounded-lg"
+    >
       <p class="text-sm text-red-600">
-        Hiba történt a küldés során. Kérjük, próbálja újra.
+        {t('calculator.contact.errors.submitFailed')}
       </p>
     </div>
   </div>
 </div>
 
 <script>
-  function initContactForms() {
+  /** Hungarian mobile format: +36 XX XXX XXXX, built from digits only. */
+  function formatHungarianPhone(raw: string): string {
+    if (raw.trim().startsWith('+') && !raw.replace(/\s/g, '').startsWith('+36')) {
+      // Another country's number — leave it alone.
+      return raw;
+    }
+
+    let digits = raw.replace(/\D/g, '');
+    if (digits.startsWith('0036')) digits = digits.slice(2);
+    else if (digits.startsWith('06')) digits = `36${digits.slice(2)}`;
+    else if (digits.startsWith('6') && !digits.startsWith('36')) digits = `3${digits}`;
+    else if (!digits.startsWith('36')) digits = `36${digits}`;
+
+    const national = digits.slice(2, 11);
+    if (!national) return digits ? '+36' : '';
+
+    let out = `+36 ${national.slice(0, 2)}`;
+    if (national.length > 2) out += ` ${national.slice(2, 5)}`;
+    if (national.length > 5) out += ` ${national.slice(5, 9)}`;
+    return out;
+  }
+
+  function resetSubmitState(container: HTMLElement, showError: boolean): void {
+    const submitButton = container.querySelector<HTMLButtonElement>('[data-submit-button]');
+    const buttonText = container.querySelector<HTMLSpanElement>('[data-button-text]');
+    const buttonLoading = container.querySelector<HTMLSpanElement>('[data-button-loading]');
+    const formError = container.querySelector<HTMLDivElement>('[data-form-error]');
+
+    if (submitButton) submitButton.disabled = false;
+    buttonText?.classList.remove('hidden');
+    buttonLoading?.classList.add('hidden');
+    formError?.classList.toggle('hidden', !showError);
+  }
+
+  function initContactForms(): void {
     document.querySelectorAll<HTMLDivElement>('[data-contact-form]').forEach((container) => {
+      if (container.dataset.initialized === 'true') return;
+      container.dataset.initialized = 'true';
+
       const form = container.closest('form');
-      if (!form) return;
 
-      const submitButton = container.querySelector<HTMLButtonElement>('[data-submit-button]');
-      const buttonText = container.querySelector<HTMLSpanElement>('[data-button-text]');
-      const buttonLoading = container.querySelector<HTMLSpanElement>('[data-button-loading]');
-      const formError = container.querySelector<HTMLDivElement>('[data-form-error]');
-
-      // Phone formatting
-      const phoneInput = container.querySelector<HTMLInputElement>('input[type="tel"]');
-      if (phoneInput) {
-        phoneInput.addEventListener('input', () => {
-          let value = phoneInput.value.replace(/\D/g, '');
-
-          // Format as +36 XX XXX XXXX
-          if (value.length > 0) {
-            if (!value.startsWith('36') && !value.startsWith('+')) {
-              value = '36' + value;
-            }
-            value = value.replace(/^36/, '+36 ');
-
-            if (value.length > 7) {
-              value = value.slice(0, 7) + ' ' + value.slice(7);
-            }
-            if (value.length > 11) {
-              value = value.slice(0, 11) + ' ' + value.slice(11);
-            }
-          }
-
-          phoneInput.value = value.slice(0, 16);
+      if (container.dataset.phoneFormat === 'hu') {
+        const phoneInput = container.querySelector<HTMLInputElement>('input[type="tel"]');
+        phoneInput?.addEventListener('input', () => {
+          const formatted = formatHungarianPhone(phoneInput.value);
+          if (formatted !== phoneInput.value) phoneInput.value = formatted;
         });
       }
 
-      // Form submission handling
-      form.addEventListener('submit', async (e) => {
-        // Let the parent handle submission, just show loading state
-        if (submitButton && buttonText && buttonLoading) {
-          submitButton.disabled = true;
-          buttonText.classList.add('hidden');
-          buttonLoading.classList.remove('hidden');
-        }
+      if (!form) return;
 
-        formError?.classList.add('hidden');
+      form.addEventListener('submit', () => {
+        const submitButton = container.querySelector<HTMLButtonElement>('[data-submit-button]');
+        const buttonText = container.querySelector<HTMLSpanElement>('[data-button-text]');
+        const buttonLoading = container.querySelector<HTMLSpanElement>('[data-button-loading]');
+
+        if (submitButton) submitButton.disabled = true;
+        buttonText?.classList.add('hidden');
+        buttonLoading?.classList.remove('hidden');
+        container.querySelector<HTMLDivElement>('[data-form-error]')?.classList.add('hidden');
+      });
+
+      // A failed submit must always give the button back — a disabled button is
+      // a lost lead.
+      form.addEventListener('calculator:submit-error', () => resetSubmitState(container, true));
+      window.addEventListener('pageshow', (event) => {
+        if (event.persisted) resetSubmitState(container, false);
       });
     });
   }
 
-  // Init on load
   initContactForms();
-
-  // Re-init on navigation
   document.addEventListener('astro:page-load', initContactForms);
 </script>

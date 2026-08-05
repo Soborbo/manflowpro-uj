@@ -14,6 +14,8 @@ export interface Props {
   duration?: number;
   /** Show close button */
   dismissible?: boolean;
+  /** Accessible name for the close button */
+  closeLabel?: string;
   /** Additional classes */
   class?: string;
 }
@@ -23,6 +25,7 @@ const {
   message,
   duration = 5000,
   dismissible = true,
+  closeLabel = 'Dismiss',
   class: className,
 } = Astro.props;
 
@@ -73,7 +76,7 @@ const iconColors = {
         type="button"
         data-toast-close
         class="flex-shrink-0 p-1 rounded hover:bg-black/5 transition-colors"
-        aria-label="Bezárás"
+        aria-label={closeLabel}
       >
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -90,6 +93,7 @@ const iconColors = {
     message: string;
     duration?: number;
     dismissible?: boolean;
+    closeLabel?: string;
   }
 
   const icons = {
@@ -113,8 +117,16 @@ const iconColors = {
     warning: 'text-amber-500',
   };
 
+  const CLOSE_ICON = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>`;
+
   function showToast(options: ToastOptions): void {
-    const { type = 'success', message, duration = 5000, dismissible = true } = options;
+    const {
+      type = 'success',
+      message,
+      duration = 5000,
+      dismissible = true,
+      closeLabel = 'Dismiss',
+    } = options;
 
     const container = document.getElementById('toast-container');
     if (!container) return;
@@ -123,17 +135,26 @@ const iconColors = {
     toast.className = `toast flex items-center gap-3 p-4 rounded-lg border shadow-lg transform translate-x-full transition-transform duration-300 ${colors[type]}`;
     toast.setAttribute('role', 'alert');
 
-    toast.innerHTML = `
-      <span class="flex-shrink-0 ${iconColors[type]}">${icons[type]}</span>
-      <p class="flex-1 text-sm font-medium">${message}</p>
-      ${dismissible ? `
-        <button type="button" data-toast-close class="flex-shrink-0 p-1 rounded hover:bg-black/5 transition-colors" aria-label="Bezárás">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      ` : ''}
-    `;
+    const iconEl = document.createElement('span');
+    iconEl.className = `flex-shrink-0 ${iconColors[type]}`;
+    iconEl.innerHTML = icons[type];
+    toast.appendChild(iconEl);
+
+    // textContent, never innerHTML: `message` can be a server-echoed string.
+    const messageEl = document.createElement('p');
+    messageEl.className = 'flex-1 text-sm font-medium';
+    messageEl.textContent = message;
+    toast.appendChild(messageEl);
+
+    if (dismissible) {
+      const closeEl = document.createElement('button');
+      closeEl.type = 'button';
+      closeEl.setAttribute('data-toast-close', '');
+      closeEl.className = 'flex-shrink-0 p-1 rounded hover:bg-black/5 transition-colors';
+      closeEl.setAttribute('aria-label', closeLabel);
+      closeEl.innerHTML = CLOSE_ICON;
+      toast.appendChild(closeEl);
+    }
 
     container.appendChild(toast);
 
@@ -162,6 +183,9 @@ const iconColors = {
   // Initialize static toasts
   function initStaticToasts() {
     document.querySelectorAll<HTMLDivElement>('[data-toast]').forEach((toast) => {
+      if (toast.dataset.initialized === 'true') return;
+      toast.dataset.initialized = 'true';
+
       const duration = parseInt(toast.dataset.duration || '5000', 10);
       const closeBtn = toast.querySelector('[data-toast-close]');
 

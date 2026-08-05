@@ -18,14 +18,16 @@ const { class: className = '', display = config.contact.phoneDisplay } = Astro.p
 </a>
 
 <script>
-  document.querySelectorAll<HTMLElement>('[data-tracking-phone]').forEach(el => {
-    el.addEventListener('click', () => {
-      if (typeof window !== 'undefined' && (window as any).dataLayer) {
-        (window as any).dataLayer.push({
-          event: 'phone_click',
-          click_url: el.getAttribute('href'),
-        });
-      }
-    });
+  // Delegated from document so the handler is attached once per page and also
+  // covers links rendered after this script runs. The dataLayer push, its
+  // canonical event name and the consent gate all live in the tracking
+  // library — a component must never name an event itself.
+  import { trackPhoneClick } from '../../lib/tracking/events';
+
+  document.addEventListener('click', (event) => {
+    const target = event.target as Element | null;
+    const link = target?.closest<HTMLAnchorElement>('[data-tracking-phone]');
+    if (!link) return;
+    trackPhoneClick((link.getAttribute('href') || '').replace(/^tel:/, ''));
   });
 </script>

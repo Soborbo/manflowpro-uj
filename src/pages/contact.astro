@@ -7,26 +7,48 @@ import Testimonials from '../components/sections/Testimonials.astro';
 import Credentials from '../components/sections/Credentials.astro';
 import { config } from '../config/siteConfig.example';
 import { t } from '../i18n/utils';
-import { contactPageSchema } from '../config/schema';
+import Button from '../components/ui/Button.astro';
+import Breadcrumbs from '../components/navigation/Breadcrumbs.astro';
+import { contactPageSchema, trail } from '../config/schema';
+
+export const prerender = true;
 
 const schema = contactPageSchema(config);
+// Same array the BreadcrumbList in `schema` is built from.
+const crumbs = trail.contact();
 ---
 
 <BaseLayout
-  title={`Contact ${config.name} — Get a Free Quote`}
-  description={`Get in touch with ${config.name} for a free, no-obligation removal quote. Call ${config.contact.phoneDisplay} or request a callback online.`}
+  title="Contact Us — Request a Callback"
+  description={`Talk to ${config.name} about your move. Call ${config.contact.phoneDisplay} or request a callback — we reply ${config.forms.responseSla}, free and no obligation.`}
   canonicalPath="/contact/"
   schema={schema}
   isContactPage={true}
 >
   <Header slot="header" />
 
-  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+  <Breadcrumbs crumbs={crumbs} />
+
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
     <div class="grid lg:grid-cols-2 gap-12">
       <!-- Left: info -->
       <div>
         <h1 class="text-3xl sm:text-4xl font-extrabold text-[var(--color-dark)] mb-4">{t('contact.heading')}</h1>
-        <p class="text-lg text-gray-600 mb-8">{t('contact.subtitle')}</p>
+        <p class="text-lg text-gray-600 mb-2">{t('contact.subtitle')}</p>
+        <p class="text-sm text-gray-500 mb-8">{t('thankYou.saveNumber')}</p>
+
+        <!--
+          Quote-intent CTAs now route to the funnel, but visitors still arrive
+          here from search and from callback CTAs wanting a price on screen.
+          Without this the page is a dead end for them.
+        -->
+        <div class="rounded-xl border border-[var(--color-primary-100)] bg-[var(--color-primary-50)] p-5 mb-8">
+          <h2 class="font-bold text-[var(--color-dark)] mb-1">{t('quote.title')}</h2>
+          <p class="text-sm text-gray-600 mb-4">{t('quote.description')}</p>
+          <Button href={config.forms.quotePath} variant="primary" size="md" dataCta="contact-quote-cta">
+            {config.cta.calculator || config.cta.primary}
+          </Button>
+        </div>
 
         <!-- Contact info -->
         <div class="space-y-4 mb-8">

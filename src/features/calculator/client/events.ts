@@ -1,168 +1,138 @@
 /**
- * @leadgen/calculator - GTM Events
+ * @leadgen/calculator - Funnel Events
  *
- * DataLayer event tracking for calculator interactions.
- * CLIENT-ONLY - Do not import in server context.
+ * A thin wrapper over src/lib/tracking/events.ts, which is the ONLY place in
+ * the app that names a dataLayer event. Nothing here pushes: this file adds
+ * exactly two things the shared library cannot know about — the calculator's
+ * once-per-session dedup rules, and the mapping from a calculator id to a
+ * form id.
+ *
+ * EVENT METADATA ONLY. No function here takes an email, a phone number, a name
+ * or an address, so a caller cannot reintroduce the PII leak that used to ride
+ * along with the submit event. Advanced Matching happens on the SERVER leg,
+ * keyed by the shared event_id.
  */
 
-import type { CalculatorEvent } from '../types';
-
-// Browser guard
-if (typeof window === 'undefined') {
-  throw new Error('@leadgen/calculator/client/events can only be used in browser');
-}
+import {
+  trackCalculatorStart,
+  trackCalculatorStep,
+  trackCalculatorOption,
+  trackAttributionSelected,
+  trackAttributionSkipped,
+  pushLeadConversion,
+} from '../../../lib/tracking/events';
 
 // =============================================================================
-// DataLayer
+// Funnel
 // =============================================================================
 
-// window.dataLayer is declared globally in src/lib/tracking/index.ts
+/** Fires once per calculator per page — repeat calls are ignored. */
+const openedCalculators = new Set<string>();
 
 /**
- * Push event to GTM dataLayer
- */
-function pushEvent(event: CalculatorEvent): void {
-  window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push(event as unknown as Record<string, unknown>);
-}
-
-// =============================================================================
-// Event Functions
-// =============================================================================
-
-/**
- * Track calculator start (first interaction)
+ * Track calculator start (first render of the funnel)
  */
 export function trackStart(calculatorId: string): void {
-  pushEvent({
-    event: 'quote_calculator_opened',
-    calculator_name: calculatorId,
-  });
+  if (openedCalculators.has(calculatorId)) return;
+  openedCalculators.add(calculatorId);
+  trackCalculatorStart(calculatorId);
 }
 
+/** One completion per step, however many times the machine passes through. */
+const completedSteps = new Set<string>();
+
 /**
- * Track step view
+ * Track a step the visitor has FINISHED.
+ *
+ * Fired when leaving a step forwards — never on entry, never on back, and at
+ * most once per step, or a GTM funnel counts refreshes and re-visits as
+ * completions and the drop-off between steps becomes meaningless.
  */
-export function trackStepView(
+export function trackStepCompleted(
   calculatorId: string,
   stepId: string,
   stepIndex: number
 ): void {
-  pushEvent({
-    event: 'quote_calculator_step_completed',
-    calculator_name: calculatorId,
-    step: stepId,
-    step_index: stepIndex,
-  });
+  const dedupKey = `${calculatorId}:${stepId}`;
+  if (completedSteps.has(dedupKey)) return;
+  completedSteps.add(dedupKey);
+
+  trackCalculatorStep(calculatorId, stepId, stepIndex);
 }
 
 /**
- * Track option selection
+ * Track option selection. `value` is an option value from the calculator
+ * config — never free text a visitor typed.
  */
 export function trackOptionSelect(
   calculatorId: string,
   stepId: string,
   value: string
 ): void {
-  pushEvent({
-    event: 'quote_calculator_option_selected',
-    calculator_name: calculatorId,
-    step: stepId,
-    value,
+  trackCalculatorOption(calculatorId, stepId, value);
+}
+
+/**
+ * Track the conversion.
+ *
+ * `eventId` MUST be the server-returned UUID from the submit response — it is
+ * the dedup key the CAPI leg replays. A locally generated quote id
+ * (`Q-<ts>-<rand>`) differs on each leg and double-counts every conversion.
+ */
+export function trackSubmit(opts: {
+  calculatorId: string;
+  eventId: string;
+  value?: number;
+  currency?: string;
+}): void {
+  pushLeadConversion({
+    eventId: opts.eventId,
+    formId: opts.calculatorId,
+    calculatorName: opts.calculatorId,
+    value: opts.value,
+    currency: opts.currency,
   });
 }
 
 /**
- * Track form submission (quote_request event for Google Ads)
+ * Attribution answer from the quote-loading interstitial.
+ *
+ * At most ONE attribution event per page load. A failed submit tears the
+ * overlay down and the retry builds a brand-new interstitial, whose own
+ * "exactly one event" guarantee is per-instance — so without this a visitor who
+ * fumbles a phone number is counted twice in the attribution report.
  */
-export function trackSubmit(
-  calculatorId: string,
-  leadId: string,
-  email?: string,
-  phone?: string
-): void {
-  pushEvent({
-    event: 'quote_calculator_submitted',
-    calculator_name: calculatorId,
-    lead_id: leadId,
-    ...(email && { user_email: email.trim().toLowerCase() }),
-    ...(phone && { user_phone: phone.replace(/\s/g, '') }),
-  });
-}
+let attributionEmitted = false;
 
-/**
- * Track quote value (price calculated)
- */
-export function trackValue(
-  calculatorId: string,
-  value: number,
-  currency: string = 'HUF'
-): void {
-  pushEvent({
-    event: 'calculator_value',
-    calculator_name: calculatorId,
-    value,
-    currency,
-  });
-}
+export function trackAttribution(source: string | null): void {
+  if (attributionEmitted) return;
+  attributionEmitted = true;
 
-/**
- * Track calculator completion (result shown)
- */
-export function trackComplete(
-  calculatorId: string,
-  quoteId: string,
-  value?: number,
-  currency?: string
-): void {
-  pushEvent({
-    event: 'quote_calculator_result_viewed',
-    calculator_name: calculatorId,
-    quote_id: quoteId,
-    ...(value !== undefined && { value }),
-    ...(currency && { currency }),
-  });
-}
-
-// =============================================================================
-// Conversion Tracking (Google Ads / Meta)
-// =============================================================================
-
-/**
- * Track conversion event (for Google Ads)
- */
-export function trackConversion(
-  calculatorId: string,
-  quoteId: string,
-  value: number,
-  currency: string = 'HUF'
-): void {
-  // EVENT METADATA ONLY — never PII, not even hashed (CLAUDE.md §15).
-  // Advanced Matching happens on the SERVER leg (CRM → gateway → CAPI) with
-  // the shared event_id; pushing email/phone here (as the monorepo version
-  // did) leaks PII into GTM/GA4 and is forbidden fleet-wide. No Zaraz either
-  // (soborbo-tracking: "No Zaraz, no Stape").
-  window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push({
-    event: 'quote_calculator_submitted',
-    event_id: quoteId,
-    calculator_name: calculatorId,
-    ...(value > 0 && currency ? { value, currency } : {}),
-  });
+  if (source) {
+    trackAttributionSelected(source);
+  } else {
+    trackAttributionSkipped();
+  }
 }
 
 // =============================================================================
 // Debug
 // =============================================================================
 
+/** Event names this feature is responsible for. */
+const CALCULATOR_EVENT_PREFIXES = ['quote_calculator_', 'attribution_'];
+
 /**
  * Get all calculator events from dataLayer
  */
 export function getCalculatorEvents(): Record<string, unknown>[] {
-  if (!window.dataLayer) return [];
+  if (typeof window === 'undefined' || !window.dataLayer) return [];
 
-  return window.dataLayer.filter((event) => {
-    const eventName = event.event as string;
-    return eventName?.startsWith('calculator_');
+  return window.dataLayer.filter((entry) => {
+    const eventName = entry.event;
+    return (
+      typeof eventName === 'string' &&
+      CALCULATOR_EVENT_PREFIXES.some((prefix) => eventName.startsWith(prefix))
+    );
   });
 }

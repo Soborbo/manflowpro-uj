@@ -7,26 +7,36 @@ import StickyMobileCTA from '../../components/cta/StickyMobileCTA.astro';
 import AreaCoverage from '../../components/sections/AreaCoverage.astro';
 import FinalCTA from '../../components/sections/FinalCTA.astro';
 import { config } from '../../config/siteConfig.example';
-import { collectionPageSchema } from '../../config/schema';
-import { t } from '../../i18n/utils';
+import Breadcrumbs from '../../components/navigation/Breadcrumbs.astro';
+import { collectionPageSchema, trail } from '../../config/schema';
+
+export const prerender = true;
+
+// One array, two consumers: the visible trail below and the BreadcrumbList.
+const crumbs = trail.areas();
 
 const schema = collectionPageSchema(config, {
   name: 'Areas We Cover',
   path: '/areas/',
   items: config.areas.map(a => ({ name: a.name, url: `/areas/${a.slug}/` })),
+  crumbs,
 });
 ---
 
 <BaseLayout
-  title={`Areas We Cover — Removals Across ${config.address.region}`}
-  description={`${config.name} covers ${config.areas.map(a => a.name).join(', ')} and surrounding areas. Local removals expertise in every neighbourhood.`}
+  title={`Removals Across ${config.address.region}`}
+  description={`${config.name} covers ${config.areas.filter(a => a.featured).map(a => a.name).join(', ')} and the wider ${config.address.region}. Fixed prices, fully insured, free quote ${config.forms.responseSla}.`}
   canonicalPath="/areas/"
   schema={schema}
 >
   <Header slot="header" />
 
-  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-    <h1 class="text-3xl sm:text-4xl font-extrabold text-[var(--color-dark)] text-center mb-4">{t('areas.heading')}</h1>
+  <Breadcrumbs crumbs={crumbs} />
+
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+    <!-- AreaCoverage below renders t('areas.heading') as its H2, so the H1
+         states the page's actual scope instead of repeating it. -->
+    <h1 class="text-3xl sm:text-4xl font-extrabold text-[var(--color-dark)] text-center mb-4">Removals Across {config.address.region}</h1>
     <p class="text-lg text-gray-600 text-center max-w-2xl mx-auto mb-12">
       We know every road, parking zone, and narrow staircase across {config.address.region}. Wherever you are moving, we have been there before.
     </p>

@@ -1,5 +1,10 @@
 import type { SiteConfig } from './siteConfig';
 
+// Referenced from more than one field, so they live here rather than being
+// retyped — a second copy is a second thing to forget.
+const RESPONSE_SLA  = 'within 2 working hours';
+const PHONE_DISPLAY = '0117 123 4567';
+
 export const config: SiteConfig = {
 
   // ── IDENTITY ────────────────────────────────────
@@ -36,7 +41,7 @@ export const config: SiteConfig = {
   // ── CONTACT ─────────────────────────────────────
   contact: {
     phone:        '+441171234567',
-    phoneDisplay: '0117 123 4567',
+    phoneDisplay: PHONE_DISPLAY,
     email:        'hello@painlessremovals.co.uk',
     whatsapp:     '441171234567',
   },
@@ -60,7 +65,7 @@ export const config: SiteConfig = {
     vatNumber:         'GB123456789',
     insuranceProvider: 'Basil Fry & Company',
     privacyPolicyPath: '/privacy/',
-    cookiePolicyPath:  '/cookie-policy',
+    termsPath:         '/terms/',
   },
 
   // ── BRAND ───────────────────────────────────────
@@ -129,7 +134,8 @@ export const config: SiteConfig = {
     { icon: 'shield-check', text: 'Fully Insured' },
     { icon: 'pound-sign',   text: 'Fixed Prices, No Hidden Fees' },
     { icon: 'clock',        text: 'Same-Week Availability' },
-    { icon: 'award',        text: 'BAR Accredited Since 1978' },
+    { icon: 'award',        text: 'BAR Accredited' },
+    { icon: 'home',         text: 'Family Run Since 1978' },
   ],
 
   // ── CTAs ────────────────────────────────────────
@@ -140,7 +146,7 @@ export const config: SiteConfig = {
     callbackButton:   'Request a Callback',
     mobileCall:       'Call Now',
     mobileCalculator: 'Get Estimate',
-    riskReversal:     'Free, no-obligation \u2022 Takes 30 seconds',
+    riskReversal:     'Free, no-obligation \u2022 Takes about a minute',
   },
 
   // ── SERVICES ────────────────────────────────────
@@ -184,9 +190,24 @@ export const config: SiteConfig = {
     notificationEmail: 'jay@painlessremovals.co.uk',
     sheetsId:          '1aBcDeFgHiJkLmNoPqRsTuVwXyZ',
     turnstileSiteKey:  '0x4AAAAAAA...',
-    thankYouPath:      '/thank-you',
-    successMessage:    "Thank you! We'll get back to you within 2 hours during working hours.",
-    errorMessage:      'Something went wrong. Please call us on 0117 123 4567.',
+    quotePath:         '/quote/',
+    thankYouPath:      '/thank-you/',
+    responseSla:       RESPONSE_SLA,
+    vatInclusive:      true,
+    successMessage:    `Thank you! We'll get back to you ${RESPONSE_SLA}.`,
+    errorMessage:      `Something went wrong. Please call us on ${PHONE_DISPLAY}.`,
     consentText:       'I agree to the privacy policy and consent to being contacted about my move.',
   },
+
+  // ── SECURITY ────────────────────────────────────
+  security: {
+    hsts:          true,
+    cspReportOnly: false,
+  },
 };
+
+// Value-level rules the types cannot express (E.164 phone, hex colours, HH:mm,
+// array bounds) are asserted by test/site-config.test.ts. This module stays
+// side-effect free on purpose: astro.config.mjs imports it to derive `site`,
+// so anything that runs at import time runs inside the config loader too —
+// a floating dynamic import here takes `astro dev` down before it starts.

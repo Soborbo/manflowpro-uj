@@ -1,6 +1,9 @@
 {
   "name": "Painless Removals",
   "short_name": "Painless",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
   "icons": [
     { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
   ],

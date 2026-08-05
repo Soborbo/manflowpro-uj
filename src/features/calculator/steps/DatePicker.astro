@@ -3,7 +3,12 @@
  * DatePicker - Date Selection Component
  *
  * Date input with optional weekend pricing indicator.
+ * `min="today"` is resolved in the browser: resolving it in frontmatter bakes
+ * the build date (in UTC) into the page, so every day after deploy lets people
+ * book dates in the past.
  */
+
+import { config } from '../../../config/siteConfig.example';
 
 export interface Props {
   /** Input name */
@@ -20,8 +25,8 @@ export interface Props {
   help?: string;
   /** Required field */
   required?: boolean;
-  /** Show weekend indicator */
-  showWeekendIndicator?: boolean;
+  /** Weekend notice text — the indicator only renders when supplied */
+  weekendLabel?: string;
   /** Weekend surcharge percentage */
   weekendSurcharge?: number;
   /** Additional classes */
@@ -36,22 +41,23 @@ const {
   label,
   help,
   required = false,
-  showWeekendIndicator = true,
+  weekendLabel,
   weekendSurcharge,
   class: className,
 } = Astro.props;
 
-// Calculate min date
-const minDate = min === 'today'
-  ? new Date().toISOString().split('T')[0]
-  : min;
+const minIsToday = min === 'today';
 ---
 
-<div class:list={['date-picker', className]} data-date-picker>
+<div
+  class:list={['date-picker', className]}
+  data-date-picker
+  data-locale={config.locale}
+>
   {label && (
     <label for={name} class="block text-sm font-medium text-gray-700 mb-2">
       {label}
-      {required && <span class="text-red-500 ml-1">*</span>}
+      {required && <span class="text-red-500 ml-1" aria-hidden="true">*</span>}
     </label>
   )}
 
@@ -61,28 +67,30 @@ const minDate = min === 'today'
       id={name}
       name={name}
       value={value}
-      min={minDate}
+      min={minIsToday ? undefined : min}
       max={max}
       required={required}
       data-date-input
+      data-min-today={minIsToday ? 'true' : undefined}
+      aria-describedby={help ? `${name}_help` : undefined}
       class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
     />
   </div>
 
   {/* Weekend indicator */}
-  {showWeekendIndicator && (
+  {weekendLabel && (
     <div
       data-weekend-indicator
       class="hidden mt-2 p-3 bg-amber-50 border border-amber-200 rounded-lg"
     >
       <div class="flex items-center gap-2 text-amber-800">
-        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
         </svg>
         <span class="text-sm">
-          Hétvégi időpont
+          {weekendLabel}
           {weekendSurcharge && (
-            <span class="font-medium"> (+{weekendSurcharge}% felár)</span>
+            <span class="font-medium"> (+{weekendSurcharge}%)</span>
           )}
         </span>
       </div>
@@ -90,44 +98,29 @@ const minDate = min === 'today'
   )}
 
   {/* Selected date display */}
-  <div data-date-display class="hidden mt-3 text-center">
+  <div data-date-display class="hidden mt-3 text-center" aria-live="polite">
     <p class="text-lg font-medium text-gray-900" data-formatted-date></p>
     <p class="text-sm text-gray-500" data-day-name></p>
   </div>
 
   {help && (
-    <p class="mt-2 text-sm text-gray-500">{help}</p>
+    <p id={`${name}_help`} class="mt-2 text-sm text-gray-500">{help}</p>
   )}
 </div>
 
 <script>
-  const dayNames = [
-    'Vasárnap',
-    'Hétfő',
-    'Kedd',
-    'Szerda',
-    'Csütörtök',
-    'Péntek',
-    'Szombat',
-  ];
+  /** Local calendar day as YYYY-MM-DD — toISOString() would shift by timezone. */
+  function localIsoDate(date: Date): string {
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${date.getFullYear()}-${month}-${day}`;
+  }
 
-  const monthNames = [
-    'január',
-    'február',
-    'március',
-    'április',
-    'május',
-    'június',
-    'július',
-    'augusztus',
-    'szeptember',
-    'október',
-    'november',
-    'december',
-  ];
-
-  function initDatePickers() {
+  function initDatePickers(): void {
     document.querySelectorAll<HTMLDivElement>('[data-date-picker]').forEach((container) => {
+      if (container.dataset.initialized === 'true') return;
+      container.dataset.initialized = 'true';
+
       const input = container.querySelector<HTMLInputElement>('[data-date-input]');
       const weekendIndicator = container.querySelector<HTMLDivElement>('[data-weekend-indicator]');
       const dateDisplay = container.querySelector<HTMLDivElement>('[data-date-display]');
@@ -136,46 +129,48 @@ const minDate = min === 'today'
 
       if (!input) return;
 
+      if (input.dataset.minToday === 'true') {
+        input.min = localIsoDate(new Date());
+      }
+
+      const locale = container.dataset.locale || 'en-GB';
+      const longDate = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' });
+      const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long' });
+
       input.addEventListener('change', () => {
         const value = input.value;
 
         if (!value) {
           weekendIndicator?.classList.add('hidden');
           dateDisplay?.classList.add('hidden');
+          delete input.dataset.isWeekend;
           return;
         }
 
-        const date = new Date(value + 'T12:00:00');
+        const date = new Date(`${value}T12:00:00`);
         const dayOfWeek = date.getDay();
         const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
 
-        // Toggle weekend indicator
         if (weekendIndicator) {
           weekendIndicator.classList.toggle('hidden', !isWeekend);
         }
 
-        // Update date display
         if (dateDisplay && formattedDate && dayName) {
-          const formatted = `${date.getFullYear()}. ${monthNames[date.getMonth()]} ${date.getDate()}.`;
-          formattedDate.textContent = formatted;
-          dayName.textContent = dayNames[dayOfWeek];
+          formattedDate.textContent = longDate.format(date);
+          dayName.textContent = weekday.format(date);
           dateDisplay.classList.remove('hidden');
         }
 
-        // Store weekend flag in data attribute
         input.dataset.isWeekend = isWeekend ? 'true' : 'false';
       });
 
-      // Trigger change if value already set
+      // Reflect a value restored from state
       if (input.value) {
         input.dispatchEvent(new Event('change'));
       }
     });
   }
 
-  // Init on load
   initDatePickers();
-
-  // Re-init on navigation
   document.addEventListener('astro:page-load', initDatePickers);
 </script>

@@ -11,23 +11,41 @@ import Credentials from '../../components/sections/Credentials.astro';
 import FAQ from '../../components/sections/FAQ.astro';
 import FinalCTA from '../../components/sections/FinalCTA.astro';
 import { config } from '../../config/siteConfig.example';
-import { collectionPageSchema } from '../../config/schema';
+import Breadcrumbs from '../../components/navigation/Breadcrumbs.astro';
+import { collectionPageSchema, faqSchema, trail } from '../../config/schema';
+
+export const prerender = true;
+
+// One array, two consumers: the visible trail below and the BreadcrumbList.
+const crumbs = trail.services();
 
 const schema = collectionPageSchema(config, {
   name: 'Our Services',
   path: '/services/',
   items: config.services.map(s => ({ name: s.name, url: `/services/${s.slug}/` })),
+  crumbs,
 });
 
+// The answer lists whatever config.services actually holds — a hardcoded list
+// silently goes stale the moment a site adds or drops a service.
+const serviceList = config.services.map(s => s.name.toLowerCase());
+const servicesSentence = serviceList.length > 1
+  ? `${serviceList.slice(0, -1).join(', ')} and ${serviceList[serviceList.length - 1]}`
+  : serviceList[0];
+
 const serviceFaqs = [
-  { question: 'What removal services do you offer?', answer: 'We offer house removals, office removals, packing services, storage, man and van, and specialist piano removals across Bristol and the South West.' },
+  { question: 'What removal services do you offer?', answer: `We offer ${servicesSentence} across ${config.address.city} and ${config.address.region}.` },
   { question: 'Can I combine services?', answer: 'Absolutely. Most of our customers combine removals with our packing service. We can also arrange storage if you need it.' },
-  { question: 'Do you offer free quotes?', answer: 'Yes, all our quotes are free and no-obligation. We will give you a fixed price that will not change.' },
+  { question: 'Do you offer free quotes?', answer: `Yes, all our quotes are free and no-obligation — a fixed price that will not change. We come back to you ${config.forms.responseSla}.` },
 ];
+
+// The hub renders these questions visibly, so they get marked up like every
+// other FAQ on the site.
+(schema['@graph'] as unknown[]).push(faqSchema(serviceFaqs));
 ---
 
 <BaseLayout
-  title="Removal Services in Bristol"
+  title={`Removal Services in ${config.address.city}`}
   description={`Professional removal services in ${config.address.city}. House removals, office moves, packing, storage and more. Free quotes, fixed prices.`}
   canonicalPath="/services/"
   schema={schema}
@@ -42,6 +60,9 @@ const serviceFaqs = [
     heroAlt={`${config.name} fleet ready for removal services in ${config.address.city}`}
   />
   <UspStrip />
+  <!-- Below the hero, exactly as on the area pages: a trail above it would
+       push the hero image past the fold. -->
+  <Breadcrumbs crumbs={crumbs} />
   <ServicesRoster />
   <Credentials />
   <FAQ faqs={serviceFaqs} />

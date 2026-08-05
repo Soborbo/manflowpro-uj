@@ -10,11 +10,25 @@ const iconPaths: Record<string, string> = {
   'home': '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
   'star': '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
 };
+
+// The schema allows 3-8 USPs, so a fixed 4-column desktop grid strands the
+// 5th item alone on a second row. Match the track count to the item count
+// (literal class names — Tailwind scans source, it cannot see a template
+// string). 7 and 8 wrap deliberately: eight across is unreadable.
+const desktopCols: Record<number, string> = {
+  3: 'lg:grid-cols-3',
+  4: 'lg:grid-cols-4',
+  5: 'lg:grid-cols-5',
+  6: 'lg:grid-cols-6',
+  7: 'lg:grid-cols-4',
+  8: 'lg:grid-cols-4',
+};
+const gridCols = desktopCols[config.usps.length] ?? 'lg:grid-cols-4';
 ---
 
 <div class="bg-[var(--color-primary-50)] border-y border-[var(--color-primary-100)]">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class:list={['grid grid-cols-2 gap-4', gridCols]}>
       {config.usps.map(usp => (
         <div class="flex items-center gap-3 justify-center text-center lg:text-left lg:justify-start">
           <svg

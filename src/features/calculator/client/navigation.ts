@@ -1,27 +1,61 @@
 /**
- * @leadgen/calculator - Navigation
+ * @leadgen/calculator - Step Machine
  *
- * Step navigation, history handling, and auto-advance.
- * CLIENT-ONLY - Do not import in server context.
+ * ONE page, one state, one view. Every step panel is rendered up front and the
+ * machine shows exactly the one the state points at — there is no per-step
+ * document, no pushState-to-a-path that renders nothing, and no full page load
+ * between steps.
+ *
+ * History contract:
+ *   - Each forward move pushes ONE entry carrying `{ calculatorStep, depth }`.
+ *     The browser/OS back gesture therefore lands on the previous STEP, which
+ *     is what a mobile visitor expects, instead of leaving the funnel.
+ *   - The in-page Back button calls history.back() ONLY when this machine
+ *     pushed the entry it would land on (depth > 0), with a timer that falls
+ *     back to a direct move. On a step reached by a fresh page load the
+ *     previous entry is the referrer, so Back moves the machine directly and
+ *     can never throw the visitor out to the search results they came from.
+ *   - The hash mirrors the visible step so a refresh or a shared URL restores
+ *     it, but only as far as the visitor has actually got — a hash cannot deep
+ *     link past unanswered steps.
+ *
+ * DOM contract (all optional — the machine degrades to state-only):
+ *   [data-calculator="<id>"]        root
+ *   [data-step-panel="<stepId>"]    one per step, hidden when not current
+ *   [data-step-title] [data-step-description]   shell header, retitled per step
+ *   [data-prev-step] [data-next-step] [data-skip-step]   delegated clicks
+ *   [data-goto-step="<index>"]      progress-bar jump (0-based)
+ *   [data-progress-step="<n>"]      progress-bar jump (1-based, ProgressBar.astro)
+ *   [data-progress-fill] / .progress-bar-fill   width = completion percentage
+ *   [data-step-counter][data-template="Step {current} of {total}"]
+ *   [data-step-indicator][data-step-index="<index>"]  gets data-state
+ *   .step-item[data-step="<n>"]     ProgressBar.astro's own item/circle classes
  */
 
-import { setCurrentStep, getCurrentStep, setAnswer, getAnswers } from './state';
-import { trackStepView, trackOptionSelect } from './events';
-
-// Browser guard
-if (typeof window === 'undefined') {
-  throw new Error('@leadgen/calculator/client/navigation can only be used in browser');
-}
+import { setCurrentStep, getState, setAnswer, clearAnswer, getAnswers } from './state';
+import { trackStepCompleted, trackOptionSelect } from './events';
 
 // =============================================================================
 // Types
 // =============================================================================
 
-interface NavigationConfig {
+/** A step as far as navigation cares: an id, its heading, how it may be left. */
+export interface NavigationStep {
+  id: string;
+  /** May be skipped without an answer */
+  optional?: boolean;
+  /** Written into [data-step-title] when the shell renders one header */
+  title?: string;
+  /** Written into [data-step-description] */
+  description?: string;
+}
+
+export interface NavigationConfig {
   calculatorId: string;
-  steps: string[];
+  steps: Array<string | NavigationStep>;
+  /** Calculator root. Resolved from [data-calculator] when omitted. */
+  root?: HTMLElement | null;
   onStepChange?: (stepIndex: number, stepId: string) => void;
-  basePath?: string;
   /** Auto-advance on single select (radio) */
   autoNextOnSingleSelect?: boolean;
   /** Auto-advance when all checkboxes in a step are selected */
@@ -30,8 +64,19 @@ interface NavigationConfig {
   allowBackwardNavigation?: boolean;
   /** Allow forward navigation via progress bar clicks (should be false) */
   allowForwardNavigation?: boolean;
-  /** Use hash-based URLs for result page */
+  /** Use hash-based URLs for the result page */
   hashableResultUrl?: boolean;
+  /** Mirror the current step in the URL hash - default: true */
+  reflectHash?: boolean;
+}
+
+interface NavigateOptions {
+  /** How to record the move in browser history - default: 'push' */
+  history?: 'push' | 'replace' | 'none';
+  /** Move focus to the new panel - default: true */
+  focus?: boolean;
+  /** Emit quote_calculator_step_completed for the step being left */
+  complete?: boolean;
 }
 
 // =============================================================================
@@ -39,54 +84,263 @@ interface NavigationConfig {
 // =============================================================================
 
 let config: NavigationConfig | null = null;
-let initialized = false;
+let steps: NavigationStep[] = [];
+let root: HTMLElement | null = null;
+let currentIndex = 0;
+/** History entries this machine pushed on top of the entry it started on. */
+let pushDepth = 0;
+let backTimer: number | undefined;
+let teardown: Array<() => void> = [];
+
+const HISTORY_KEY = 'leadgenCalculator';
+/** Back must feel instant; if popstate has not landed by now, move directly. */
+const BACK_FALLBACK_MS = 250;
+
+// =============================================================================
+// Helpers
+// =============================================================================
+
+function normalizeSteps(input: Array<string | NavigationStep>): NavigationStep[] {
+  return input
+    .map((step) => (typeof step === 'string' ? { id: step } : step))
+    .filter((step): step is NavigationStep => Boolean(step && step.id));
+}
+
+function clampIndex(index: number): number {
+  if (!Number.isFinite(index)) return 0;
+  return Math.min(Math.max(Math.trunc(index), 0), Math.max(steps.length - 1, 0));
+}
+
+function stepIdAt(index: number): string {
+  return steps[index]?.id ?? '';
+}
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+}
+
+/** The Workers runtime types also define `Element`/`ParentNode`, so DOM query
+ *  roots are typed explicitly rather than through the ambient names. */
+type QueryRoot = Document | HTMLElement;
+
+function scope(): QueryRoot {
+  return root ?? document;
+}
+
+/**
+ * The `hidden` attribute loses to any `display` rule, and every panel and
+ * button here is a Tailwind flex/grid box — so visibility is toggled with both.
+ */
+function setVisible(el: HTMLElement, visible: boolean): void {
+  el.hidden = !visible;
+  el.style.display = visible ? '' : 'none';
+}
+
+/** The step a control belongs to: its panel wins over the input's name. */
+function stepIdFor(el: HTMLElement, fallback?: string): string {
+  const panel = el.closest<HTMLElement>('[data-step-panel]');
+  const panelId = panel?.dataset.stepPanel;
+  if (panelId && steps.some((s) => s.id === panelId)) return panelId;
+  return fallback || panelId || '';
+}
 
 // =============================================================================
 // Initialization
 // =============================================================================
 
 /**
- * Initialize navigation for calculator
+ * Initialize navigation for a calculator. Safe to call again: the previous
+ * bindings are torn down first, so the LAST caller's options win rather than
+ * the first caller silently swallowing them.
  */
 export function initNavigation(navConfig: NavigationConfig): void {
-  if (initialized) return;
+  if (typeof document === 'undefined') return;
+
+  destroyNavigation();
+
+  // A calculator with no steps stays uninitialized rather than half-alive:
+  // every navigation function then no-ops instead of pretending to be on step 0.
+  const normalized = normalizeSteps(navConfig.steps);
+  if (normalized.length === 0) return;
 
   config = navConfig;
-  initialized = true;
+  steps = normalized;
+  root =
+    navConfig.root ??
+    document.querySelector<HTMLElement>(`[data-calculator="${navConfig.calculatorId}"]`);
 
-  // Initialize history state
-  initHistoryHandler();
+  currentIndex = resolveInitialStep();
+  hydrateAnswers();
+  bindDelegatedControls();
+  bindHistory();
 
-  // Track initial step view
-  const currentStep = getCurrentStep(config.calculatorId);
-  const stepId = config.steps[currentStep];
-  if (stepId) {
-    trackStepView(config.calculatorId, stepId, currentStep);
-  }
+  applyStep(currentIndex, { history: 'replace', focus: false });
 }
 
 /**
- * Initialize browser history handler
+ * Write the stored answers back into the controls.
+ *
+ * Restoring only the step INDEX is the view-vs-state split this machine exists
+ * to remove: the visitor reopens at step 5 looking at empty fields, assumes
+ * nothing was saved, and the CRM receives an address they never saw. Runs
+ * before the step components bind, so they read the restored values rather than
+ * the markup's server-rendered defaults.
+ *
+ * Contact fields are deliberately not covered — state.ts never stores them.
  */
-function initHistoryHandler(): void {
+function hydrateAnswers(): void {
   if (!config) return;
+  const answers = getAnswers(config.calculatorId);
+  const dateInputs: HTMLInputElement[] = [];
 
-  // Replace current state
-  const currentStep = getCurrentStep(config.calculatorId);
-  const stepId = config.steps[currentStep];
+  for (const step of steps) {
+    const value = answers[step.id];
+    if (value === undefined || value === null) continue;
 
-  history.replaceState(
-    { calculatorStep: currentStep, stepId },
-    '',
-    window.location.href
-  );
+    const panel = scope().querySelector<HTMLElement>(
+      `[data-step-panel="${CSS.escape(step.id)}"]`,
+    );
+    if (!panel) continue;
 
-  // Listen for back/forward
-  window.addEventListener('popstate', (event) => {
-    if (event.state?.calculatorStep !== undefined) {
-      navigateToStep(event.state.calculatorStep, false);
+    // An address answer is an object of sub-fields, not one control.
+    if (typeof value === 'object' && !Array.isArray(value)) {
+      const parts = value as Record<string, unknown>;
+      const postcode = panel.querySelector<HTMLInputElement>('[data-postcode]');
+      const city = panel.querySelector<HTMLInputElement>('[data-city]');
+      if (postcode && typeof parts.postcode === 'string') postcode.value = parts.postcode;
+      if (city && typeof parts.city === 'string') city.value = parts.city;
+      continue;
     }
-  });
+
+    const wanted = (Array.isArray(value) ? value : [value]).map(String);
+    const boxes = panel.querySelectorAll<HTMLInputElement>(
+      'input[type="radio"], input[type="checkbox"]',
+    );
+
+    if (boxes.length > 0) {
+      boxes.forEach((box) => {
+        box.checked = wanted.includes(box.value);
+      });
+      continue;
+    }
+
+    // The Workers runtime types shadow the DOM ones for Select/TextArea, so the
+    // value carrier is reached through a structural type rather than a union.
+    const field = panel.querySelector<HTMLInputElement>(
+      'input:not([type="hidden"]), textarea, select',
+    ) as (HTMLElement & { value?: string; type?: string }) | null;
+    if (!field) continue;
+    field.value = wanted[0] ?? '';
+    if (field.type === 'date' && field instanceof HTMLInputElement) dateInputs.push(field);
+  }
+
+  // Only date inputs are told about it, and only after the components have
+  // bound: DatePicker recomputes its weekend indicator on `change`. Firing the
+  // event on a radio would trip auto-advance and jump the funnel.
+  if (dateInputs.length > 0) {
+    window.setTimeout(() => {
+      dateInputs.forEach((input) => input.dispatchEvent(new Event('change', { bubbles: true })));
+    }, 0);
+  }
+}
+
+/** Remove every listener this module added. */
+export function destroyNavigation(): void {
+  teardown.forEach((fn) => fn());
+  teardown = [];
+  if (typeof window !== 'undefined') window.clearTimeout(backTimer);
+  backTimer = undefined;
+  config = null;
+  steps = [];
+  root = null;
+  currentIndex = 0;
+  pushDepth = 0;
+}
+
+/**
+ * Where to open: the furthest step the visitor actually reached, optionally
+ * refined by the hash. A hash pointing further ahead is ignored so a shared
+ * link cannot jump the funnel.
+ */
+function resolveInitialStep(): number {
+  if (!config) return 0;
+
+  const state = getState(config.calculatorId);
+  let index = clampIndex(state.currentStep);
+
+  // A stored step with nothing answered is stale bookkeeping, not progress.
+  if (index > 0 && Object.keys(state.answers).length === 0) index = 0;
+
+  const hashId = decodeURIComponent(window.location.hash.replace(/^#/, ''));
+  if (hashId) {
+    const hashIndex = steps.findIndex((s) => s.id === hashId);
+    if (hashIndex >= 0 && hashIndex <= index) index = hashIndex;
+  }
+
+  return index;
+}
+
+function bindHistory(): void {
+  const onPopState = (event: PopStateEvent) => {
+    const state = event.state as
+      | { [HISTORY_KEY]?: { calculatorId: string; step: number; depth: number } }
+      | null;
+    const entry = state?.[HISTORY_KEY];
+    if (!entry || !config || entry.calculatorId !== config.calculatorId) return;
+
+    pushDepth = Math.max(0, entry.depth);
+    applyStep(clampIndex(entry.step), { history: 'none' });
+  };
+
+  window.addEventListener('popstate', onPopState);
+  teardown.push(() => window.removeEventListener('popstate', onPopState));
+}
+
+function bindDelegatedControls(): void {
+  const target = root ?? document;
+
+  const onClick = (event: Event) => {
+    const el = event.target as HTMLElement | null;
+    if (!el || typeof el.closest !== 'function') return;
+
+    const goto = el.closest<HTMLElement>('[data-goto-step]');
+    if (goto) {
+      event.preventDefault();
+      navigateViaProgressBar(Number(goto.dataset.gotoStep));
+      return;
+    }
+
+    // ProgressBar.astro numbers its buttons from 1. `aria-disabled` (not
+    // `disabled`, which would hide the step from screen readers) marks the ones
+    // the machine will refuse anyway.
+    const progressStep = el.closest<HTMLElement>('[data-progress-step]');
+    if (progressStep) {
+      event.preventDefault();
+      if (progressStep.getAttribute('aria-disabled') === 'true') return;
+      navigateViaProgressBar(Number(progressStep.dataset.progressStep) - 1);
+      return;
+    }
+
+    if (el.closest('[data-next-step]')) {
+      event.preventDefault();
+      navigateToNextStep();
+      return;
+    }
+
+    if (el.closest('[data-prev-step]')) {
+      event.preventDefault();
+      navigateToPrevStep();
+      return;
+    }
+
+    if (el.closest('[data-skip-step]')) {
+      event.preventDefault();
+      skipStep();
+    }
+  };
+
+  target.addEventListener('click', onClick);
+  teardown.push(() => target.removeEventListener('click', onClick));
 }
 
 // =============================================================================
@@ -98,76 +352,293 @@ function initHistoryHandler(): void {
  */
 export function navigateToNextStep(): void {
   if (!config) return;
-
-  const currentStep = getCurrentStep(config.calculatorId);
-  if (currentStep < config.steps.length - 1) {
-    navigateToStep(currentStep + 1);
-  }
+  if (currentIndex >= steps.length - 1) return;
+  navigateToStep(currentIndex + 1, { complete: true });
 }
 
 /**
- * Navigate to previous step
+ * Navigate to the previous step. NEVER a blind history.back(): on a step
+ * reached by a fresh page load that would leave the site.
  */
 export function navigateToPrevStep(): void {
   if (!config) return;
+  if (currentIndex <= 0) return;
 
-  const currentStep = getCurrentStep(config.calculatorId);
-  if (currentStep > 0) {
+  const target = currentIndex - 1;
+
+  if (pushDepth > 0) {
+    const before = currentIndex;
     history.back();
+    // popstate is async and can be swallowed (extensions, restored sessions),
+    // and a Back button that does nothing costs the lead.
+    window.clearTimeout(backTimer);
+    backTimer = window.setTimeout(() => {
+      if (currentIndex === before) applyStep(target, { history: 'replace' });
+    }, BACK_FALLBACK_MS);
+    return;
+  }
+
+  navigateToStep(target, { history: 'replace' });
+}
+
+/**
+ * Leave an optional step without answering it. Not a completion.
+ */
+export function skipStep(): void {
+  if (!config) return;
+  if (currentIndex >= steps.length - 1) return;
+  navigateToStep(currentIndex + 1);
+}
+
+/**
+ * Navigate to a specific step and render it.
+ */
+export function navigateToStep(stepIndex: number, options: NavigateOptions = {}): void {
+  if (!config) return;
+  if (stepIndex < 0 || stepIndex >= steps.length) return;
+  if (stepIndex === currentIndex) return;
+
+  if (options.complete && stepIndex > currentIndex) {
+    trackStepCompleted(config.calculatorId, stepIdAt(currentIndex), currentIndex);
+  }
+
+  applyStep(stepIndex, options);
+}
+
+/**
+ * Show a step: state, DOM, history, focus, listeners. The single place the
+ * view is derived from the state.
+ */
+function applyStep(stepIndex: number, options: NavigateOptions = {}): void {
+  if (!config) return;
+
+  const index = clampIndex(stepIndex);
+  const stepId = stepIdAt(index);
+  const previousIndex = currentIndex;
+
+  currentIndex = index;
+  setCurrentStep(config.calculatorId, index);
+
+  renderPanels(index, stepId);
+  renderHeader(index);
+  renderProgress(index);
+  renderNav(index);
+  writeHistory(index, stepId, options.history ?? 'push');
+
+  if (options.focus !== false) focusPanel(stepId);
+
+  config.onStepChange?.(index, stepId);
+
+  window.dispatchEvent(
+    new CustomEvent('calculator:step-change', {
+      detail: {
+        calculatorId: config.calculatorId,
+        stepIndex: index,
+        stepId,
+        previousIndex,
+        direction: index >= previousIndex ? 'forward' : 'back',
+      },
+    })
+  );
+}
+
+function writeHistory(index: number, stepId: string, mode: NonNullable<NavigateOptions['history']>): void {
+  if (!config || mode === 'none') return;
+
+  const depth = mode === 'push' ? pushDepth + 1 : pushDepth;
+  const state = {
+    [HISTORY_KEY]: { calculatorId: config.calculatorId, step: index, depth },
+  };
+  const url =
+    config.reflectHash === false
+      ? `${window.location.pathname}${window.location.search}`
+      : `${window.location.pathname}${window.location.search}#${encodeURIComponent(stepId)}`;
+
+  try {
+    if (mode === 'push') {
+      history.pushState(state, '', url);
+      pushDepth = depth;
+    } else {
+      history.replaceState(state, '', url);
+    }
+  } catch {
+    // Sandboxed/file:// contexts reject history writes — the machine is
+    // state-driven, so losing the URL mirror costs nothing.
+  }
+}
+
+// =============================================================================
+// View
+// =============================================================================
+
+function renderPanels(index: number, stepId: string): void {
+  const panels = scope().querySelectorAll<HTMLElement>('[data-step-panel]');
+  panels.forEach((panel) => {
+    const panelId = panel.dataset.stepPanel ?? '';
+    const isCurrent = panelId === stepId || panelId === String(index);
+    setVisible(panel, isCurrent);
+  });
+
+  if (root) {
+    root.dataset.currentStep = String(index);
+    // data-total-steps is the shell's own count (it may include the result
+    // screen), so it is left alone.
+    root.dataset.stepCount = String(steps.length);
   }
 }
 
 /**
- * Navigate to specific step
+ * Keep a shell-level header in step with the panel. Without this the visitor
+ * reads step 1's question above step 3's answers.
  */
-export function navigateToStep(stepIndex: number, pushState = true): void {
-  if (!config) return;
-  if (stepIndex < 0 || stepIndex >= config.steps.length) return;
+function renderHeader(index: number): void {
+  const step = steps[index];
+  if (!step) return;
 
-  const stepId = config.steps[stepIndex];
-
-  // Update state
-  setCurrentStep(config.calculatorId, stepIndex);
-
-  // Push history state
-  if (pushState) {
-    const url = config.basePath
-      ? `${config.basePath}/${stepId}`
-      : `#step-${stepIndex}`;
-
-    history.pushState(
-      { calculatorStep: stepIndex, stepId },
-      '',
-      url
-    );
+  if (step.title !== undefined) {
+    scope().querySelectorAll<HTMLElement>('[data-step-title]').forEach((el) => {
+      el.textContent = step.title as string;
+    });
   }
 
-  // Track step view
-  trackStepView(config.calculatorId, stepId, stepIndex);
-
-  // Callback
-  if (config.onStepChange) {
-    config.onStepChange(stepIndex, stepId);
-  }
-
-  // Dispatch custom event
-  window.dispatchEvent(
-    new CustomEvent('calculator:step-change', {
-      detail: { stepIndex, stepId, calculatorId: config.calculatorId },
-    })
-  );
+  scope().querySelectorAll<HTMLElement>('[data-step-description]').forEach((el) => {
+    el.textContent = step.description ?? '';
+    setVisible(el, Boolean(step.description));
+  });
 }
+
+function renderProgress(index: number): void {
+  const current = index + 1;
+  const total = steps.length;
+  const percentage = total > 0 ? Math.round((current / total) * 100) : 0;
+
+  scope()
+    .querySelectorAll<HTMLElement>('[data-progress-fill], .progress-bar-fill')
+    .forEach((fill) => {
+      fill.style.width = `${percentage}%`;
+    });
+
+  scope().querySelectorAll<HTMLElement>('[role="progressbar"]').forEach((bar) => {
+    bar.setAttribute('aria-valuenow', String(current));
+    bar.setAttribute('aria-valuemin', '1');
+    bar.setAttribute('aria-valuemax', String(total));
+  });
+
+  // The counter needs a translated template from the server — this module
+  // stays out of i18n so the site config never reaches the client bundle.
+  scope()
+    .querySelectorAll<HTMLElement>('[data-step-counter], .step-counter')
+    .forEach((counter) => {
+      const template = counter.dataset.template;
+      if (!template) return;
+      counter.textContent = template
+        .replaceAll('{current}', String(current))
+        .replaceAll('{total}', String(total));
+    });
+
+  scope().querySelectorAll<HTMLElement>('[data-step-indicator]').forEach((indicator) => {
+    const target = Number(indicator.dataset.stepIndex);
+    if (!Number.isFinite(target)) return;
+
+    const state = target < index ? 'complete' : target === index ? 'current' : 'upcoming';
+    indicator.dataset.state = state;
+    if (state === 'current') {
+      indicator.setAttribute('aria-current', 'step');
+    } else {
+      indicator.removeAttribute('aria-current');
+    }
+  });
+
+  scope().querySelectorAll<HTMLElement>('[data-goto-step]').forEach((control) => {
+    const target = Number(control.dataset.gotoStep);
+    const allowed = Number.isFinite(target) && canNavigateToStep(target);
+    control.setAttribute('aria-disabled', allowed ? 'false' : 'true');
+    control.tabIndex = allowed ? 0 : -1;
+  });
+
+  // ProgressBar.astro emits every circle as a button because at server-render
+  // time it cannot know the live step. Which of them are reachable is decided
+  // here, on every move.
+  scope().querySelectorAll<HTMLElement>('[data-progress-step]').forEach((control) => {
+    const target = Number(control.dataset.progressStep) - 1;
+    const allowed = Number.isFinite(target) && canNavigateToStep(target) && target !== index;
+    control.setAttribute('aria-disabled', allowed ? 'false' : 'true');
+    control.tabIndex = allowed ? 0 : -1;
+  });
+
+  // ProgressBar.astro renders its own item/circle classes server-side. On one
+  // page they would otherwise freeze at whichever step was rendered.
+  scope().querySelectorAll<HTMLElement>('.step-item[data-step]').forEach((item) => {
+    const stepNumber = Number(item.dataset.step);
+    if (!Number.isFinite(stepNumber)) return;
+
+    const isCurrent = stepNumber === current;
+    const isCompleted = stepNumber < current;
+    item.classList.toggle('is-current', isCurrent);
+
+    const circle = item.querySelector<HTMLElement>('.step-circle');
+    if (!circle) return;
+    circle.classList.toggle('step-current', isCurrent);
+    circle.classList.toggle('step-completed', isCompleted);
+    circle.classList.toggle('step-pending', !isCurrent && !isCompleted);
+    if (isCurrent) {
+      circle.setAttribute('aria-current', 'step');
+    } else {
+      circle.removeAttribute('aria-current');
+    }
+
+    const label = item.querySelector<HTMLElement>('.step-label');
+    label?.classList.toggle('step-label-current', isCurrent);
+    label?.classList.toggle('step-label-completed', isCompleted);
+  });
+}
+
+function renderNav(index: number): void {
+  const isLast = index === steps.length - 1;
+
+  scope().querySelectorAll<HTMLElement>('[data-prev-step]').forEach((el) => {
+    setVisible(el, index > 0);
+  });
+
+  scope().querySelectorAll<HTMLElement>('[data-next-step]').forEach((el) => {
+    setVisible(el, !isLast);
+  });
+
+  scope().querySelectorAll<HTMLElement>('[data-skip-step]').forEach((el) => {
+    setVisible(el, !isLast && steps[index]?.optional === true);
+  });
+}
+
+/**
+ * Move focus into the new panel. Without this the visitor's focus stays on a
+ * button that is now hidden and a screen reader never learns the question
+ * changed.
+ */
+function focusPanel(stepId: string): void {
+  const panel = scope().querySelector<HTMLElement>(`[data-step-panel="${CSS.escape(stepId)}"]`);
+  if (!panel) return;
+
+  const heading = panel.querySelector<HTMLElement>('h1, h2, h3, [data-step-heading]');
+  const focusTarget = heading ?? panel;
+  if (!focusTarget.hasAttribute('tabindex')) focusTarget.tabIndex = -1;
+  focusTarget.focus({ preventScroll: true });
+
+  (root ?? panel).scrollIntoView({
+    behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    block: 'start',
+  });
+}
+
+// =============================================================================
+// Queries
+// =============================================================================
 
 /**
  * Get current step info
  */
 export function getCurrentStepInfo(): { index: number; id: string } | null {
   if (!config) return null;
-
-  const index = getCurrentStep(config.calculatorId);
-  const id = config.steps[index];
-
-  return { index, id };
+  return { index: currentIndex, id: stepIdAt(currentIndex) };
 }
 
 /**
@@ -175,7 +646,7 @@ export function getCurrentStepInfo(): { index: number; id: string } | null {
  */
 export function isFirstStep(): boolean {
   if (!config) return true;
-  return getCurrentStep(config.calculatorId) === 0;
+  return currentIndex === 0;
 }
 
 /**
@@ -183,91 +654,106 @@ export function isFirstStep(): boolean {
  */
 export function isLastStep(): boolean {
   if (!config) return false;
-  return getCurrentStep(config.calculatorId) === config.steps.length - 1;
+  return currentIndex === steps.length - 1;
 }
 
 /**
  * Get total steps count
  */
 export function getTotalSteps(): number {
-  return config?.steps.length || 0;
+  return steps.length;
 }
 
 // =============================================================================
-// Auto-Advance
+// Answer Capture
 // =============================================================================
+
+/** Bound once per element — Astro re-runs page scripts on view transitions. */
+const bound = new WeakSet<object>();
+
+function claim(el: object): boolean {
+  if (bound.has(el)) return false;
+  bound.add(el);
+  return true;
+}
 
 /** Auto-advance delay for radio buttons (ms) */
 const AUTO_ADVANCE_DELAY = 200;
 
+/** Writes during a drag or while typing are debounced to one per idle beat. */
+const DEBOUNCE_MS = 150;
+
+function debounce<T extends (...args: never[]) => void>(fn: T, ms = DEBOUNCE_MS): T {
+  let timer: number | undefined;
+  return ((...args: Parameters<T>) => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => fn(...(args as never[])), ms);
+  }) as T;
+}
+
 /**
- * Initialize auto-advance for radio buttons
- * Respects autoNextOnSingleSelect config option
+ * Initialize auto-advance for radio buttons.
+ * `data-auto-advance` carries the delay in ms; 'false' or '0' disables it.
  */
 export function initRadioAutoAdvance(container: HTMLElement): void {
   if (!config) return;
+  if (!claim(container)) return;
 
-  const delay = parseInt(container.dataset.autoAdvance || '') || AUTO_ADVANCE_DELAY;
-  // Check if auto-advance is explicitly disabled on container or globally
-  const containerDisabled = container.dataset.autoAdvance === 'false';
-  const shouldAutoAdvance = !containerDisabled && (config.autoNextOnSingleSelect !== false);
+  const raw = container.dataset.autoAdvance;
+  const parsed = Number(raw);
+  const containerDisabled = raw === 'false' || parsed === 0;
+  const delay = Number.isFinite(parsed) && parsed > 0 ? parsed : AUTO_ADVANCE_DELAY;
+  const shouldAutoAdvance = !containerDisabled && config.autoNextOnSingleSelect !== false;
 
   container.querySelectorAll<HTMLInputElement>('input[type="radio"]').forEach((radio) => {
     radio.addEventListener('change', (e) => {
+      if (!config) return;
       const target = e.target as HTMLInputElement;
+      const stepId = stepIdFor(target, target.name);
 
-      // Save answer
-      setAnswer(config!.calculatorId, target.name, target.value);
+      setAnswer(config.calculatorId, stepId, target.value);
+      trackOptionSelect(config.calculatorId, stepId, target.value);
 
-      // Track selection
-      trackOptionSelect(config!.calculatorId, target.name, target.value);
-
-      // Auto-advance after delay (if enabled)
       if (shouldAutoAdvance) {
-        setTimeout(() => {
-          navigateToNextStep();
-        }, delay);
+        window.setTimeout(() => navigateToNextStep(), delay);
       }
     });
   });
 }
 
 /**
- * Initialize auto-advance for checkboxes (with min selection)
- * Supports auto-next when all checkboxes are selected (configurable)
+ * Initialize checkbox groups (min/max selection + optional auto-advance)
  */
 export function initCheckboxHandler(container: HTMLElement): void {
   if (!config) return;
+  if (!claim(container)) return;
 
-  const minSelect = parseInt(container.dataset.minSelect || '1');
-  const maxSelect = parseInt(container.dataset.maxSelect || '0'); // 0 = unlimited
+  const minSelect = parseInt(container.dataset.minSelect || '1', 10) || 0;
+  const maxSelect = parseInt(container.dataset.maxSelect || '0', 10) || 0; // 0 = unlimited
   const checkboxes = container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
-  const nextButton = container.querySelector<HTMLButtonElement>('[data-next-step]');
   const totalCheckboxes = checkboxes.length;
+  const panel = container.closest<HTMLElement>('[data-step-panel]');
+  const nextButton =
+    container.querySelector<HTMLButtonElement>('[data-next-step]') ??
+    panel?.querySelector<HTMLButtonElement>('[data-next-step]') ??
+    null;
 
-  const updateState = () => {
+  const updateState = (persist: boolean) => {
+    if (!config) return;
     const checked = container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]:checked');
     const values = Array.from(checked).map((el) => el.value);
 
-    // Get step name from first checkbox
-    const name = checkboxes[0]?.name;
-    if (name) {
-      setAnswer(config!.calculatorId, name, values);
-    }
+    // An untouched group must not write an empty answer — a state whose only
+    // entry is `[]` would look like progress on the next visit.
+    const stepId = stepIdFor(container, checkboxes[0]?.name);
+    if (persist && stepId) setAnswer(config.calculatorId, stepId, values);
 
-    // Enable/disable next button
-    if (nextButton) {
-      nextButton.disabled = checked.length < minSelect;
-    }
+    if (nextButton) nextButton.disabled = checked.length < minSelect;
 
-    // Auto-advance when all checkboxes are selected (if enabled)
-    if (config!.autoNextOnAllSelected) {
+    if (persist && config.autoNextOnAllSelected) {
       const targetCount = maxSelect > 0 ? maxSelect : totalCheckboxes;
       if (checked.length >= targetCount && checked.length >= minSelect) {
-        // Small delay for visual feedback
-        setTimeout(() => {
-          navigateToNextStep();
-        }, 300);
+        window.setTimeout(() => navigateToNextStep(), 300);
       }
     }
   };
@@ -278,23 +764,20 @@ export function initCheckboxHandler(container: HTMLElement): void {
 
       // Enforce max selection
       if (maxSelect > 0 && target.checked) {
-        const checked = container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]:checked');
+        const checked = container.querySelectorAll<HTMLInputElement>(
+          'input[type="checkbox"]:checked'
+        );
         if (checked.length > maxSelect) {
           target.checked = false;
           return;
         }
       }
 
-      updateState();
+      updateState(true);
     });
   });
 
-  // Handle next button click
-  if (nextButton) {
-    nextButton.addEventListener('click', () => {
-      navigateToNextStep();
-    });
-  }
+  updateState(false);
 }
 
 /**
@@ -302,92 +785,205 @@ export function initCheckboxHandler(container: HTMLElement): void {
  */
 export function initDropdownAutoAdvance(select: HTMLSelectElement): void {
   if (!config) return;
+  if (!claim(select)) return;
 
-  select.addEventListener('change', (e) => {
-    const target = e.target as HTMLSelectElement;
+  select.addEventListener('change', () => {
+    if (!config || !select.value) return;
 
-    if (target.value) {
-      setAnswer(config!.calculatorId, target.name, target.value);
-      trackOptionSelect(config!.calculatorId, target.name, target.value);
+    const stepId = stepIdFor(select as unknown as HTMLElement, select.name);
+    setAnswer(config.calculatorId, stepId, select.value);
+    trackOptionSelect(config.calculatorId, stepId, select.value);
 
-      if (select.dataset.autoAdvance !== 'false') {
-        navigateToNextStep();
-      }
+    if (select.dataset.autoAdvance !== 'false' && config.autoNextOnSingleSelect !== false) {
+      navigateToNextStep();
     }
   });
 }
 
 /**
- * Initialize number input
+ * Initialize number input (+/- buttons AND typed values obey min/max)
  */
 export function initNumberInput(container: HTMLElement): void {
   if (!config) return;
+  if (!claim(container)) return;
 
   const input = container.querySelector<HTMLInputElement>('input[type="number"]');
-  const minusBtn = container.querySelector<HTMLButtonElement>('[data-minus]');
-  const plusBtn = container.querySelector<HTMLButtonElement>('[data-plus]');
-
   if (!input) return;
 
-  const min = parseFloat(input.min) || 0;
-  const max = parseFloat(input.max) || Infinity;
-  const step = parseFloat(input.step) || 1;
+  const min = Number.isFinite(parseFloat(input.min)) ? parseFloat(input.min) : 0;
+  const max = Number.isFinite(parseFloat(input.max)) ? parseFloat(input.max) : Infinity;
+  const step = Number.isFinite(parseFloat(input.step)) && parseFloat(input.step) > 0
+    ? parseFloat(input.step)
+    : 1;
+  const minusBtn = container.querySelector<HTMLButtonElement>('[data-minus]');
+  const plusBtn = container.querySelector<HTMLButtonElement>('[data-plus]');
+  const stepId = stepIdFor(container, input.name);
 
-  const updateValue = (delta: number) => {
-    const currentValue = parseFloat(input.value) || 0;
-    const newValue = Math.max(min, Math.min(max, currentValue + delta));
-    input.value = newValue.toString();
-    setAnswer(config!.calculatorId, input.name, newValue);
+  const clamp = (value: number) => Math.min(Math.max(value, min), max);
 
-    // Update button states
-    if (minusBtn) minusBtn.disabled = newValue <= min;
-    if (plusBtn) plusBtn.disabled = newValue >= max;
+  const store = (value: number) => {
+    if (!config) return;
+    setAnswer(config.calculatorId, stepId, value);
+    if (minusBtn) minusBtn.disabled = value <= min;
+    if (plusBtn) plusBtn.disabled = value >= max;
   };
 
-  minusBtn?.addEventListener('click', () => updateValue(-step));
-  plusBtn?.addEventListener('click', () => updateValue(step));
+  const nudge = (delta: number) => {
+    const current = parseFloat(input.value);
+    const base = Number.isFinite(current) ? current : min;
+    const next = clamp(base + delta);
+    input.value = String(next);
+    store(next);
+  };
 
-  input.addEventListener('change', () => {
-    const value = parseFloat(input.value) || 0;
-    setAnswer(config!.calculatorId, input.name, value);
-  });
-}
+  minusBtn?.addEventListener('click', () => nudge(-step));
+  plusBtn?.addEventListener('click', () => nudge(step));
 
-// =============================================================================
-// Prefetching
-// =============================================================================
-
-/**
- * Prefetch next step
- */
-export function prefetchNextStep(): void {
-  if (!config) return;
-
-  const currentStep = getCurrentStep(config.calculatorId);
-  if (currentStep < config.steps.length - 1) {
-    const nextStepId = config.steps[currentStep + 1];
-    const url = config.basePath
-      ? `${config.basePath}/${nextStepId}`
-      : undefined;
-
-    if (url) {
-      const link = document.createElement('link');
-      link.rel = 'prefetch';
-      link.href = url;
-      document.head.appendChild(link);
+  // Typing: store what is valid, but never rewrite the field mid-keystroke —
+  // clamping "1" up to a min of 5 while the visitor is typing "12" is friction.
+  input.addEventListener('input', () => {
+    if (!config) return;
+    const raw = input.value.trim();
+    if (raw === '') {
+      clearAnswer(config.calculatorId, stepId);
+      return;
     }
+    const value = parseFloat(raw);
+    if (Number.isFinite(value)) store(value);
+  });
+
+  // Commit: now the value is final, so clamp it into range and show the result.
+  input.addEventListener('change', () => {
+    if (!config) return;
+    const raw = input.value.trim();
+    if (raw === '') {
+      clearAnswer(config.calculatorId, stepId);
+      return;
+    }
+    const value = parseFloat(raw);
+    if (!Number.isFinite(value)) {
+      // Unparseable input is not a zero — keep the last good answer.
+      const stored = getAnswers(config.calculatorId)[stepId];
+      input.value = typeof stored === 'number' ? String(stored) : '';
+      return;
+    }
+    const clamped = clamp(value);
+    input.value = String(clamped);
+    store(clamped);
+  });
+
+  // Seed the state from the markup ONLY when the step has no answer yet. The
+  // panel is static, so `input.value` is the component's default — writing it
+  // back unconditionally would overwrite a restored answer with it and bill the
+  // visitor for a number they never chose.
+  const initial = parseFloat(input.value);
+  if (getAnswers(config.calculatorId)[stepId] === undefined && Number.isFinite(initial)) {
+    store(clamp(initial));
   }
 }
 
 /**
- * Initialize prefetching (using requestIdleCallback)
+ * Initialize range slider capture
  */
-export function initPrefetch(): void {
-  if ('requestIdleCallback' in window) {
-    (window as any).requestIdleCallback(() => prefetchNextStep());
-  } else {
-    setTimeout(() => prefetchNextStep(), 100);
+export function initRangeInput(input: HTMLInputElement): void {
+  if (!config) return;
+  if (!claim(input)) return;
+
+  const stepId = stepIdFor(input, input.name);
+
+  const store = debounce(() => {
+    if (!config) return;
+    const value = parseFloat(input.value);
+    if (Number.isFinite(value)) setAnswer(config.calculatorId, stepId, value);
+  });
+
+  input.addEventListener('input', store);
+  input.addEventListener('change', store);
+
+  // Same rule as initNumberInput: the slider's server-rendered default must
+  // never overwrite an answer the visitor already gave.
+  const initial = parseFloat(input.value);
+  if (getAnswers(config.calculatorId)[stepId] === undefined && Number.isFinite(initial)) {
+    setAnswer(config.calculatorId, stepId, initial);
   }
+}
+
+/**
+ * Initialize date capture. The raw ISO value is stored — the pricing engine
+ * parses it at local noon so a Saturday stays a Saturday.
+ */
+export function initDateInput(input: HTMLInputElement): void {
+  if (!config) return;
+  if (!claim(input)) return;
+
+  const stepId = stepIdFor(input, input.name);
+
+  const store = () => {
+    if (!config) return;
+    if (input.value) {
+      setAnswer(config.calculatorId, stepId, input.value);
+    } else {
+      clearAnswer(config.calculatorId, stepId);
+    }
+  };
+
+  input.addEventListener('change', store);
+  if (input.value) store();
+}
+
+/**
+ * Initialize free-text capture. Never called for contact fields: name, email
+ * and phone must not sit in localStorage or in a shareable hash.
+ */
+export function initTextInput(input: HTMLInputElement | HTMLTextAreaElement): void {
+  if (!config) return;
+  if (!claim(input)) return;
+
+  const stepId = stepIdFor(input, input.name);
+
+  const store = debounce(() => {
+    if (!config) return;
+    const value = input.value.trim();
+    if (value) {
+      setAnswer(config.calculatorId, stepId, value);
+    } else {
+      clearAnswer(config.calculatorId, stepId);
+    }
+  });
+
+  input.addEventListener('input', store);
+  input.addEventListener('change', store);
+}
+
+/**
+ * Initialize address capture (postcode + city as one answer object)
+ */
+export function initAddressInput(container: HTMLElement): void {
+  if (!config) return;
+  if (!claim(container)) return;
+
+  const postcode = container.querySelector<HTMLInputElement>('[data-postcode]');
+  const city = container.querySelector<HTMLInputElement>('[data-city]');
+  if (!postcode) return;
+
+  const stepId = stepIdFor(container, postcode.name.replace(/_postcode$/, ''));
+
+  const store = debounce(() => {
+    if (!config) return;
+    const value = {
+      postcode: postcode.value.trim(),
+      ...(city?.value.trim() ? { city: city.value.trim() } : {}),
+    };
+    if (value.postcode) {
+      setAnswer(config.calculatorId, stepId, value);
+    } else {
+      clearAnswer(config.calculatorId, stepId);
+    }
+  });
+
+  postcode.addEventListener('input', store);
+  postcode.addEventListener('change', store);
+  city?.addEventListener('change', store);
 }
 
 // =============================================================================
@@ -398,40 +994,42 @@ export function initPrefetch(): void {
 const REDIRECT_DELAY = 300;
 
 /**
- * Navigate to result page with hash-based URL
- * Encodes calculator answers in URL hash for shareability
- * Uses setTimeout to allow tracking events to fire before redirect
+ * Navigate to a result page that lives on its own URL. Steps do NOT use this —
+ * they are panels on one page.
  */
 export function navigateToResult(resultUrl: string): void {
   if (!config) return;
 
   const answers = getAnswers(config.calculatorId);
 
-  // Delay redirect to allow tracking events to fire
   setTimeout(() => {
-    if (config!.hashableResultUrl) {
-      // Encode answers in hash for shareable URL
+    if (config?.hashableResultUrl) {
       const encodedAnswers = encodeAnswersToHash(answers);
       const separator = resultUrl.includes('#') ? '&' : '#';
-      window.location.href = `${resultUrl}${separator}data=${encodedAnswers}`;
+      window.location.href = encodedAnswers
+        ? `${resultUrl}${separator}data=${encodedAnswers}`
+        : resultUrl;
     } else {
-      // Just navigate without hash
       window.location.href = resultUrl;
     }
   }, REDIRECT_DELAY);
 }
 
 /**
- * Encode answers to base64 hash (URL-safe)
+ * Encode answers to URL-safe base64.
+ *
+ * btoa() throws on any code point above U+00FF, so a single accented answer
+ * used to produce an empty hash and a result page with no data. The payload is
+ * UTF-8 encoded first.
  */
 export function encodeAnswersToHash(answers: Record<string, unknown>): string {
   try {
-    const json = JSON.stringify(answers);
-    // Use btoa for base64, replace unsafe chars
-    return btoa(json)
-      .replace(/\+/g, '-')
-      .replace(/\//g, '_')
-      .replace(/=+$/, '');
+    const bytes = new TextEncoder().encode(JSON.stringify(answers));
+    let binary = '';
+    bytes.forEach((byte) => {
+      binary += String.fromCharCode(byte);
+    });
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   } catch {
     console.error('[Calculator] Failed to encode answers');
     return '';
@@ -443,20 +1041,22 @@ export function encodeAnswersToHash(answers: Record<string, unknown>): string {
  */
 export function decodeAnswersFromHash(hash: string): Record<string, unknown> | null {
   try {
-    // Extract data param from hash
     const params = new URLSearchParams(hash.replace(/^#/, ''));
     const data = params.get('data');
-
     if (!data) return null;
 
-    // Restore base64 padding and decode
     const padded = data
       .replace(/-/g, '+')
       .replace(/_/g, '/')
-      .padEnd(data.length + (4 - data.length % 4) % 4, '=');
+      .padEnd(data.length + ((4 - (data.length % 4)) % 4), '=');
 
-    const json = atob(padded);
-    return JSON.parse(json);
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+
+    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null;
   } catch {
     console.error('[Calculator] Failed to decode answers from hash');
     return null;
@@ -464,8 +1064,7 @@ export function decodeAnswersFromHash(hash: string): Record<string, unknown> | n
 }
 
 /**
- * Initialize result page from URL hash
- * Call this on result page to restore calculator state from shared URL
+ * Restore calculator answers from a shared result URL
  */
 export function initResultFromHash(calculatorId: string): Record<string, unknown> | null {
   const hash = window.location.hash;
@@ -473,7 +1072,6 @@ export function initResultFromHash(calculatorId: string): Record<string, unknown
 
   const answers = decodeAnswersFromHash(hash);
   if (answers) {
-    // Restore answers to state
     Object.entries(answers).forEach(([key, value]) => {
       setAnswer(calculatorId, key, value);
     });
@@ -491,18 +1089,13 @@ export function initResultFromHash(calculatorId: string): Record<string, unknown
  */
 export function canNavigateToStep(targetStep: number): boolean {
   if (!config) return false;
+  if (!Number.isFinite(targetStep) || targetStep < 0 || targetStep >= steps.length) return false;
+  if (targetStep === currentIndex) return true;
 
-  const currentStep = getCurrentStep(config.calculatorId);
-
-  // Always allow current step
-  if (targetStep === currentStep) return true;
-
-  // Backward navigation
-  if (targetStep < currentStep) {
+  if (targetStep < currentIndex) {
     return config.allowBackwardNavigation !== false; // Default: true
   }
 
-  // Forward navigation (should typically be false)
   return config.allowForwardNavigation === true; // Default: false
 }
 
@@ -511,6 +1104,24 @@ export function canNavigateToStep(targetStep: number): boolean {
  */
 export function navigateViaProgressBar(targetStep: number): void {
   if (!canNavigateToStep(targetStep)) return;
-
   navigateToStep(targetStep);
+}
+
+/**
+ * Read-only view of the machine, for debugging and for callers that need the
+ * current position without touching storage.
+ */
+export function getNavigationState(): {
+  calculatorId: string;
+  stepIndex: number;
+  stepId: string;
+  totalSteps: number;
+} | null {
+  if (!config) return null;
+  return {
+    calculatorId: config.calculatorId,
+    stepIndex: currentIndex,
+    stepId: stepIdAt(currentIndex),
+    totalSteps: steps.length,
+  };
 }

@@ -1,7 +1,11 @@
 ---
 /**
- * YouTube facade pattern — shows poster, loads iframe on click
- * Lazy iframe, local posters, GA4 tracking via data attribute
+ * YouTube facade — poster first, iframe only after a deliberate click.
+ *
+ * Pass `poster` with a local image wherever you can: it is the only variant
+ * that makes zero third-party request before the visitor asks for the video.
+ * Without it the poster comes from i.ytimg.com (Google's cookieless thumbnail
+ * host) and only the thumbnail, never youtube.com, is contacted up front.
  */
 interface Props {
   videoId: string;
@@ -11,7 +15,12 @@ interface Props {
 }
 
 const { videoId, title, poster, class: className = '' } = Astro.props;
-const posterUrl = poster || `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`;
+
+// maxresdefault only exists for videos uploaded above 720p — for every other
+// video it 404s to a grey box, which is exactly the case a facade cannot
+// afford. hqdefault is generated for every video; object-cover crops its 4:3
+// letterboxing back to 16:9. Pass `poster` for a full-resolution local image.
+const posterUrl = poster || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
 ---
 
 <div
@@ -24,12 +33,16 @@ const posterUrl = poster || `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg
   <img
     src={posterUrl}
     alt={title}
+    width="1280"
+    height="720"
     loading="lazy"
+    decoding="async"
+    referrerpolicy="no-referrer"
     class="w-full aspect-video object-cover"
   />
   <!-- Play button overlay -->
   <div class="absolute inset-0 flex items-center justify-center bg-black/20 hover:bg-black/30 transition-colors">
-    <svg class="w-16 h-16 text-white drop-shadow-lg" viewBox="0 0 68 48">
+    <svg class="w-16 h-16 text-white drop-shadow-lg" viewBox="0 0 68 48" aria-hidden="true">
       <path
         d="M66.52 7.74c-.78-2.93-2.49-5.41-5.42-6.19C55.79.13 34 0 34 0S12.21.13 6.9 1.55C3.97 2.33 2.27 4.81 1.48 7.74.06 13.05 0 24 0 24s.06 10.95 1.48 16.26c.78 2.93 2.49 5.41 5.42 6.19C12.21 47.87 34 48 34 48s21.79-.13 27.1-1.55c2.93-.78 4.64-3.26 5.42-6.19C67.94 34.95 68 24 68 24s-.06-10.95-1.48-16.26z"
         fill="red"
@@ -40,39 +53,49 @@ const posterUrl = poster || `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg
 </div>
 
 <script>
+  import { trackVideoStart } from '../../lib/tracking/events';
+
   document.querySelectorAll<HTMLElement>('.youtube-facade').forEach((el) => {
-    const handler = () => {
+    const activate = () => {
       const videoId = el.dataset.videoId;
-      if (!videoId) return;
+      if (!videoId || el.dataset.activated) return;
+      // Without this guard a second Enter on the still-focused container
+      // appended a second autoplaying iframe on top of the first.
+      el.dataset.activated = '1';
+      el.removeEventListener('click', activate);
+      el.removeEventListener('keydown', onKeydown);
+
+      const label = el.getAttribute('aria-label') || '';
 
       const iframe = document.createElement('iframe');
       iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`;
-      iframe.title = el.getAttribute('aria-label') || '';
+      iframe.title = label;
       iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
       iframe.allowFullscreen = true;
       iframe.className = 'absolute inset-0 w-full h-full';
 
       el.innerHTML = '';
       el.classList.add('aspect-video');
+      el.classList.remove('cursor-pointer');
+      // The container is now a plain frame wrapper, not a control.
+      el.removeAttribute('role');
+      el.removeAttribute('tabindex');
+      el.removeAttribute('aria-label');
       el.appendChild(iframe);
 
-      // GA4 event
-      if (typeof window !== 'undefined' && (window as any).dataLayer) {
-        (window as any).dataLayer.push({
-          event: 'video_start',
-          video_provider: 'youtube',
-          video_title: el.getAttribute('aria-label'),
-          video_url: `https://www.youtube.com/watch?v=${videoId}`,
-        });
-      }
+      // The event is named in src/lib/tracking/events.ts, never here, so a GTM
+      // trigger matches exactly one producer. Consent is gated at emit time.
+      trackVideoStart({ videoId, title: label });
     };
 
-    el.addEventListener('click', handler);
-    el.addEventListener('keydown', (e) => {
+    function onKeydown(e: KeyboardEvent) {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        handler();
+        activate();
       }
-    });
+    }
+
+    el.addEventListener('click', activate);
+    el.addEventListener('keydown', onKeydown);
   });
 </script>

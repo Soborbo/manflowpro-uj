@@ -5,6 +5,14 @@
 // dependency the form pipeline degrades around when unset.
 declare namespace Cloudflare {
   interface Env {
+    /**
+     * Cloudflare's native Rate Limiting binding. Commented out in
+     * wrangler.jsonc, so `wrangler types` cannot see it either — declared here
+     * as optional because the form pipeline uses it only when present and
+     * falls back to the advisory KV counter when it is not.
+     */
+    RATE_LIMITER?: RateLimit;
+
     CRM_WEBHOOK_SECRET?: string;
     RESEND_API_KEY?: string;
     BREVO_API_KEY?: string;

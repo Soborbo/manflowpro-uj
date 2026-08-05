@@ -3,9 +3,14 @@ import { config } from '../../config/siteConfig.example';
 import Button from '../ui/Button.astro';
 ---
 
+<!--
+  Desktop only. On mobile this bar stacked on top of StickyMobileCTA — two
+  persistent bars eating ~110px of a small viewport for the same CTA.
+-->
 <div
-  class="sticky-header-cta fixed top-0 left-0 right-0 z-40 transform -translate-y-full transition-transform duration-300"
+  class="sticky-header-cta fixed top-0 left-0 right-0 z-40 hidden lg:block transform -translate-y-full transition-transform duration-300"
   aria-hidden="true"
+  inert
   data-sticky-cta
 >
   <div class="backdrop-blur-[12px] bg-white/85 shadow-md border-b border-gray-200/50">
@@ -23,7 +28,7 @@ import Button from '../ui/Button.astro';
         <a href={`mailto:${config.contact.email}`} class="hidden md:block text-sm text-gray-600 hover:text-[var(--color-primary-600)]">
           {config.contact.email}
         </a>
-        <Button href="/contact/" variant="primary" size="sm" dataCta="sticky-header-cta">
+        <Button href={config.forms.quotePath} variant="primary" size="sm" dataCta="sticky-header-cta">
           {config.cta.primary}
         </Button>
       </div>
@@ -42,12 +47,18 @@ import Button from '../ui/Button.astro';
     const TRIGGER_Y = 400;
     const JITTER = 8;
     let lastScrollY = window.scrollY;
+    let wantsCta = false;
+
+    // An overlay owns the screen while it is open (see CTACard/ExitIntentPopup).
+    const overlayOpen = () => Boolean(document.body.dataset.overlay);
 
     const setCta = (visible: boolean) => {
       stickyHeader.classList.toggle('-translate-y-full', !visible);
       stickyHeader.setAttribute('aria-hidden', visible ? 'false' : 'true');
-      const ctaBtn = stickyHeader.querySelector('[data-cta]') as HTMLElement;
-      if (ctaBtn) ctaBtn.tabIndex = visible ? 0 : -1;
+      // aria-hidden alone left the phone and mail links tabbable inside a
+      // hidden container. `inert` removes the whole subtree from the tab order
+      // and the accessibility tree together.
+      stickyHeader.toggleAttribute('inert', !visible);
     };
     const setNav = (visible: boolean) => {
       if (siteHeader) siteHeader.classList.toggle('-translate-y-full', !visible);
@@ -60,17 +71,24 @@ import Button from '../ui/Button.astro';
       const scrollingDown = delta > 0;
 
       if (currentY <= TRIGGER_Y) {
+        wantsCta = false;
         setNav(true);
         setCta(false);
       } else if (scrollingDown) {
+        wantsCta = true;
         setNav(false);
-        setCta(true);
+        setCta(!overlayOpen());
       } else {
+        wantsCta = false;
         setCta(false);
         setNav(true);
       }
 
       lastScrollY = currentY;
     }, { passive: true });
+
+    document.addEventListener('overlay:change', () => {
+      setCta(wantsCta && !overlayOpen());
+    });
   }
 </script>

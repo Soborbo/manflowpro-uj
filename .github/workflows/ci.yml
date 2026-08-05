@@ -32,9 +32,50 @@ jobs:
 
       - name: Build
         run: npm run build
+        env:
+          # Inlined into the client bundle as import.meta.env.PUBLIC_SITE_ID so
+          # client error reports are attributed to this site instead of
+          # 'unknown'. Unset is fine: astro.config.mjs falls back to the
+          # PUBLIC_SITE_ID var in wrangler.jsonc.
+          PUBLIC_SITE_ID: ${{ vars.PUBLIC_SITE_ID }}
 
       - name: Check bundle size / performance budgets
         run: npm run check:performance
 
       - name: Check og:image tags
         run: npm run check:og-images
+
+      # The conversion contract, in a real browser, against the built Worker:
+      # exactly one conversion push, on the server's event_id, with no PII, and
+      # a lead that survives the visitor leaving mid-interstitial. Neither the
+      # type check nor the unit tests can see any of that — a form `action`
+      # missing its trailing slash passed both while losing every lead.
+      - name: Install Playwright browser
+        run: npm run test:e2e:install
+
+      - name: End-to-end funnel test
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+
+      # deploy.yml deploys THIS artifact rather than rebuilding, so what ships
+      # is byte-for-byte what the gates above passed. `.wrangler/deploy` holds
+      # the adapter's config redirect and is required by `wrangler deploy`.
+      - name: Upload build output
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-output
+          path: |
+            dist
+            .wrangler/deploy
+          include-hidden-files: true
+          retention-days: 3
