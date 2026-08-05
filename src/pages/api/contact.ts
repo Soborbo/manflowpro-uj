@@ -16,15 +16,18 @@ const MAX_BODY_BYTES = 65536;
 /** Result codes that deserve something more specific than a 400. */
 const STATUS_BY_CODE: Record<string, number> = {
   'HTTP-429-001': 429,
-  'TURN-TOKEN-001': 403,
+  // TURN-TOKEN-001 (absent token) deliberately has no entry: submit.ts reports
+  // it and lets the lead through — it is never returned as a failure code.
   'TURN-VERIFY-001': 403,
   'EMAIL-BOTH-001': 502,
 };
 
 /**
- * Same-origin, the canonical host and its www twin, and preview deployments —
- * middleware.ts deliberately leaves a *.workers.dev host alone, so a preview
- * submission must not be 403'd here.
+ * Same-origin (which covers a *.workers.dev preview posting to itself) and the
+ * canonical host with its www twin. Deliberately NOT a blanket *.workers.dev /
+ * *.pages.dev allowlist — that admitted any third party's workers.dev page as
+ * a valid origin for THIS site's endpoint. A preview submission is same-origin,
+ * so rule 1 already lets it through.
  */
 function isAllowedOrigin(origin: string, requestHost: string): boolean {
   let host: string;
@@ -38,8 +41,7 @@ function isAllowedOrigin(origin: string, requestHost: string): boolean {
   const canonicalHost = new URL(config.seo?.canonicalBase || config.url).host.toLowerCase();
 
   if (bare(host) === bare(requestHost.toLowerCase())) return true;
-  if (bare(host) === bare(canonicalHost)) return true;
-  return /(^|\.)(workers\.dev|pages\.dev)$/.test(host.replace(/:\d+$/, ''));
+  return bare(host) === bare(canonicalHost);
 }
 
 export const POST: APIRoute = async ({ request, locals }) => {

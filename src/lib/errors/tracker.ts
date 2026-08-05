@@ -31,7 +31,9 @@ const DEDUPE_WINDOW_MS = 60_000;
 const MAX_REPORTS_PER_SESSION = 50;
 const MAX_STRING = 500;
 
-const _config: TrackerConfig = { endpoint: '/api/error-log', siteId: 'unknown' };
+// Trailing slash is load-bearing: trailingSlash 'always' means the route only
+// matches /api/error-log/ — the unslashed path would beacon into a 404.
+const _config: TrackerConfig = { endpoint: '/api/error-log/', siteId: 'unknown' };
 const _seen = new Map<string, number>();
 let _count = 0;
 

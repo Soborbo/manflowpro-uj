@@ -21,7 +21,7 @@
  * Requires `sharp` (already a transitive dep of Astro's image service — no extra install).
  *
  * Env overrides:
- *   IMG_SRC  source dir (default: src/assets/preprocess)
+ *   IMG_SRC  source dir (default: src/assets/images)
  *   IMG_OUT  output dir (default: public/img)
  *
  * Output naming: `${slug}-${width}w.${ext}` — the source basename (SEO slug)

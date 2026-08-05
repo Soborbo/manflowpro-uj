@@ -40,6 +40,12 @@ interface Env extends Partial<CrmEnv> {
   GOOGLE_SERVICE_ACCOUNT_EMAIL: string;
   GOOGLE_PRIVATE_KEY: string;
   GOOGLE_SHEET_ID: string;
+  /**
+   * Tab name inside the sheet. Defaults to 'Sheet1' — but a Google account in
+   * a non-English locale creates 'Munkalap1'/'Feuille1'/…, and a mismatched
+   * name 400s every append (SHEETS-WRITE-001; the lead itself is safe).
+   */
+  GOOGLE_SHEET_TAB?: string;
 }
 
 export interface SubmitOptions {
@@ -92,6 +98,13 @@ interface ParsedForm {
  * value of a repeated key — which lets a bot neutralise the honeypot by sending
  * `website=spam&website=`.
  */
+/** IPv4: drop the last octet; IPv6: keep the first three hextets. */
+function maskIp(ip: string): string {
+  if (ip === 'unknown') return ip;
+  if (ip.includes('.')) return ip.replace(/\.\d+$/, '.x');
+  return `${ip.split(':').slice(0, 3).join(':')}::x`;
+}
+
 function parseFormData(formData: FormData): ParsedForm {
   const raw: Record<string, string> = {};
   let honeypot = false;
@@ -183,7 +196,10 @@ export async function handleFormSubmission(
   // 4. Rate limit
   const rateResult = await checkRateLimit(env.RATE_LIMIT_KV, ip, 5, 3600, env.RATE_LIMITER);
   if (!rateResult.allowed) {
-    reportServerError('HTTP-429-001', 'Submission rate limit hit', SOURCE, { endpoint: SOURCE, ip, requestId });
+    // Masked IP: enough to tell one abuser from many in the report stream
+    // without shipping a raw address — the one otherwise-unhashed identifier
+    // in the pipeline — into console/tail logs.
+    reportServerError('HTTP-429-001', 'Submission rate limit hit', SOURCE, { endpoint: SOURCE, ip: maskIp(ip), requestId });
     return { success: false, error: RATE_LIMITED_MESSAGE, code: 'HTTP-429-001' };
   }
 
@@ -226,6 +242,10 @@ export async function handleFormSubmission(
     utmCampaign: data.utm_campaign ? sanitizeInput(data.utm_campaign) : undefined,
     utmContent: data.utm_content ? sanitizeInput(data.utm_content) : undefined,
     utmTerm: data.utm_term ? sanitizeInput(data.utm_term) : undefined,
+    utmId: data.utm_id ? sanitizeInput(data.utm_id) : undefined,
+    utmSourcePlatform: data.utm_source_platform ? sanitizeInput(data.utm_source_platform) : undefined,
+    utmCreativeFormat: data.utm_creative_format ? sanitizeInput(data.utm_creative_format) : undefined,
+    utmMarketingTactic: data.utm_marketing_tactic ? sanitizeInput(data.utm_marketing_tactic) : undefined,
     referrer: data.referrer ? sanitizeInput(data.referrer) : undefined,
     gclid: data.gclid ? sanitizeInput(data.gclid) : undefined,
     gbraid: data.gbraid ? sanitizeInput(data.gbraid) : undefined,
@@ -261,6 +281,7 @@ export async function handleFormSubmission(
       submission.utmMedium || '',
       submission.utmCampaign || '',
     ],
+    env.GOOGLE_SHEET_TAB || 'Sheet1',
   ).catch((err: unknown) => {
     // Non-blocking — report to the pipeline but don't fail the submission
     reportServerError('SHEETS-WRITE-001', err instanceof Error ? err.message : String(err), SOURCE, {

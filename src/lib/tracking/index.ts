@@ -79,13 +79,15 @@ export function initSiteTracking(): void {
   initWebVitals();
 }
 
-/** Populate hidden form fields with tracking data */
+function setHiddenField(form: HTMLFormElement, name: string, value: string): void {
+  const input = form.querySelector<HTMLInputElement>(`[name="${name}"]`);
+  if (input) input.value = value;
+}
+
+/** Populate hidden form fields with tracking data. Runs at form init. */
 export function populateHiddenFields(form: HTMLFormElement): void {
   const eventId = generateEventId();
-  const setField = (name: string, value: string) => {
-    const input = form.querySelector<HTMLInputElement>(`[name="${name}"]`);
-    if (input) input.value = value;
-  };
+  const setField = (name: string, value: string) => setHiddenField(form, name, value);
 
   setField('event_id', eventId);
   setField('source_page', window.location.pathname);
@@ -114,11 +116,30 @@ export function populateHiddenFields(form: HTMLFormElement): void {
   setField('msclkid', pick('msclkid'));
   setField('referrer', (getFirstTouch()?.referrer) || document.referrer || '');
 
-  // Meta browser cookies — read at submit time; the CRM forwards them to the
-  // gateway so the CAPI leg carries fbc/fbp (match quality).
+  // Meta browser cookies — best-effort at init; refreshVolatileFields() takes
+  // the authoritative read at submit time (the Pixel may not have written them yet).
   setField('fbc', readCookie('_fbc'));
   setField('fbp', readCookie('_fbp'));
   setField('session_id', getSessionId());
+}
+
+/**
+ * Re-read the volatile fields right before the FormData snapshot. `_fbc`/`_fbp`
+ * do not exist until the Pixel (loaded via GTM, after consent) has written
+ * them — which is AFTER populateHiddenFields ran at page load. A visitor who
+ * lands from an ad directly on the form page and submits in the same visit
+ * would otherwise ship the highest-value first-touch conversion with empty
+ * fbc/fbp, degrading CAPI match quality silently. Deliberately does NOT touch
+ * event_id (stable across retries) or the attribution fields (landing-page
+ * capture is the source of truth). Call it in every submit handler, before
+ * `new FormData(form)`.
+ */
+export function refreshVolatileFields(form: HTMLFormElement): void {
+  setHiddenField(form, 'fbc', readCookie('_fbc'));
+  setHiddenField(form, 'fbp', readCookie('_fbp'));
+  if (!form.querySelector<HTMLInputElement>('[name="session_id"]')?.value) {
+    setHiddenField(form, 'session_id', getSessionId());
+  }
 }
 
 function readCookie(name: string): string {

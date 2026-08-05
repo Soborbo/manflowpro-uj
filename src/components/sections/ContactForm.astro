@@ -177,7 +177,7 @@ const turnstileEnabled = isConfigured(config.forms.turnstileSiteKey);
 )}
 
 <script>
-  import { populateHiddenFields, pushContactConversion, initFormAbandonTracking } from '../../lib/tracking/index';
+  import { populateHiddenFields, refreshVolatileFields, pushContactConversion, initFormAbandonTracking } from '../../lib/tracking/index';
   import { hasMarketingConsent } from '../../lib/tracking/consent';
   import { correctEmailTypos } from '../../lib/forms/email-typos';
   import { initPostcodeAutofill } from '../../lib/forms/postcode-lookup';
@@ -287,6 +287,11 @@ const turnstileEnabled = isConfigured(config.forms.turnstileSiteKey);
       // hidden field so the server leg can gate the CRM ad conversion on it.
       const consentField = form.querySelector<HTMLInputElement>('[name="marketing_consent"]');
       if (consentField) consentField.value = hasMarketingConsent() ? 'true' : 'false';
+
+      // _fbc/_fbp did not exist yet when populateHiddenFields ran at page
+      // load (the Pixel writes them post-consent) — take the authoritative
+      // read now, before the FormData snapshot.
+      refreshVolatileFields(form);
 
       submitBtn.disabled = true;
       submitBtn.textContent = form.dataset.sendingText || submitBtn.textContent;

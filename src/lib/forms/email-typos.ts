@@ -1,6 +1,7 @@
 /**
  * Email domain typo correction — shared by the client (blur autocorrect)
- * and the server (silent normalisation before validation/sending).
+ * and the server (silent normalisation after schema validation, before
+ * storage/sending — only the domain changes, so validity is unaffected).
  * Map from the fleet sites (beautyflow/trapezlemezes lists merged).
  */
 

@@ -24,6 +24,14 @@ permissions:
   contents: read
   actions: read
 
+# Serialize deploys, never cancel one mid-flight. Without this, two quick
+# merges race: if the OLDER commit's CI finishes second, its deploy runs last
+# and production silently regresses to N-1. Queued (not cancelled) so the
+# newest artifact always ships last.
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
 jobs:
   deploy:
     name: Deploy to Cloudflare Workers

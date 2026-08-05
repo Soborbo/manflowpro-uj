@@ -150,6 +150,12 @@ export function buildContactEnvelope(
   if (submission.utmCampaign) attribution.utm_campaign = submission.utmCampaign;
   if (submission.utmContent) attribution.utm_content = submission.utmContent;
   if (submission.utmTerm) attribution.utm_term = submission.utmTerm;
+  // Extended UTM set (GA4 vocabulary). The CRM intake schema strips keys it
+  // does not model, so shipping them is forward-compatible, never a rejection.
+  if (submission.utmId) attribution.utm_id = submission.utmId;
+  if (submission.utmSourcePlatform) attribution.utm_source_platform = submission.utmSourcePlatform;
+  if (submission.utmCreativeFormat) attribution.utm_creative_format = submission.utmCreativeFormat;
+  if (submission.utmMarketingTactic) attribution.utm_marketing_tactic = submission.utmMarketingTactic;
   // Click IDs + Meta cookies: without these the CRM stores NULLs and every
   // Meta CAPI conversion ships without fbc/fbp (no error anywhere — it just
   // silently degrades match quality). See soborbo-crm intakeAttributionSchema.

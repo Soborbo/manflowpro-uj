@@ -11,6 +11,13 @@ import { config } from './config';
  * Cloudflare asset layer (which already auto-redirects trailing slash);
  * this middleware covers every SSR route and any host/protocol variant.
  *
+ * SCOPE (same limit as the CSP note below): the asset layer serves the
+ * prerendered pages WITHOUT invoking the Worker, so the www↔bare and
+ * http→https 301s here never fire for the ~20 indexable pages. Host
+ * canonicalisation for those MUST be a Cloudflare zone rule (Bulk Redirect +
+ * "Always Use HTTPS"), and `workers_dev: false` in wrangler.jsonc kills the
+ * *.workers.dev duplicate host. See the deploy checklist in CLAUDE.md.
+ *
  * Security headers are added to the response on the way back out. They are
  * deliberately the cheap ones: nothing here may cost a lead or a measurement
  * hit on a site that stores nothing worth stealing. public/_headers covers the
@@ -122,6 +129,12 @@ function withSecurityHeaders(response: Response, url: URL): Response {
 function canonicalUrl(context: { request: Request; isPrerendered: boolean }): URL | null {
   // Never redirect in dev — localhost is not the canonical host.
   if (import.meta.env.DEV) return null;
+
+  const hostname = new URL(context.request.url).hostname;
+  // `wrangler dev` / `astro preview` serve the BUILT output, so DEV above is
+  // false there — without this guard every SSR GET under local preview 301s to
+  // https://localhost, which serves nothing.
+  if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]') return null;
 
   // Astro runs middleware for prerendered routes AT BUILD TIME, with a request
   // URL derived from astro.config's `site`. A redirect here does not redirect

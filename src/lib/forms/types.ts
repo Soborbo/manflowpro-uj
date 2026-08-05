@@ -22,6 +22,12 @@ export interface FormSubmission {
   utmCampaign?: string;
   utmContent?: string;
   utmTerm?: string;
+  // Extended UTM set (GA4 vocabulary) — validated by the schema and carried
+  // through to the CRM envelope like the classic five.
+  utmId?: string;
+  utmSourcePlatform?: string;
+  utmCreativeFormat?: string;
+  utmMarketingTactic?: string;
   /** Landing-page referrer (first touch), not the form page's referrer. */
   referrer?: string;
   // Ad click IDs — captured on the landing page, persisted, forwarded to the

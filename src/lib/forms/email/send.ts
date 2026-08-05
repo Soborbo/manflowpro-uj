@@ -67,28 +67,38 @@ export async function sendEmail(
 
   const withText = { ...params, text: params.text || htmlToText(params.html) };
 
-  // Try Resend first
-  const resendResult = await sendViaResend(resendApiKey, withText);
-  if (resendResult.success) {
-    return { success: true, provider: 'resend' };
+  // Try Resend first — but ONLY when a key exists. A deliberately Brevo-only
+  // site must not page RESEND-SEND-001 (ERROR severity) twice per lead forever;
+  // an unconfigured provider is a configuration fact, not a send failure.
+  let resendError = 'no API key configured';
+  if (resendApiKey) {
+    const resendResult = await sendViaResend(resendApiKey, withText);
+    if (resendResult.success) {
+      return { success: true, provider: 'resend' };
+    }
+    resendError = resendResult.error || 'Resend send failed';
+    reportServerError('RESEND-SEND-001', resendError, 'forms/email/send', {
+      statusCode: 0,
+      attempt: 1,
+    });
   }
-  reportServerError('RESEND-SEND-001', resendResult.error || 'Resend send failed', 'forms/email/send', {
-    statusCode: 0,
-    attempt: 1,
-  });
 
-  // Fallback to Brevo
-  const brevoResult = await sendViaBrevo(brevoApiKey, withText);
-  if (brevoResult.success) {
-    return { success: true, provider: 'brevo' };
+  // Fallback to Brevo — same rule: skip silently when no key.
+  let brevoError = 'no API key configured';
+  if (brevoApiKey) {
+    const brevoResult = await sendViaBrevo(brevoApiKey, withText);
+    if (brevoResult.success) {
+      return { success: true, provider: 'brevo' };
+    }
+    brevoError = brevoResult.error || 'Brevo send failed';
   }
 
-  // Both failed
+  // Every configured provider failed
   return {
     success: false,
     provider: 'none',
-    error: `Resend: ${resendResult.error}. Brevo: ${brevoResult.error}`,
-    resendError: resendResult.error,
-    brevoError: brevoResult.error,
+    error: `Resend: ${resendError}. Brevo: ${brevoError}`,
+    resendError,
+    brevoError,
   };
 }
