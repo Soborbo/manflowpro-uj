@@ -12,6 +12,7 @@
 
 import { config } from '../../config/siteConfig.example';
 import { escapeHtml } from './sanitize';
+import { t } from '../../i18n/utils';
 
 export function withEmailTracking(url: string, campaign: string): string {
   const sep = url.includes('?') ? '&' : '?';
@@ -29,18 +30,17 @@ interface ConfirmationProps {
 export function customerConfirmationText({ name, url, campaign = 'lead-confirmation' }: ConfirmationProps): string {
   const tracked = withEmailTracking(url || config.url, campaign);
   const person = config.people[0];
-  return `Dear ${name},
+  return `${t('emails.greeting', { name })}
 
-Thank you — we've received your request at ${config.name}.
+${t('emails.intro')}
 
 ${tracked}
 
-The easiest next step: simply REPLY to this email, or call us and we'll
-pick it up from there:
+${t('emails.replyHint')}
 
 ${config.contact.phoneDisplay}
 
-We usually respond within one working day.
+${t('emails.closing')}
 
 --
 ${person ? `${person.name}\n${person.jobTitle || person.role || ''}\n` : ''}${config.name}`;
@@ -63,27 +63,27 @@ export function customerConfirmationHtml({ name, url, campaign = 'lead-confirmat
 <div style="max-width:560px;margin:0 auto;padding:30px 15px;">
 <div style="background:#ffffff;border-radius:8px;padding:30px 28px;border:1px solid #e8e8e8;">
 
-<p style="margin:0 0 18px;">Dear ${escapeHtml(name)},</p>
+<p style="margin:0 0 18px;">${escapeHtml(t('emails.greeting', { name }))}</p>
 
-<p style="margin:0 0 18px;">Thank you &mdash; we've received your request at <strong>${escapeHtml(config.name)}</strong>.</p>
+<p style="margin:0 0 18px;">${escapeHtml(t('emails.intro'))}</p>
 
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto 22px;">
 <tr>
 <td align="center" style="border-radius:6px;background-color:${accent};">
-<a href="${tracked}" style="display:inline-block;padding:14px 30px;background-color:${accent};color:#ffffff;font-weight:bold;font-size:16px;text-decoration:none;border-radius:6px;mso-padding-alt:14px 30px;">View your request</a>
+<a href="${tracked}" style="display:inline-block;padding:14px 30px;background-color:${accent};color:#ffffff;font-weight:bold;font-size:16px;text-decoration:none;border-radius:6px;mso-padding-alt:14px 30px;">${escapeHtml(t('emails.cta'))}</a>
 </td>
 </tr>
 </table>
 
-<p style="margin:0 0 18px;">The easiest next step: simply <strong>reply to this email</strong>, and we'll call you on the number you provided.</p>
+<p style="margin:0 0 18px;">${escapeHtml(t('emails.replyHint'))}</p>
 
-<p style="margin:0 0 18px;">If you're unsure about anything, we're happy to help on the phone:</p>
+<p style="margin:0 0 18px;">${escapeHtml(t('emails.phoneHint'))}</p>
 
 <p style="margin:0 0 22px;text-align:center;">
 <a href="tel:${config.contact.phone}" style="color:${accent};font-size:22px;font-weight:bold;text-decoration:none;">${escapeHtml(config.contact.phoneDisplay)}</a>
 </p>
 
-<p style="margin:0 0 18px;">We usually respond within one working day.</p>
+<p style="margin:0 0 18px;">${escapeHtml(t('emails.closing'))}</p>
 
 ${person ? `<div style="border-top:1px solid #eee;padding-top:20px;margin-top:24px;">
 <table cellpadding="0" cellspacing="0" border="0" align="center" style="border-collapse:collapse;margin:0 auto;">
@@ -111,22 +111,26 @@ ${escapeHtml(config.name)}
  */
 export type AdminTheme = 'callback' | 'high-value' | 'regular';
 
-const THEME_COLORS: Record<AdminTheme, { bg: string; label: string; emoji: string }> = {
-  callback: { bg: '#dc2626', label: 'CALLBACK REQUESTED', emoji: '🔴' },
-  'high-value': { bg: '#16a34a', label: 'HIGH-VALUE LEAD', emoji: '🟢' },
-  regular: { bg: '#2563eb', label: 'New lead', emoji: '🔵' },
+const THEME_COLORS: Record<AdminTheme, { bg: string; labelKey: 'callback' | 'highValue' | 'regular'; emoji: string }> = {
+  callback: { bg: '#dc2626', labelKey: 'callback', emoji: '🔴' },
+  'high-value': { bg: '#16a34a', labelKey: 'highValue', emoji: '🟢' },
+  regular: { bg: '#2563eb', labelKey: 'regular', emoji: '🔵' },
 };
 
+function themeLabel(theme: AdminTheme): string {
+  return t(('emails.adminThemes.' + THEME_COLORS[theme].labelKey) as Parameters<typeof t>[0]);
+}
+
 export function adminSubject(theme: AdminTheme, name: string): string {
-  const t = THEME_COLORS[theme];
-  return `${t.emoji} ${t.label} — ${name}`;
+  const c = THEME_COLORS[theme];
+  return `${c.emoji} ${themeLabel(theme)} — ${name}`;
 }
 
 export function adminNotificationHtml(opts: {
   theme: AdminTheme;
   rows: Array<[string, string]>;
 }): string {
-  const t = THEME_COLORS[opts.theme];
+  const c = THEME_COLORS[opts.theme];
   const rowsHtml = opts.rows
     .filter(([, v]) => v)
     .map(
@@ -138,7 +142,7 @@ export function adminNotificationHtml(opts: {
 <html>
 <body style="margin:0;padding:0;background:#f7f7f7;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#333;">
 <div style="max-width:600px;margin:0 auto;padding:24px 12px;">
-<div style="background:${t.bg};color:#fff;border-radius:8px 8px 0 0;padding:14px 20px;font-weight:bold;font-size:16px;">${t.emoji} ${t.label}</div>
+<div style="background:${c.bg};color:#fff;border-radius:8px 8px 0 0;padding:14px 20px;font-weight:bold;font-size:16px;">${c.emoji} ${themeLabel(opts.theme)}</div>
 <div style="background:#fff;border:1px solid #e8e8e8;border-top:0;border-radius:0 0 8px 8px;padding:20px;">
 <table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;width:100%;">
 ${rowsHtml}

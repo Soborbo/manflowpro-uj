@@ -16,7 +16,7 @@
     "primary": "Get Your Free Quote",
     "secondary": "Call Us Today",
     "callback": "Request a Callback",
-    "riskReversal": "Free, no-obligation \u2022 Takes 30 seconds"
+    "riskReversal": "Free, no-obligation • Takes 30 seconds"
   },
   "usp": {
     "heading": "Why Choose Us"
@@ -124,7 +124,7 @@
     "expertiseHeading": "Areas of Expertise"
   },
   "footer": {
-    "copyright": "\u00a9 {year} {companyName}. All rights reserved.",
+    "copyright": "© {year} {companyName}. All rights reserved.",
     "privacyPolicy": "Privacy Policy",
     "cookiePolicy": "Cookie Policy",
     "terms": "Terms & Conditions",
@@ -163,5 +163,94 @@
   },
   "toc": {
     "heading": "Contents"
+  },
+  "a11y": {
+    "skipToContent": "Skip to main content"
+  },
+  "quoteResult": {
+    "eyebrow": "Your guide price",
+    "validityNote": "excl. VAT · valid for 30 days",
+    "surveyNote": "Final price confirmed after a free survey — no obligation.",
+    "whatNext": "What happens next",
+    "steps": [
+      "We call you within one working day",
+      "Quick video or in-person survey (~15 min, free)",
+      "You receive your personalised quote"
+    ],
+    "ctaLabel": "Get Your Free Survey",
+    "personNote": "{name} or one of our team will call you to arrange a quick, no-cost, no-obligation call.",
+    "or": "or",
+    "hours": "Mon–Fri 9am–5pm",
+    "breakdownTitle": "Your price breakdown",
+    "disclaimer": "Guide price based on the details you provided. Your personalised quote is confirmed after a free survey — no obligation.",
+    "quoteRef": "Quote ref:",
+    "restartLabel": "Start a new calculation",
+    "reviewsFrom": "from {count}+ {platform} reviews"
+  },
+  "interstitial": {
+    "heading": "Preparing your quote",
+    "messages": [
+      "Checking your details…",
+      "Calculating the price…",
+      "Adding up the extras…",
+      "Checking available dates…",
+      "Finalising your quote…"
+    ],
+    "question": "While you wait — how did you find us?",
+    "options": [
+      {
+        "value": "google",
+        "label": "Google search"
+      },
+      {
+        "value": "friend",
+        "label": "Recommendation"
+      },
+      {
+        "value": "social",
+        "label": "Social media"
+      },
+      {
+        "value": "ad",
+        "label": "Saw an ad"
+      },
+      {
+        "value": "returning",
+        "label": "Used you before"
+      },
+      {
+        "value": "other",
+        "label": "Other"
+      }
+    ],
+    "optionalNote": "Completely optional — your quote is on its way regardless.",
+    "thanksNote": "Thanks! That really helps us."
+  },
+  "emails": {
+    "confirmSubject": "We got your request — {companyName}",
+    "greeting": "Dear {name},",
+    "intro": "Thank you — we've received your request at {companyName}.",
+    "cta": "View your request",
+    "replyHint": "The easiest next step: simply reply to this email, and we'll call you on the number you provided.",
+    "phoneHint": "If you're unsure about anything, we're happy to help on the phone:",
+    "closing": "We usually respond within one working day.",
+    "adminLabels": {
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone",
+      "postcode": "Postcode",
+      "message": "Message",
+      "page": "Page",
+      "source": "Source",
+      "campaign": "Campaign",
+      "heardAbout": "Heard about us",
+      "referrer": "Referrer",
+      "time": "Time"
+    },
+    "adminThemes": {
+      "callback": "CALLBACK REQUESTED",
+      "highValue": "HIGH-VALUE LEAD",
+      "regular": "New lead"
+    }
   }
 }

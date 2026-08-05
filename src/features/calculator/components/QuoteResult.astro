@@ -14,6 +14,7 @@
  * redirect to /thank-you). Keep value out of the dataLayer unless real.
  */
 import { config } from '../../../config/siteConfig.example';
+import { t, tArray } from '../../../i18n/utils';
 
 interface BreakdownItem {
   label: string;
@@ -41,24 +42,20 @@ interface Props {
 
 const {
   price,
-  eyebrow = 'Your guide price',
-  validityNote = 'excl. VAT · valid for 30 days',
-  surveyNote = 'Final price confirmed after a free survey — no obligation.',
-  steps = [
-    'We call you within one working day',
-    'Quick video or in-person survey (~15 min, free)',
-    'You receive your personalised quote',
-  ],
-  ctaLabel = 'Get Your Free Survey',
+  eyebrow = t('quoteResult.eyebrow'),
+  validityNote = t('quoteResult.validityNote'),
+  surveyNote = t('quoteResult.surveyNote'),
+  steps = tArray<string>('quoteResult.steps'),
+  ctaLabel = t('quoteResult.ctaLabel'),
   personName,
   personPhoto,
   personNote,
   breakdown = [],
-  breakdownTitle = 'Your price breakdown',
-  disclaimer = 'Guide price based on the details you provided. Your personalised quote is confirmed after a free survey — no obligation.',
+  breakdownTitle = t('quoteResult.breakdownTitle'),
+  disclaimer = t('quoteResult.disclaimer'),
   quoteRef,
   restartHref = '/',
-  restartLabel = 'Start a new calculation',
+  restartLabel = t('quoteResult.restartLabel'),
 } = Astro.props;
 
 const primaryReview = config.reviews.find(r => r.primary) || config.reviews[0];
@@ -78,7 +75,7 @@ const primaryReview = config.reviews.find(r => r.primary) || config.reviews[0];
         <div class="flex items-center justify-center gap-2 text-sm bg-white/10 rounded-xl px-4 py-3">
           <span class="text-[var(--color-accent-400,#fbbf24)]" aria-hidden="true">★★★★★</span>
           <span class="font-semibold">{primaryReview.rating}/5</span>
-          <span class="opacity-80">from {primaryReview.count}+ {primaryReview.platform} reviews</span>
+          <span class="opacity-80">{t('quoteResult.reviewsFrom', { count: primaryReview.count, platform: primaryReview.platform })}</span>
         </div>
       )}
     </div>
@@ -101,7 +98,7 @@ const primaryReview = config.reviews.find(r => r.primary) || config.reviews[0];
 
     <!-- DECISION CARD -->
     <div class="rounded-2xl border border-gray-200 bg-white p-6">
-      <h2 class="text-lg font-bold text-[var(--color-dark)] mb-4">What happens next</h2>
+      <h2 class="text-lg font-bold text-[var(--color-dark)] mb-4">{t('quoteResult.whatNext')}</h2>
       <ol class="relative mb-6 space-y-4">
         {steps.map((step, i) => (
           <li class="flex gap-3 text-sm text-gray-700">
@@ -124,14 +121,14 @@ const primaryReview = config.reviews.find(r => r.primary) || config.reviews[0];
         <div class="flex items-center gap-3 mt-5">
           {personPhoto && <img src={personPhoto} alt={personName} width="56" height="56" class="w-14 h-14 rounded-full object-cover" loading="lazy" />}
           <p class="text-sm text-gray-600">
-            {personNote || `${personName} or one of our team will call you to arrange a quick, no-cost, no-obligation call.`}
+            {personNote || t('quoteResult.personNote', { name: personName })}
           </p>
         </div>
       )}
 
       <div class="flex items-center gap-3 my-4" aria-hidden="true">
         <span class="h-px flex-1 bg-gray-200"></span>
-        <span class="text-xs text-gray-400 uppercase">or</span>
+        <span class="text-xs text-gray-400 uppercase">{t('quoteResult.or')}</span>
         <span class="h-px flex-1 bg-gray-200"></span>
       </div>
 
@@ -142,13 +139,13 @@ const primaryReview = config.reviews.find(r => r.primary) || config.reviews[0];
       >
         {config.contact.phoneDisplay}
       </a>
-      <p class="text-xs text-gray-400 text-center mt-2">{'Mon–Fri 9am–5pm'}</p>
+      <p class="text-xs text-gray-400 text-center mt-2">{t('quoteResult.hours')}</p>
     </div>
   </div>
 
   <!-- META BAR -->
   <div class="flex flex-wrap items-center justify-between gap-2 mt-4 text-xs text-gray-500">
-    <span>{quoteRef && `Quote ref: ${quoteRef.slice(0, 8).toUpperCase()} · `}{validityNote}</span>
+    <span>{quoteRef && `${t('quoteResult.quoteRef')} ${quoteRef.slice(0, 8).toUpperCase()} · `}{validityNote}</span>
     <a href={restartHref} class="underline hover:text-[var(--color-primary-600)]" data-quote-restart>← {restartLabel}</a>
   </div>
 </section>

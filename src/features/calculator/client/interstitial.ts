@@ -32,28 +32,22 @@ export interface InterstitialOptions {
   form?: HTMLFormElement | null;
 }
 
-const DEFAULTS: Required<Omit<InterstitialOptions, 'form'>> = {
-  durationMs: 8000,
-  heading: 'Preparing your quote',
-  messages: [
-    'Checking your details…',
-    'Calculating the price…',
-    'Adding up the extras…',
-    'Checking available dates…',
-    'Finalising your quote…',
-  ],
-  question: 'While you wait — how did you find us?',
-  options: [
-    { value: 'google', label: 'Google search' },
-    { value: 'friend', label: 'Recommendation' },
-    { value: 'social', label: 'Social media' },
-    { value: 'ad', label: 'Saw an ad' },
-    { value: 'returning', label: 'Used you before' },
-    { value: 'other', label: 'Other' },
-  ],
-  optionalNote: 'Completely optional — your quote is on its way regardless.',
-  thanksNote: 'Thanks! That really helps us.',
-};
+// Defaults come from the i18n layer (src/i18n/<locale>.json -> interstitial.*)
+// so a site translation never has to touch this file. siteConfig is imported
+// type-only there — no zod reaches the client bundle.
+import { t, tArray } from '../../../i18n/utils';
+
+function defaults(): Required<Omit<InterstitialOptions, 'form'>> {
+  return {
+    durationMs: 8000,
+    heading: t('interstitial.heading'),
+    messages: tArray<string>('interstitial.messages'),
+    question: t('interstitial.question'),
+    options: tArray<{ value: string; label: string }>('interstitial.options'),
+    optionalNote: t('interstitial.optionalNote'),
+    thanksNote: t('interstitial.thanksNote'),
+  };
+}
 
 function pushDataLayer(event: Record<string, unknown>): void {
   window.dataLayer = window.dataLayer || [];
@@ -65,7 +59,7 @@ function pushDataLayer(event: Record<string, unknown>): void {
  * AFTER the full wait — never before. Call right before the submit fetch.
  */
 export function runLoadingInterstitial(opts: InterstitialOptions = {}): Promise<string | null> {
-  const cfg = { ...DEFAULTS, ...opts };
+  const cfg = { ...defaults(), ...opts };
 
   const overlay = document.createElement('div');
   overlay.setAttribute('role', 'status');
