@@ -155,7 +155,18 @@ const aspectStyle = !noAspectRatio ? `--aspect-ratio: ${aspectOverride ?? aspect
     aspect-ratio: var(--aspect-ratio);
     overflow: hidden;
   }
-  .picture-aspect :global(img) {
+  /* Consumers put size/aspect utilities on the wrapper div (the `class` prop);
+     the <picture>/<img> fill it. This must live HERE: a parent component's
+     scoped  `.wrapper :global(picture)` rule compiles against the PARENT's
+     data-astro-cid, which never lands on this component's elements, so such
+     rules silently no-op. When the wrapper has no definite height the 100%
+     heights resolve to auto and the image renders at its natural aspect. */
+  picture {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  img {
     width: 100%;
     height: 100%;
     object-fit: cover;

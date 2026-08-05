@@ -2,6 +2,8 @@
 import { config } from '../../config';
 import { t } from '../../i18n/utils';
 import SectionWrapper from '../ui/SectionWrapper.astro';
+import ContentImage from '../images/ContentImage.astro';
+import { assetImage } from '../../lib/asset-images';
 
 interface Props {
   heading?: string;
@@ -18,6 +20,8 @@ const {
 } = Astro.props;
 
 const featuredPerson = config.people.find(p => p.featured);
+// src/assets master → responsive Picture; no master → raw public <img>.
+const personMaster = assetImage(featuredPerson?.image);
 ---
 
 <SectionWrapper id="problem-solution" background="white">
@@ -27,12 +31,22 @@ const featuredPerson = config.people.find(p => p.featured);
     <div class="relative">
       {featuredPerson?.image && (
         <div class="relative">
-          <img
-            src={featuredPerson.image}
-            alt={`${featuredPerson.name}, ${featuredPerson.role} at ${config.name}`}
-            loading="lazy"
-            class="rounded-2xl shadow-xl w-full object-cover aspect-[3/4] max-h-[600px]"
-          />
+          {personMaster ? (
+            <ContentImage
+              src={personMaster}
+              alt={`${featuredPerson.name}, ${featuredPerson.role} at ${config.name}`}
+              aspectRatio="3/4"
+              objectPosition="center 20%"
+              class="rounded-2xl shadow-xl w-full max-h-[600px]"
+            />
+          ) : (
+            <img
+              src={featuredPerson.image}
+              alt={`${featuredPerson.name}, ${featuredPerson.role} at ${config.name}`}
+              loading="lazy"
+              class="rounded-2xl shadow-xl w-full object-cover aspect-[3/4] max-h-[600px]"
+            />
+          )}
           <div class="mt-4 text-center">
             <p class="font-semibold text-[var(--color-dark)]">{featuredPerson.name}</p>
             <p class="text-sm text-gray-500">{featuredPerson.role}</p>

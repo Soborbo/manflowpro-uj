@@ -6,6 +6,10 @@ site. The owner is a Hungarian-speaking marketer, not a developer: **explain
 what you are about to do and why, in plain language (Hungarian when they write
 Hungarian), before doing it.** Prefer small verified steps over big rewrites.
 
+**Read PROJECT.md first** — this file is the template's manual (identical in
+every clone); PROJECT.md is THIS site's fact sheet (client, decisions, wiring
+status). Update PROJECT.md whenever a decision is made or a leg gets wired.
+
 ## Architecture map
 
 ```

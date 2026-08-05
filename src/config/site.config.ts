@@ -1,3 +1,22 @@
+/**
+ * THE per-site data file — a new site rewrites every value here (CLAUDE.md
+ * runbook step 1). The demo values double as FORMAT examples; when replacing
+ * one, keep its shape:
+ *
+ *   contact.phone            '+441171234567'   E.164: +, country code, digits only
+ *   contact.phoneDisplay     '0117 123 4567'   the pretty one humans see
+ *   contact.whatsapp         '441171234567'    digits only (wa.me format)
+ *   brand.*                  '#2563EB'         hex, 3 or 6 digits
+ *   hours[].opens/closes     '08:00'           HH:mm, 24h
+ *   url, seo.canonicalBase   'https://example.co.uk'   https, NO trailing slash
+ *   forms.*Path, legal.*Path '/quote/'         leading AND trailing slash
+ *   locale / currency        'en-GB' / 'GBP'   BCP-47 / ISO-4217
+ *   tracking / turnstile ids real ids only — 'GTM-XXXXXXX'-style placeholders
+ *                            deliberately render NOTHING (isConfigured gate)
+ *
+ * The zod schema (site.schema.ts) enforces these on dev/build start with a
+ * per-field message, so a wrong shape fails loudly, never silently.
+ */
 // Input type: fields with schema defaults may be omitted — the validating
 // barrel (src/config/index.ts) parses this and fills them in.
 import type { SiteConfigInput } from './site.schema';

@@ -1,5 +1,7 @@
 ---
 import SectionWrapper from '../ui/SectionWrapper.astro';
+import ContentImage from '../images/ContentImage.astro';
+import { assetImage } from '../../lib/asset-images';
 
 interface Props {
   heading?: string;
@@ -11,6 +13,9 @@ interface Props {
 }
 
 const { heading = 'Case Study', title, description, results, image, imageAlt } = Astro.props;
+
+// src/assets master → responsive Picture; no master → raw public <img>.
+const master = assetImage(image);
 ---
 
 <SectionWrapper id="case-study" background="white">
@@ -19,7 +24,16 @@ const { heading = 'Case Study', title, description, results, image, imageAlt } =
   <div class="max-w-4xl mx-auto grid md:grid-cols-2 gap-8 items-center">
     {image && (
       <div>
-        <img src={image} alt={imageAlt || title} loading="lazy" class="w-full rounded-xl object-cover aspect-[4/3]" />
+        {master ? (
+          <ContentImage
+            src={master}
+            alt={imageAlt || title}
+            aspectRatio="4/3"
+            class="w-full rounded-xl"
+          />
+        ) : (
+          <img src={image} alt={imageAlt || title} loading="lazy" class="w-full rounded-xl object-cover aspect-[4/3]" />
+        )}
       </div>
     )}
 

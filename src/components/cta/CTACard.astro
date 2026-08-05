@@ -1,8 +1,12 @@
 ---
 import { config } from '../../config';
 import { t } from '../../i18n/utils';
+import FixedImage from '../images/FixedImage.astro';
+import { assetImage } from '../../lib/asset-images';
 
 const featuredPerson = config.people.find(p => p.featured);
+// src/assets master → 1x/2x/3x FixedImage; no master → raw public <img>.
+const personMaster = assetImage(featuredPerson?.image);
 ---
 
 <div
@@ -26,12 +30,22 @@ const featuredPerson = config.people.find(p => p.featured);
     {featuredPerson && (
       <div class="flex items-center gap-3 mb-3">
         {featuredPerson.image && (
-          <img
-            src={featuredPerson.image}
-            alt={featuredPerson.name}
-            class="w-12 h-12 rounded-full object-cover"
-            loading="lazy"
-          />
+          personMaster ? (
+            <FixedImage
+              src={personMaster}
+              alt={featuredPerson.name}
+              width={48}
+              height={48}
+              class="w-12 h-12 rounded-full object-cover"
+            />
+          ) : (
+            <img
+              src={featuredPerson.image}
+              alt={featuredPerson.name}
+              class="w-12 h-12 rounded-full object-cover"
+              loading="lazy"
+            />
+          )
         )}
         <div>
           <p class="font-semibold text-sm text-[var(--color-dark)]">{featuredPerson.name}</p>
@@ -65,11 +79,21 @@ const featuredPerson = config.people.find(p => p.featured);
   <!-- Collapsed avatar (shown after close) -->
   <div class="cta-card-collapsed hidden" role="button" tabindex="0" aria-label={t('a11y.openContactCard')} data-cta-card-open>
     {featuredPerson?.image && (
-      <img
-        src={featuredPerson.image}
-        alt={featuredPerson.name}
-        class="w-14 h-14 rounded-full object-cover shadow-lg border-2 border-white cursor-pointer hover:scale-105 transition-transform"
-      />
+      personMaster ? (
+        <FixedImage
+          src={personMaster}
+          alt={featuredPerson.name}
+          width={56}
+          height={56}
+          class="w-14 h-14 rounded-full object-cover shadow-lg border-2 border-white cursor-pointer hover:scale-105 transition-transform"
+        />
+      ) : (
+        <img
+          src={featuredPerson.image}
+          alt={featuredPerson.name}
+          class="w-14 h-14 rounded-full object-cover shadow-lg border-2 border-white cursor-pointer hover:scale-105 transition-transform"
+        />
+      )
     )}
   </div>
 </div>

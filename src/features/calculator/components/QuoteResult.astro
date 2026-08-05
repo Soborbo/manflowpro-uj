@@ -15,6 +15,8 @@
  */
 import { config } from '../../../config';
 import { t, tArray } from '../../../i18n/utils';
+import FixedImage from '../../../components/images/FixedImage.astro';
+import { assetImage } from '../../../lib/asset-images';
 
 interface BreakdownItem {
   label: string;
@@ -61,6 +63,9 @@ const {
 } = Astro.props;
 
 const primaryReview = config.reviews.find(r => r.primary) || config.reviews[0];
+
+// src/assets master → 1x/2x/3x FixedImage; no master → raw public <img>.
+const personMaster = assetImage(personPhoto);
 
 // The opening hours under the phone fallback are derived from config.hours —
 // a hardcoded line tells Saturday visitors the phone is dead when it is not.
@@ -156,7 +161,13 @@ const openingHours = config.hours
 
       {personName && (
         <div class="flex items-center gap-3 mt-5">
-          {personPhoto && <img src={personPhoto} alt={personName} width="56" height="56" class="w-14 h-14 rounded-full object-cover" loading="lazy" />}
+          {personPhoto && (
+            personMaster ? (
+              <FixedImage src={personMaster} alt={personName ?? ''} width={56} height={56} class="w-14 h-14 rounded-full object-cover" />
+            ) : (
+              <img src={personPhoto} alt={personName} width="56" height="56" class="w-14 h-14 rounded-full object-cover" loading="lazy" />
+            )
+          )}
           <p class="text-sm text-gray-600">
             {personNote || t('quoteResult.personNote', { name: personName })}
           </p>

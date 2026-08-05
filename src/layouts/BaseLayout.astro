@@ -254,6 +254,7 @@ const brandCss = `:root{${brandVars.map(([name, value]) => `${name}:${value}`).j
   <script>
     import { initErrorTracker } from '../lib/errors/client-init';
     import { initSiteTracking } from '../lib/tracking/index';
+    import { initReveal } from '../lib/reveal';
 
     initErrorTracker({
       siteId: import.meta.env.PUBLIC_SITE_ID || 'unknown',
@@ -262,6 +263,7 @@ const brandCss = `:root{${brandVars.map(([name, value]) => `${name}:${value}`).j
       endpoint: '/api/error-log/',
     });
     initSiteTracking();
+    initReveal();
   </script>
 </body>
 </html>

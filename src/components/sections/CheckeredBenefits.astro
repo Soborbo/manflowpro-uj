@@ -1,6 +1,8 @@
 ---
 import SectionWrapper from '../ui/SectionWrapper.astro';
 import Button from '../ui/Button.astro';
+import Picture from '../images/Picture.astro';
+import { assetImage } from '../../lib/asset-images';
 import { config } from '../../config';
 
 interface BenefitItem {
@@ -26,6 +28,8 @@ const { heading, items } = Astro.props;
   <div class="space-y-0">
     {items.map((item, i) => {
       const isReversed = i % 2 !== 0;
+      // src/assets master → responsive Picture; no master → raw public <img>.
+      const master = assetImage(item.image);
 
       return (
         <div class="grid lg:grid-cols-2">
@@ -34,15 +38,25 @@ const { heading, items } = Astro.props;
             'order-1',
             isReversed ? 'lg:order-2' : 'lg:order-1',
           ]}>
-            <img
-              src={item.image}
-              alt={item.imageAlt}
-              width="800"
-              height="600"
-              loading="lazy"
-              decoding="async"
-              class="w-full h-full object-cover aspect-[4/3]"
-            />
+            {master ? (
+              <Picture
+                src={master}
+                alt={item.imageAlt}
+                pattern="HALF"
+                noAspectRatio={true}
+                class="w-full h-full aspect-[4/3]"
+              />
+            ) : (
+              <img
+                src={item.image}
+                alt={item.imageAlt}
+                width="800"
+                height="600"
+                loading="lazy"
+                decoding="async"
+                class="w-full h-full object-cover aspect-[4/3]"
+              />
+            )}
           </div>
 
           {/* Text */}

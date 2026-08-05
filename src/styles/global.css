@@ -182,6 +182,44 @@ h1, h2, h3, h4, h5, h6 {
   display: none;
 }
 
+/* ── MICROINTERACTIONS ── */
+
+/*
+ * Reveal-on-scroll. Gated on html.js-reveal, which ONLY the IntersectionObserver
+ * init in BaseLayout adds (and only when motion is allowed) — with JS off or
+ * reduced motion on, every section is simply visible. transform/opacity only,
+ * so revealing never shifts layout (CLS-safe).
+ */
+html.js-reveal [data-reveal] {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+
+html.js-reveal [data-reveal].is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+/*
+ * Smooth <details> open (FAQ accordions). Progressive enhancement: browsers
+ * with ::details-content + interpolate-size animate the height; everything
+ * else keeps the instant toggle. Zero JS.
+ */
+:root {
+  interpolate-size: allow-keywords;
+}
+
+details::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition: block-size 0.3s ease, content-visibility 0.3s allow-discrete;
+}
+
+details[open]::details-content {
+  block-size: auto;
+}
+
 /* ── REDUCED MOTION ── */
 
 @media (prefers-reduced-motion: reduce) {

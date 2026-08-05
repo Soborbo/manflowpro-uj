@@ -18,9 +18,11 @@ reviews (platform, rating, count, URL), USPs (3-8), brand colours + fonts,
 response-time promise (SLA), price anchor ("from X"), WhatsApp?, GTM /
 CookieYes / Turnstile ids if they exist.
 
-## 2. Execute the runbook
+## 2. Fill PROJECT.md, then execute the runbook
 
-Work through CLAUDE.md "Creating a new site" steps 1-12 with the answers.
+Write the interview answers into PROJECT.md FIRST (client facts, positioning
+notes, wiring table) — it is the per-site fact sheet every later session
+reads. Then work through CLAUDE.md "Creating a new site" steps 1-12.
 Rules that bite here:
 
 - `src/config/site.config.ts` is the ONLY data file; the zod schema shouts on

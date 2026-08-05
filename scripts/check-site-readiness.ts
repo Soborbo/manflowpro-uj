@@ -33,6 +33,7 @@ const FINGERPRINTS: Array<{ pattern: RegExp; label: string }> = [
 
 /** Where site-specific data lives. Directories are walked recursively. */
 const SCAN_TARGETS = [
+  'PROJECT.md',
   'src/config/site.config.ts',
   'src/i18n',
   'src/content',

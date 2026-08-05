@@ -6,6 +6,8 @@
  */
 
 import { config } from '../../../config';
+import FixedImage from '../../../components/images/FixedImage.astro';
+import { assetImage } from '../../../lib/asset-images';
 
 export interface Props {
   /** Input name (shared across options) */
@@ -42,6 +44,10 @@ const {
   checked = false,
   disabled = false,
 } = Astro.props;
+
+// src/assets master → 1x/2x/3x FixedImage (48px fixed slot); no master →
+// raw public <img>.
+const master = assetImage(image);
 
 const formattedPrice = price
   ? new Intl.NumberFormat(config.locale, {
@@ -93,7 +99,11 @@ const formattedPrice = price
   {/* Icon/Image */}
   {image ? (
     <div class="w-12 h-12 flex-shrink-0 rounded-lg overflow-hidden">
-      <img src={image} alt="" class="w-full h-full object-cover" loading="lazy" />
+      {master ? (
+        <FixedImage src={master} alt="" width={48} height={48} class="w-full h-full object-cover" />
+      ) : (
+        <img src={image} alt="" class="w-full h-full object-cover" loading="lazy" />
+      )}
     </div>
   ) : icon ? (
     <span class="text-2xl flex-shrink-0">{icon}</span>

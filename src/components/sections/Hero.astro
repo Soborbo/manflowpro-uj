@@ -137,18 +137,3 @@ const heroMaster = assetImage(heroImage);
     </div>
   </div>
 </section>
-
-<style>
-  /* The Tailwind aspect/max-h utilities live on the wrapper (they implement
-     the hero-above-fold cap); the generated <picture>/<img> just fill it. */
-  .hero-picture :global(picture) {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-  .hero-picture :global(img) {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-</style>

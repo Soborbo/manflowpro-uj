@@ -4,6 +4,8 @@
  *
  * Card-style radio button with optional image and auto-advance.
  */
+import Picture from '../../../components/images/Picture.astro';
+import { assetImage } from '../../../lib/asset-images';
 
 export interface Props {
   /** Input name (shared across options) */
@@ -37,6 +39,12 @@ const {
   disabled = false,
   autoAdvanceDelay = 200,
 } = Astro.props;
+
+// src/assets master → responsive Picture; no master → raw public <img>.
+// The option grid is always 2-up inside the max-w-3xl funnel container, so
+// the slot is ~330px on desktop and half the viewport on mobile.
+const master = assetImage(image);
+const optionSizes = '(min-width: 768px) 328px, 50vw';
 ---
 
 <label
@@ -64,12 +72,23 @@ const {
   {/* Image or Icon */}
   {image ? (
     <div class="w-full aspect-square mb-3 rounded-lg overflow-hidden bg-white">
-      <img
-        src={image}
-        alt=""
-        class="w-full h-full object-cover"
-        loading="lazy"
-      />
+      {master ? (
+        <Picture
+          src={master}
+          alt=""
+          pattern="QUARTER"
+          sizes={optionSizes}
+          noAspectRatio={true}
+          class="w-full h-full"
+        />
+      ) : (
+        <img
+          src={image}
+          alt=""
+          class="w-full h-full object-cover"
+          loading="lazy"
+        />
+      )}
     </div>
   ) : icon ? (
     <span class="text-4xl mb-3">{icon}</span>

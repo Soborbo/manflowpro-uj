@@ -12,6 +12,8 @@ import { isConfigured } from '../../config';
 import { personSchema, breadcrumbSchema, trail } from '../../config/jsonld';
 import { postsByAuthor } from '../../data/blog';
 import { t } from '../../i18n/utils';
+import FixedImage from '../../components/images/FixedImage.astro';
+import { assetImage } from '../../lib/asset-images';
 
 export const prerender = true;
 
@@ -33,6 +35,9 @@ const crumbs = trail.author(person.name, person.slug);
 // 404 on the page whose whole job is to establish who this person is.
 const profileLinks = person.sameAs.filter(url => isConfigured(url));
 
+// src/assets master → 1x/2x/3x FixedImage; no master → raw public <img>.
+const personMaster = assetImage(person.image);
+
 const expertiseAreas = config.services.map(s => s.name);
 const authored = postsByAuthor(person.slug);
 const dateFormat: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' };
@@ -51,14 +56,25 @@ const dateFormat: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', 
   <SectionWrapper id="author-header" background="white" padding="lg">
     <div class="max-w-3xl mx-auto text-center">
       {person.image && (
-        <img
-          src={person.image}
-          alt={person.name}
-          width="128"
-          height="128"
-          class="w-32 h-32 rounded-full object-cover mx-auto mb-6"
-          loading="eager"
-        />
+        personMaster ? (
+          <FixedImage
+            src={personMaster}
+            alt={person.name}
+            width={128}
+            height={128}
+            loading="eager"
+            class="w-32 h-32 rounded-full object-cover mx-auto mb-6"
+          />
+        ) : (
+          <img
+            src={person.image}
+            alt={person.name}
+            width="128"
+            height="128"
+            class="w-32 h-32 rounded-full object-cover mx-auto mb-6"
+            loading="eager"
+          />
+        )
       )}
       <h1 class="text-3xl font-extrabold text-[var(--color-dark)] mb-2">{person.name}</h1>
       <p class="text-lg text-[var(--color-primary-600)] font-medium mb-4">{person.jobTitle || person.role}</p>

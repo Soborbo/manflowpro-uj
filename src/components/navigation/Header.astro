@@ -141,6 +141,7 @@ const navLinks = [
   function openMenu() {
     if (!menu || !hamburger) return;
     menu.classList.remove('translate-x-full');
+    menu.classList.add('is-open');
     menu.setAttribute('aria-hidden', 'false');
     hamburger.setAttribute('aria-expanded', 'true');
     document.body.style.overflow = 'hidden';
@@ -154,6 +155,7 @@ const navLinks = [
   function closeMenu() {
     if (!menu || !hamburger) return;
     menu.classList.add('translate-x-full');
+    menu.classList.remove('is-open');
     menu.setAttribute('aria-hidden', 'true');
     hamburger.setAttribute('aria-expanded', 'false');
     document.body.style.overflow = '';
@@ -164,3 +166,40 @@ const navLinks = [
   hamburger?.addEventListener('click', openMenu);
   close?.addEventListener('click', closeMenu);
 </script>
+
+<style>
+  /* Menu panel: a slightly overshooting ease reads as "opening", not "sliding
+     a div". Items stagger in AFTER the panel — pure CSS, keyed off .is-open. */
+  .mobile-menu {
+    transition: transform 0.32s cubic-bezier(0.22, 0.9, 0.3, 1);
+  }
+
+  .mobile-menu nav > * {
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .mobile-menu.is-open nav > * {
+    opacity: 1;
+    transform: none;
+  }
+
+  .mobile-menu.is-open nav > *:nth-child(1) { transition-delay: 0.07s; }
+  .mobile-menu.is-open nav > *:nth-child(2) { transition-delay: 0.11s; }
+  .mobile-menu.is-open nav > *:nth-child(3) { transition-delay: 0.15s; }
+  .mobile-menu.is-open nav > *:nth-child(4) { transition-delay: 0.19s; }
+  .mobile-menu.is-open nav > *:nth-child(5) { transition-delay: 0.23s; }
+  .mobile-menu.is-open nav > *:nth-child(6) { transition-delay: 0.27s; }
+  .mobile-menu.is-open nav > *:nth-child(7) { transition-delay: 0.31s; }
+  .mobile-menu.is-open nav > *:nth-child(n + 8) { transition-delay: 0.35s; }
+
+  /* The global reduced-motion kill switch in global.css flattens these too;
+     this only removes the stagger's initial offset so nothing ever hides. */
+  @media (prefers-reduced-motion: reduce) {
+    .mobile-menu nav > * {
+      opacity: 1;
+      transform: none;
+    }
+  }
+</style>
