@@ -4,8 +4,8 @@
  * Gated on the same real-id check as Tracking.astro so a fresh clone does not
  * embed an iframe for GTM-XXXXXXX.
  */
-import { config } from '../../config/siteConfig.example';
-import { isConfigured } from '../../config/siteConfig';
+import { config } from '../../config';
+import { isConfigured } from '../../config';
 
 const gtmId = isConfigured(config.tracking.gtmId) ? config.tracking.gtmId : undefined;
 ---

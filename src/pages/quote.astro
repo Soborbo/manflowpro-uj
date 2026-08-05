@@ -13,7 +13,7 @@
  * event_id for Pixel↔CAPI dedup.
  *
  * The step questions and options below are DEMO CONTENT, like the rest of
- * siteConfig.example: a real site replaces them (and the pricing) with its own.
+ * site.config.ts: a real site replaces them (and the pricing) with its own.
  * Page copy and meta come from the shared quote.* keys.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -28,10 +28,10 @@ import ContactStep from '../features/calculator/steps/ContactForm.astro';
 import QuoteResult from '../features/calculator/components/QuoteResult.astro';
 import { defineCalculator } from '../features/calculator';
 import type { SelectOption } from '../features/calculator';
-import { config } from '../config/siteConfig.example';
-import { isConfigured } from '../config/siteConfig';
+import { config } from '../config';
+import { isConfigured } from '../config';
 import Breadcrumbs from '../components/navigation/Breadcrumbs.astro';
-import { calculatorSchema, trail } from '../config/schema';
+import { calculatorSchema, trail } from '../config/jsonld';
 import { t } from '../i18n/utils';
 
 // Nothing on this page depends on the request: the quote itself is computed in

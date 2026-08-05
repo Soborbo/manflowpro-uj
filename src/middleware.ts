@@ -1,5 +1,5 @@
 import { defineMiddleware } from 'astro:middleware';
-import { config } from './config/siteConfig.example';
+import { config } from './config';
 
 /**
  * URL canonicalisation at the HTTP layer — one 301, not a chain:

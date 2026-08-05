@@ -13,7 +13,7 @@
  * resolve against pages that actually exist.
  */
 
-import { isConfigured, type SiteConfig } from './siteConfig';
+import { isConfigured, type SiteConfig } from './site.schema';
 
 // ── ROUTES ──────────────────────────────────────
 

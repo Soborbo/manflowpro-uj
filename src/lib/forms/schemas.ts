@@ -1,5 +1,5 @@
 import { z } from 'astro/zod';
-import { config } from '../../config/siteConfig.example';
+import { config } from '../../config';
 import { t } from '../../i18n/utils';
 
 /**

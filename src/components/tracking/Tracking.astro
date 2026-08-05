@@ -3,8 +3,8 @@
  * Tracking component — goes in <head>
  * Consent Mode v2 defaults + CookieYes consent banner + GTM, in that order.
  */
-import { config } from '../../config/siteConfig.example';
-import { isConfigured } from '../../config/siteConfig';
+import { config } from '../../config';
+import { isConfigured } from '../../config';
 
 interface Props {
   /** Overrides `tracking.cookieYesId`; leave unset to use the site config. */

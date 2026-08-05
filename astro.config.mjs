@@ -3,7 +3,12 @@ import { defineConfig } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
-import { config as siteConfig } from './src/config/siteConfig.example.js';
+// Deliberately the RAW data file, not the validating barrel (src/config/index.ts):
+// this module runs inside Astro's config loader, and a zod throw here would take
+// the dev server down before it can render the friendly error overlay. Only
+// `url`/`seo.canonicalBase` are read — value rules are enforced by the barrel
+// the moment any page module imports it.
+import { config as siteConfig } from './src/config/site.config.js';
 
 /**
  * wrangler.jsonc is JSON with comments and is the canonical home of the

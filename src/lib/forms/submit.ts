@@ -16,7 +16,7 @@ import { findRecentSubmission, markSubmitted } from './dedupe';
 import { appendRow } from './sheets';
 import { sendEmail } from './email/send';
 import { forwardToCrm, isCrmConfigured, type CrmEnv } from './crm';
-import { config } from '../../config/siteConfig.example';
+import { config } from '../../config';
 import type { FormSubmission } from './types';
 import { correctEmailTypos } from './email-typos';
 import {

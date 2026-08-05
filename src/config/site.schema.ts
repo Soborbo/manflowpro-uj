@@ -38,6 +38,8 @@ export const siteConfigSchema = z.object({
     bio:      z.string().optional(),
     featured: z.boolean().default(false),
     sameAs:   z.array(z.string().url()).default([]),
+    // Certifications/awards → Person.hasCredential in JSON-LD (E-E-A-T).
+    credentials: z.array(z.string()).default([]),
   })).min(1),
 
   // ── CONTACT ─────────────────────────────────────
@@ -74,7 +76,8 @@ export const siteConfigSchema = z.object({
     vatNumber:         z.string().optional(),
     icoNumber:         z.string().optional(),
     insuranceProvider: z.string().optional(),
-    privacyPolicyPath: z.string().default('/privacy-policy/'),
+    // Must match an existing route — src/pages/privacy.astro serves /privacy/.
+    privacyPolicyPath: z.string().default('/privacy/'),
     termsPath:         z.string().optional(),
     cookiePolicyPath:  z.string().optional(),
   }),
@@ -154,6 +157,9 @@ export const siteConfigSchema = z.object({
     mobileCall:       z.string(),
     mobileCalculator: z.string().optional(),
     riskReversal:     z.string(),
+    // Above-fold price anchor rendered in the hero, e.g.
+    // "Moves from £350 — fixed-price quote in about a minute."
+    priceAnchor:      z.string().optional(),
   }),
 
   // ── SERVICES ────────────────────────────────────
@@ -201,7 +207,8 @@ export const siteConfigSchema = z.object({
   // ── FORMS ──────────────────────────────────────
   forms: z.object({
     notificationEmail:  z.string().email(),
-    sheetsId:           z.string().optional(),
+    // The Sheets backup target is GOOGLE_SHEET_ID (env secret), never config —
+    // a config field here was dead surface that silently no-opped when filled.
     turnstileSiteKey:   z.string().optional(),
     quotePath:          z.string().default('/quote/'),
     thankYouPath:       z.string().default('/thank-you/'),
@@ -228,6 +235,8 @@ export const siteConfigSchema = z.object({
 
 // ── TYPE EXPORT ──────────────────────────────────
 export type SiteConfig = z.infer<typeof siteConfigSchema>;
+// Input shape: what site.config.ts writes — fields with defaults are optional.
+export type SiteConfigInput = z.input<typeof siteConfigSchema>;
 
 // ── PLACEHOLDER DETECTION ────────────────────────
 

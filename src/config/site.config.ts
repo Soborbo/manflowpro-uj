@@ -1,11 +1,13 @@
-import type { SiteConfig } from './siteConfig';
+// Input type: fields with schema defaults may be omitted — the validating
+// barrel (src/config/index.ts) parses this and fills them in.
+import type { SiteConfigInput } from './site.schema';
 
 // Referenced from more than one field, so they live here rather than being
 // retyped — a second copy is a second thing to forget.
 const RESPONSE_SLA  = 'within 2 working hours';
 const PHONE_DISPLAY = '0117 123 4567';
 
-export const config: SiteConfig = {
+export const config: SiteConfigInput = {
 
   // ── IDENTITY ────────────────────────────────────
   name:        'Painless Removals',
@@ -188,7 +190,6 @@ export const config: SiteConfig = {
   // ── FORMS ───────────────────────────────────────
   forms: {
     notificationEmail: 'jay@painlessremovals.co.uk',
-    sheetsId:          '1aBcDeFgHiJkLmNoPqRsTuVwXyZ',
     turnstileSiteKey:  '0x4AAAAAAA...',
     quotePath:         '/quote/',
     thankYouPath:      '/thank-you/',

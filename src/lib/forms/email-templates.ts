@@ -10,7 +10,7 @@
  * callback convention.
  */
 
-import { config } from '../../config/siteConfig.example';
+import { config } from '../../config';
 import { escapeHtml } from './sanitize';
 import { t } from '../../i18n/utils';
 

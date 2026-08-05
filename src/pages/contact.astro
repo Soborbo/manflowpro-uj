@@ -5,11 +5,11 @@ import Footer from '../components/navigation/Footer.astro';
 import ContactForm from '../components/sections/ContactForm.astro';
 import Testimonials from '../components/sections/Testimonials.astro';
 import Credentials from '../components/sections/Credentials.astro';
-import { config } from '../config/siteConfig.example';
+import { config } from '../config';
 import { t } from '../i18n/utils';
 import Button from '../components/ui/Button.astro';
 import Breadcrumbs from '../components/navigation/Breadcrumbs.astro';
-import { contactPageSchema, trail } from '../config/schema';
+import { contactPageSchema, trail } from '../config/jsonld';
 
 export const prerender = true;
 

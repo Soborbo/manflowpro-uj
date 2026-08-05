@@ -1,5 +1,5 @@
 import en from './en.json';
-import { config } from '../config/siteConfig.example';
+import { config } from '../config';
 
 type NestedKeyOf<T> = T extends object
   ? { [K in keyof T & string]: T[K] extends object

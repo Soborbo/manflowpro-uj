@@ -9,7 +9,7 @@ import { handleFormSubmission } from '../../lib/forms/submit';
 import { createLogger, newRequestId } from '../../lib/forms/logger';
 import type { RateLimiterBinding } from '../../lib/forms/rate-limit';
 import { reportServerError } from '../../lib/errors/report';
-import { config } from '../../config/siteConfig.example';
+import { config } from '../../config';
 
 const MAX_BODY_BYTES = 65536;
 

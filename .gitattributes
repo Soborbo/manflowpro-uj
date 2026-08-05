@@ -1,0 +1,16 @@
+# Normalize all text to LF in the repo and in checkouts — kills the
+# "LF will be replaced by CRLF" warning storm on Windows without changing
+# what any tool sees (Node, Vite, wrangler all accept LF everywhere).
+* text=auto eol=lf
+
+# Binary assets — never normalize.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.avif binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.pdf binary

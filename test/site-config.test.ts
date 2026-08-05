@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { siteConfigSchema, isConfigured } from '../src/config/siteConfig';
-import { config } from '../src/config/siteConfig.example';
+import { siteConfigSchema, isConfigured } from '../src/config';
+import { config } from '../src/config';
 
 /**
  * The TypeScript type covers the shape; only the schema covers the value rules
