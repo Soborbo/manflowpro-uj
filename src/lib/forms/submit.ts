@@ -13,6 +13,8 @@ import { sendEmail } from './email/send';
 import { forwardToCrm, isCrmConfigured, type CrmEnv } from './crm';
 import { config } from '../../config/siteConfig.example';
 import type { FormSubmission } from './types';
+import { correctEmailTypos } from './email-typos';
+import { reportServerError } from '../errors/report';
 
 interface Env extends Partial<CrmEnv> {
   RATE_LIMIT_KV: KVNamespace;
@@ -73,6 +75,7 @@ export async function handleFormSubmission(
     const ip = request.headers.get('CF-Connecting-IP') || undefined;
     const valid = await verifyTurnstile(token, env.TURNSTILE_SECRET_KEY, ip);
     if (!valid) {
+      reportServerError('TURN-VERIFY-001', 'Turnstile server verification failed', '/api/contact', { errorCodes: 'verify-failed' });
       return { success: false, error: 'Security check failed', code: 'TURN-VERIFY-001' };
     }
   }
@@ -101,7 +104,7 @@ export async function handleFormSubmission(
     formId: 'contact',
     sourcePage: sanitizeInput(data.source_page || ''),
     name: sanitizeInput(data.name),
-    email: data.email.toLowerCase().trim(),
+    email: correctEmailTypos(data.email.toLowerCase().trim()),
     phone: sanitizeInput(data.phone),
     postcode: data.postcode ? sanitizeInput(data.postcode) : undefined,
     message: data.message ? sanitizeInput(data.message) : undefined,
@@ -147,8 +150,9 @@ export async function handleFormSubmission(
       submission.utmMedium || '',
       submission.utmCampaign || '',
     ],
-  ).catch(() => {
-    // Non-blocking — log but don't fail the submission
+  ).catch((err: unknown) => {
+    // Non-blocking — report to the pipeline but don't fail the submission
+    reportServerError('SHEETS-WRITE-001', err instanceof Error ? err.message : String(err), '/api/contact', { sheetName: 'leads' });
   }) : Promise.resolve();
 
   // 8. Send emails — use config for addresses, sanitize subject
@@ -182,6 +186,9 @@ export async function handleFormSubmission(
   await sheetsPromise;
 
   if (!emailResult.success) {
+    // CRITICAL in the fleet catalogue: both providers failed — the lead may
+    // be lost. This MUST reach the notifier.
+    reportServerError('EMAIL-BOTH-001', 'Resend and Brevo both failed', '/api/contact', { formId: submission.formId });
     return { success: false, error: 'Failed to process your request. Please call us directly.', code: 'EMAIL-BOTH-001' };
   }
 
@@ -204,6 +211,8 @@ export async function handleFormSubmission(
       });
       if (first.ok) {
         leadId = first.leadId;
+      } else if (!first.retriable) {
+        reportServerError('CRM-WEBHOOK-002', first.error || 'non-retriable CRM response', '/api/contact', { status: first.status || 0 });
       } else if (first.retriable) {
         if (waitUntil) {
           waitUntil(forwardToCrm(submission, crmEnv as CrmEnv));

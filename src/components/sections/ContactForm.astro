@@ -16,6 +16,7 @@ const { class: className = '' } = Astro.props;
   action="/api/contact"
   data-tracked-form
   data-form-id="contact"
+  data-locale={config.locale}
 >
   <h3 class="text-xl font-bold text-[var(--color-dark)] mb-2">{t('form.submit')}</h3>
 
@@ -36,6 +37,10 @@ const { class: className = '' } = Astro.props;
   <input type="hidden" name="utm_campaign" />
   <input type="hidden" name="utm_content" />
   <input type="hidden" name="utm_term" />
+  <input type="hidden" name="utm_id" />
+  <input type="hidden" name="utm_source_platform" />
+  <input type="hidden" name="utm_creative_format" />
+  <input type="hidden" name="utm_marketing_tactic" />
   <input type="hidden" name="referrer" />
   <input type="hidden" name="gclid" />
   <input type="hidden" name="gbraid" />
@@ -148,11 +153,24 @@ const { class: className = '' } = Astro.props;
 <script>
   import { populateHiddenFields, pushContactConversion, initFormAbandonTracking } from '../../lib/tracking/index';
   import { hasMarketingConsent } from '../../lib/tracking/consent';
+  import { correctEmailTypos } from '../../lib/forms/email-typos';
+  import { initPostcodeAutofill } from '../../lib/forms/postcode-lookup';
 
   const form = document.getElementById('contact-form') as HTMLFormElement | null;
   if (form) {
     // Populate hidden tracking fields on load
     populateHiddenFields(form);
+
+    // Postcode → settlement autofill (HU: /postcodes.json, GB: postcodes.io).
+    // No-ops unless the form has a city field.
+    initPostcodeAutofill(form, form.dataset.locale || 'en-GB');
+
+    // Silent email-domain typo correction (gmail.hu → gmail.com etc.)
+    const emailField = form.querySelector<HTMLInputElement>('#email');
+    emailField?.addEventListener('blur', () => {
+      const fixed = correctEmailTypos(emailField.value);
+      if (fixed !== emailField.value) emailField.value = fixed;
+    });
 
     // Track form abandonment
     const cleanupAbandon = initFormAbandonTracking(form);

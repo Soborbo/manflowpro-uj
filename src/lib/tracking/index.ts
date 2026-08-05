@@ -57,6 +57,10 @@ export function populateHiddenFields(form: HTMLFormElement): void {
   setField('utm_campaign', pick('utm_campaign'));
   setField('utm_content', pick('utm_content'));
   setField('utm_term', pick('utm_term'));
+  setField('utm_id', pick('utm_id'));
+  setField('utm_source_platform', pick('utm_source_platform'));
+  setField('utm_creative_format', pick('utm_creative_format'));
+  setField('utm_marketing_tactic', pick('utm_marketing_tactic'));
   setField('gclid', pick('gclid'));
   setField('gbraid', pick('gbraid'));
   setField('wbraid', pick('wbraid'));

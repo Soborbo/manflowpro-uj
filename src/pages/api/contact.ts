@@ -7,6 +7,7 @@ import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { handleFormSubmission } from '../../lib/forms/submit';
 import { createLogger } from '../../lib/forms/logger';
+import { reportServerError } from '../../lib/errors/report';
 import { config } from '../../config/siteConfig.example';
 
 export const POST: APIRoute = async ({ request, locals }) => {
@@ -92,6 +93,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     });
   } catch (err) {
     logger.error('Unexpected form error', { error: String(err) });
+    reportServerError('FORM-SUBMIT-001', String(err), '/api/contact', { formId: 'contact', errorMessage: String(err) });
     return new Response(JSON.stringify({ error: config.forms.errorMessage }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },
