@@ -142,3 +142,41 @@ starter; `Soborbo/leadgentest` is an older snapshot of the same tree, and
 
 Type checking is clean: `npm run check` (astro check) reports 0 errors, and
 `npm run cf-typegen` regenerates Workers types after wrangler.jsonc changes.
+
+## Conversion & attribution canon (2026-08-05 upgrade)
+
+Cross-pollinated from painlessremovals + olcsokontenerhaz + trapezlemezes + beautyflow:
+
+- **Quote-loading interstitial** (`src/features/calculator/client/interstitial.ts`):
+  8s rAF progress + rotating messages + "how did you find us?" card grid.
+  Submit MUST be deferred until it resolves; the answer ships as
+  `heard_about` → CRM `attribution.heard_about`. Pushes `attribution_selected`
+  / `attribution_skipped`.
+- **QuoteResult** (`src/features/calculator/components/QuoteResult.astro`):
+  painless section order — price hero + social proof → what-happens-next →
+  callback CTA (`[data-callback-cta]`, wire to /api/contact) → named human →
+  tel fallback → breakdown + honesty note → meta bar.
+- **Attribution capture** (persistence + hidden fields + CRM envelope):
+  full UTM set (+utm_id/platform/creative/tactic), gclid/gbraid/wbraid,
+  fbclid/msclkid, `_fbc`/`_fbp` cookies, referrer, session_id. LLM referrers
+  (chatgpt/gemini/claude/perplexity/…) synthesize `utm_source=<llm>` +
+  `utm_medium=llm` when no UTM present. Without these the CAPI leg ships
+  with no fbc/fbp — silently.
+- **Canonical dataLayer names** (= Serverside events.json / GTM container):
+  `contact_form_submitted`, `quote_calculator_{opened,step_completed,option_selected,submitted}`,
+  `phone_number_clicked`, `form_abandoned`, `scroll_depth`. Never push PII.
+- **Forms**: email typo autocorrect (client+server, `email-typos.ts`),
+  postcode→settlement autofill (`postcode-lookup.ts`: HU /postcodes.json,
+  GB postcodes.io), phone normalised in schema, Turnstile verified server-side.
+- **Observability**: client errors → tracker → /api/error-log; known server
+  errors emit `__pipeline:'error'` JSON (EMAIL-BOTH-001, SHEETS-WRITE-001,
+  TURN-VERIFY-001, CRM-WEBHOOK-002, FORM-SUBMIT-001) → error-notifier.
+- **URL canon**: middleware 301s http→https, www↔bare to canonical host,
+  trailing slash; `trailingSlash: 'always'`.
+- **OG pipeline**: `npm run images` (runs in build, incremental) generates
+  responsive variants (public/img) + 5 OG variants per page hero
+  (public/images/og), wired per page with og:image:type + 2:1 twitter.
+
+Known TODOs: /quote page flow (compose steps + interstitial + QuoteResult per
+site), customer confirmation email (tag links `?utm_source=email`), CSP header,
+migrate raw `<img>`s to `<Picture>`, HU i18n strings.
