@@ -6,6 +6,8 @@
 ---
 
 <script>
+  import { trackError } from '../../lib/errors/tracker';
+
   if (typeof window !== 'undefined' && 'PerformanceObserver' in window) {
     const LCP_THRESHOLD = 2500;
 
@@ -17,18 +19,16 @@
       };
 
       if (lastEntry && lastEntry.startTime > LCP_THRESHOLD) {
-        const element = lastEntry.element;
-        const data = {
-          type: 'lcp-slow',
-          value: Math.round(lastEntry.startTime),
-          element: element?.tagName ?? 'unknown',
-          url: window.location.pathname,
-        };
-
-        // Report via error endpoint if available
-        if (navigator.sendBeacon) {
-          navigator.sendBeacon('/api/error-report', JSON.stringify(data));
-        }
+        trackError(
+          'SEO-PERF-001',
+          `LCP: ${Math.round(lastEntry.startTime)}ms`,
+          {
+            page: window.location.pathname,
+            lcpMs: Math.round(lastEntry.startTime),
+            element: lastEntry.element?.tagName ?? 'unknown',
+          },
+          'lcp-tracker',
+        );
       }
 
       observer.disconnect();

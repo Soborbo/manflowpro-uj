@@ -208,9 +208,14 @@ const { class: className = '' } = Astro.props;
           body: formData,
         });
 
-        const result = await response
+        const result = (await response
           .json()
-          .catch(() => ({ success: false, error: 'Something went wrong. Please call us directly.' }));
+          .catch(() => ({ success: false, error: 'Something went wrong. Please call us directly.' }))) as {
+          success?: boolean;
+          error?: string;
+          redirect?: string;
+          eventId?: string;
+        };
 
         if (response.ok && result.success) {
           // Fire the browser conversion ONLY after the backend confirmed a real,

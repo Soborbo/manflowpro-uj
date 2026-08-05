@@ -1,9 +1,10 @@
 /**
- * Web Vitals monitoring
- * Only reports when metrics exceed poor thresholds
+ * Web Vitals monitoring — reports through the canonical error pipeline.
+ * Only reports when metrics exceed poor thresholds. Codes are the fleet
+ * SEO-PERF-* CWV codes (severity resolved by the notifier).
  */
 
-import type { ErrorReport } from './types';
+import { trackError } from './tracker';
 
 const THRESHOLDS = {
   LCP: 2500,
@@ -12,7 +13,7 @@ const THRESHOLDS = {
   TTFB: 800,
 };
 
-export function initWebVitals(endpoint = '/api/error-report'): void {
+export function initWebVitals(): void {
   if (typeof window === 'undefined' || !('PerformanceObserver' in window)) return;
 
   // LCP
@@ -21,7 +22,10 @@ export function initWebVitals(endpoint = '/api/error-report'): void {
       const entries = list.getEntries();
       const last = entries[entries.length - 1] as PerformanceEntry & { startTime: number };
       if (last.startTime > THRESHOLDS.LCP) {
-        report('PERF-LCP-001', `LCP: ${Math.round(last.startTime)}ms`, endpoint);
+        report('SEO-PERF-001', `LCP: ${Math.round(last.startTime)}ms`, {
+          page: location.pathname,
+          lcpMs: Math.round(last.startTime),
+        });
       }
       lcpObserver.disconnect();
     });
@@ -41,7 +45,10 @@ export function initWebVitals(endpoint = '/api/error-report'): void {
     // Report on visibilitychange
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden' && clsValue > THRESHOLDS.CLS) {
-        report('PERF-CLS-001', `CLS: ${clsValue.toFixed(3)}`, endpoint);
+        report('SEO-PERF-002', `CLS: ${clsValue.toFixed(3)}`, {
+          page: location.pathname,
+          clsScore: Number(clsValue.toFixed(3)),
+        });
         clsObserver.disconnect();
       }
     });
@@ -59,25 +66,16 @@ export function initWebVitals(endpoint = '/api/error-report'): void {
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden' && maxINP > THRESHOLDS.INP) {
-        report('PERF-INP-001', `INP: ${Math.round(maxINP)}ms`, endpoint);
+        report('SEO-PERF-003', `INP: ${Math.round(maxINP)}ms`, {
+          page: location.pathname,
+          inpMs: Math.round(maxINP),
+        });
         inpObserver.disconnect();
       }
     });
   } catch {}
 }
 
-function report(code: string, message: string, endpoint: string): void {
-  const payload: ErrorReport = {
-    code,
-    message,
-    severity: 'medium',
-    source: 'web-vitals',
-    url: window.location.href,
-    timestamp: new Date().toISOString(),
-    userAgent: navigator.userAgent,
-  };
-
-  if (navigator.sendBeacon) {
-    navigator.sendBeacon(endpoint, JSON.stringify(payload));
-  }
+function report(code: string, message: string, context: Record<string, string | number | boolean>): void {
+  trackError(code, message, context, 'web-vitals');
 }

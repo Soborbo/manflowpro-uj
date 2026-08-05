@@ -17,8 +17,17 @@
   "vars": {
     "CRM_BASE_URL": "",
     "CRM_COMPANY_ID": "",
-    "CRM_WEBHOOK_SOURCE": "website"
-  }
+    "CRM_WEBHOOK_SOURCE": "website",
+    // Error-pipeline site id — set to this worker's script name so the
+    // notifier attributes reports to the right site.
+    "PUBLIC_SITE_ID": "leadgen-starter"
+  },
+
+  // Error pipeline: forwards console.error JSON (client reports via
+  // /api/error-log + server exceptions) to the shared error-notifier Tail
+  // Worker (soborbo-error-pipeline repo). Remove if the notifier is not
+  // deployed on this account.
+  "tail_consumers": [{ "service": "error-notifier" }]
 
   // Secrets (NEVER commit — `wrangler secret put <NAME>`):
   //   CRM_WEBHOOK_SECRET        — HMAC key shared with the CRM signed webhook

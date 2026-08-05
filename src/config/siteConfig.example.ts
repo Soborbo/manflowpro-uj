@@ -102,8 +102,8 @@ export const config: SiteConfig = {
   // ── REVIEWS ─────────────────────────────────────
   reviews: [
     { platform: 'Google',     rating: 4.9, count: 247, url: 'https://g.page/painless-removals/review', primary: true },
-    { platform: 'Trustpilot', rating: 4.8, count: 89,  url: 'https://uk.trustpilot.com/review/painlessremovals.co.uk' },
-    { platform: 'Facebook',   rating: 4.9, count: 52,  url: 'https://facebook.com/painlessremovals/reviews' },
+    { platform: 'Trustpilot', rating: 4.8, count: 89,  url: 'https://uk.trustpilot.com/review/painlessremovals.co.uk', primary: false },
+    { platform: 'Facebook',   rating: 4.9, count: 52,  url: 'https://facebook.com/painlessremovals/reviews', primary: false },
   ],
 
   // ── TESTIMONIALS ────────────────────────────────
@@ -147,19 +147,19 @@ export const config: SiteConfig = {
   services: [
     { name: 'House Removals',  slug: 'house-removals',  shortDescription: 'Full house moves across Bristol and the South West.',  serviceType: 'House Moving Service',     icon: 'home',     featured: true },
     { name: 'Office Removals', slug: 'office-removals', shortDescription: 'Minimal disruption commercial moves.',                 serviceType: 'Office Moving Service',    icon: 'building', featured: true },
-    { name: 'Packing Service', slug: 'packing-service', shortDescription: 'Professional packing to keep your belongings safe.',   serviceType: 'Packing Service',          icon: 'package' },
-    { name: 'Storage',         slug: 'storage',         shortDescription: 'Secure short and long-term storage solutions.',         serviceType: 'Storage Facility Service', icon: 'warehouse' },
-    { name: 'Man & Van',       slug: 'man-and-van',     shortDescription: 'Affordable single-item and small moves.',              serviceType: 'Moving Service',           icon: 'truck' },
-    { name: 'Piano Removals',  slug: 'piano-removals',  shortDescription: 'Specialist piano moving with the right equipment.',     serviceType: 'Piano Moving Service',     icon: 'music' },
+    { name: 'Packing Service', slug: 'packing-service', shortDescription: 'Professional packing to keep your belongings safe.',   serviceType: 'Packing Service',          icon: 'package',   featured: false },
+    { name: 'Storage',         slug: 'storage',         shortDescription: 'Secure short and long-term storage solutions.',         serviceType: 'Storage Facility Service', icon: 'warehouse', featured: false },
+    { name: 'Man & Van',       slug: 'man-and-van',     shortDescription: 'Affordable single-item and small moves.',              serviceType: 'Moving Service',           icon: 'truck',     featured: false },
+    { name: 'Piano Removals',  slug: 'piano-removals',  shortDescription: 'Specialist piano moving with the right equipment.',     serviceType: 'Piano Moving Service',     icon: 'music',     featured: false },
   ],
 
   // ── AREAS ───────────────────────────────────────
   areas: [
     { name: 'Bristol',           slug: 'bristol',          county: 'Bristol',              postcodePrefixes: ['BS1','BS2','BS3','BS4','BS5','BS6','BS7','BS8','BS9','BS10'], featured: true },
     { name: 'Bath',              slug: 'bath',             county: 'Somerset',             postcodePrefixes: ['BA1','BA2'],     featured: true },
-    { name: 'Weston-super-Mare', slug: 'weston-super-mare', county: 'Somerset',            postcodePrefixes: ['BS22','BS23','BS24'] },
-    { name: 'Clevedon',          slug: 'clevedon',         county: 'North Somerset',       postcodePrefixes: ['BS21'] },
-    { name: 'Keynsham',          slug: 'keynsham',         county: 'Bath and NE Somerset', postcodePrefixes: ['BS31'] },
+    { name: 'Weston-super-Mare', slug: 'weston-super-mare', county: 'Somerset',            postcodePrefixes: ['BS22','BS23','BS24'], featured: false },
+    { name: 'Clevedon',          slug: 'clevedon',         county: 'North Somerset',       postcodePrefixes: ['BS21'], featured: false },
+    { name: 'Keynsham',          slug: 'keynsham',         county: 'Bath and NE Somerset', postcodePrefixes: ['BS31'], featured: false },
   ],
 
   // ── HOURS ───────────────────────────────────────

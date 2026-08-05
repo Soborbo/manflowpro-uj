@@ -53,13 +53,13 @@ export async function handleFormSubmission(
 
   // 1. Honeypot check
   if (raw.website && String(raw.website).length > 0) {
-    return { success: false, error: 'Spam detected', code: 'FORM-SPAM-001' };
+    return { success: false, error: 'Spam detected', code: 'FORM-HONEY-001' };
   }
 
   // 2. Validate
   const parsed = contactSchema.safeParse(raw);
   if (!parsed.success) {
-    return { success: false, error: parsed.error.issues[0].message, code: 'FORM-VALIDATION-001' };
+    return { success: false, error: parsed.error.issues[0].message, code: 'FORM-ZOD-003' };
   }
 
   const data = parsed.data;
@@ -68,12 +68,12 @@ export async function handleFormSubmission(
   if (env.TURNSTILE_SECRET_KEY) {
     const token = data['cf-turnstile-response'];
     if (!token) {
-      return { success: false, error: 'Security check failed — please try again', code: 'FORM-TURNSTILE-001' };
+      return { success: false, error: 'Security check failed — please try again', code: 'TURN-TOKEN-001' };
     }
     const ip = request.headers.get('CF-Connecting-IP') || undefined;
     const valid = await verifyTurnstile(token, env.TURNSTILE_SECRET_KEY, ip);
     if (!valid) {
-      return { success: false, error: 'Security check failed', code: 'FORM-TURNSTILE-001' };
+      return { success: false, error: 'Security check failed', code: 'TURN-VERIFY-001' };
     }
   }
 
@@ -81,13 +81,13 @@ export async function handleFormSubmission(
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
   const rateResult = await checkRateLimit(env.RATE_LIMIT_KV, ip);
   if (!rateResult.allowed) {
-    return { success: false, error: 'Too many requests. Please try again later.', code: 'FORM-RATE-001' };
+    return { success: false, error: 'Too many requests. Please try again later.', code: 'HTTP-429-001' };
   }
 
   // 5. Dedupe
   const dupe = await isDuplicate(env.RATE_LIMIT_KV, data.email, 'contact');
   if (dupe) {
-    return { success: false, error: 'Duplicate submission detected', code: 'FORM-DUPE-001' };
+    return { success: false, error: 'Duplicate submission detected', code: 'FORM-SUBMIT-003' };
   }
 
   // 6. Sanitize (including UTM params to prevent Sheets formula injection).

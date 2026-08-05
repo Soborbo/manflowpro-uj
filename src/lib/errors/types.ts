@@ -1,35 +1,43 @@
-export type Severity = 'low' | 'medium' | 'high' | 'critical';
+// Fleet-standard error types — mirrors the soborbo-error-pipeline notifier's
+// vocabulary. Severity is resolved by the notifier from its own codes.ts; the
+// local catalogue (codes.ts here) is the type-safe reference for producers.
+
+export type Severity = 'INFO' | 'WARN' | 'ERROR' | 'CRITICAL';
+
+export type UserImpact = 'none' | 'degraded' | 'blocked';
 
 export interface ErrorCodeDef {
-  code: string;
-  message: string;
   severity: Severity;
   retryable: boolean;
-  userImpact: boolean;
+  userImpact: UserImpact;
+  message: string;
+  /**
+   * Context fields REQUIRED when logging this code. Missing ones are noted
+   * by the consumer, not enforced at the call site.
+   */
+  requiredContext?: string[];
 }
 
-export interface ErrorReport {
+/**
+ * The payload shape the tracker sends to /api/error-log and server code emits
+ * via `console.error(JSON.stringify(...))`. The Tail Worker keys off the
+ * `__pipeline: 'error'` marker.
+ */
+export interface ErrorPipelinePayload {
+  __pipeline: 'error';
+  siteId?: string;
   code: string;
   message: string;
-  severity: Severity;
-  source: string;
   url: string;
-  timestamp: string;
+  source: string;
   context?: Record<string, unknown>;
   stack?: string;
-  userAgent?: string;
   sessionId?: string;
-}
-
-export interface CatcherConfig {
-  endpoint: string;
-  maxReportsPerSession?: number;
-  dedupeWindowMs?: number;
-  offlineQueueMax?: number;
-}
-
-export interface ServerTrackerConfig {
-  sheetsId?: string;
-  alertEmail?: string;
-  alertSeverity?: Severity;
+  requestId?: string;
+  userAgent?: string;
+  viewport?: string;
+  connection?: string;
+  fingerprint: string;
+  ts: string;
+  pageLoadedAgo?: number;
 }

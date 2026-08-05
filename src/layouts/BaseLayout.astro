@@ -130,5 +130,14 @@ const ogImageUrl = ogImage.startsWith('http') ? ogImage : `${config.url.replace(
   {!isContactPage && (
     <slot name="cta-overlays" />
   )}
+
+  <!-- Error pipeline: client JS errors → sendBeacon → /api/error-log → Tail Worker -->
+  <script>
+    import { initErrorTracker } from '../lib/errors/client-init';
+    initErrorTracker({
+      siteId: import.meta.env.PUBLIC_SITE_ID || 'unknown',
+      endpoint: '/api/error-log',
+    });
+  </script>
 </body>
 </html>
