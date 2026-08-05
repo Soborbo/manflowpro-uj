@@ -7,6 +7,7 @@ import StickyMobileCTA from '../../components/cta/StickyMobileCTA.astro';
 import BlogPostList from '../../components/sections/BlogPostList.astro';
 import FinalCTA from '../../components/sections/FinalCTA.astro';
 import { config } from '../../config';
+import { t } from '../../i18n/utils';
 import Breadcrumbs from '../../components/navigation/Breadcrumbs.astro';
 import { collectionPageSchema, trail } from '../../config/jsonld';
 import { sortedPosts } from '../../data/blog';
@@ -27,8 +28,12 @@ const posts = sortedPosts().map(post => ({
 // One array, two consumers: the visible trail below and the BreadcrumbList.
 const crumbs = trail.blog();
 
+// The SAME t() value feeds the CollectionPage name and the visible H1 below —
+// schema/page parity by construction, not by keeping two strings in sync.
+const pageHeading = t('blog.pageHeading');
+
 const schema = collectionPageSchema(config, {
-  name: 'Blog',
+  name: pageHeading,
   path: '/blog/',
   items: posts.map(p => ({ name: p.title, url: `/blog/${p.slug}/` })),
   crumbs,
@@ -36,8 +41,8 @@ const schema = collectionPageSchema(config, {
 ---
 
 <BaseLayout
-  title="Blog — Moving Tips & Guides"
-  description={`Moving tips, guides, and advice from ${config.name}. Practical help for your next house or office move.`}
+  title={t('blog.pageTitle')}
+  description={t('blog.metaDescription')}
   canonicalPath="/blog/"
   schema={schema}
 >
@@ -46,17 +51,17 @@ const schema = collectionPageSchema(config, {
   <Breadcrumbs crumbs={crumbs} />
 
   <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
-    <h1 class="text-3xl sm:text-4xl font-extrabold text-[var(--color-dark)] text-center mb-4">Moving Tips &amp; Guides</h1>
+    <h1 class="text-3xl sm:text-4xl font-extrabold text-[var(--color-dark)] text-center mb-4">{pageHeading}</h1>
     <p class="text-lg text-gray-600 text-center max-w-2xl mx-auto mb-12">
-      Practical advice and tips to make your move easier.
+      {t('blog.pageIntro')}
     </p>
   </section>
 
   <!-- BlogPostList defaults its heading to t('blog.heading'), which is the H1
        one section above; the list gets its own label so the page has one H1
        and no repeated heading text. -->
-  <BlogPostList heading="Latest Articles" posts={posts} />
-  <FinalCTA heading="Need Help With Your Move?" description="Get a free quote and let us take the stress out of moving." />
+  <BlogPostList heading={t('blog.latestArticles')} posts={posts} />
+  <FinalCTA heading={t('blog.finalCtaHeading')} description={t('blog.finalCtaDescription')} />
 
   <Footer slot="footer" />
 

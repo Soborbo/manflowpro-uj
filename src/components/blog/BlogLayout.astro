@@ -139,7 +139,7 @@ const formattedModified = lastModified ? new Date(lastModified).toLocaleDateStri
     <!-- TOC Sidebar -->
     <aside class="hidden lg:block">
       <div class="sticky top-[calc(var(--header-h)+15px)] space-y-6" style="max-height: calc(100dvh - var(--header-h) - 30px); overflow-y: auto;">
-        <nav class="bg-[var(--color-light)] rounded-xl p-5" aria-label="Table of contents" data-toc>
+        <nav class="bg-[var(--color-light)] rounded-xl p-5" aria-label={t('a11y.tableOfContents')} data-toc>
           <h3 class="font-semibold text-sm text-[var(--color-dark)] mb-3">{t('toc.heading')}</h3>
           <ul class="space-y-2 text-sm" id="toc-list"></ul>
         </nav>

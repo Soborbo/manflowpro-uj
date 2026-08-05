@@ -40,7 +40,7 @@ const dateFormat: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', 
 
 <BaseLayout
   title={`${person.name} — ${person.jobTitle || person.role}`}
-  description={person.bio || `${person.name} is the ${person.role} at ${config.name}.`}
+  description={person.bio || t('author.metaDescription', { name: person.name, role: person.role })}
   canonicalPath={`/author/${person.slug}/`}
   schema={schema}
 >
@@ -68,7 +68,7 @@ const dateFormat: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', 
         <div class="flex justify-center gap-4 mt-4">
           {profileLinks.map(url => (
             <a href={url} target="_blank" rel="noopener noreferrer" class="text-sm text-[var(--color-primary-600)] hover:underline">
-              {url.includes('linkedin') ? 'LinkedIn' : url.includes('company-information') ? 'Companies House' : 'Profile'}
+              {url.includes('linkedin') ? 'LinkedIn' : url.includes('company-information') ? 'Companies House' : t('author.profileLink')}
             </a>
           ))}
         </div>
@@ -105,12 +105,12 @@ const dateFormat: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', 
           ))}
         </ul>
       ) : (
-        <p class="text-center text-gray-500">Blog posts by {person.name} will appear here.</p>
+        <p class="text-center text-gray-500">{t('author.noPosts', { name: person.name })}</p>
       )}
     </div>
   </SectionWrapper>
 
-  <FinalCTA heading="Questions? Get in Touch" description="We are always happy to help. Request a callback and we will get back to you." />
+  <FinalCTA heading={t('author.ctaHeading')} description={t('author.ctaDescription')} />
 
   <Footer slot="footer" />
 

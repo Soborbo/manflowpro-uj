@@ -12,8 +12,8 @@ import { t } from '../i18n/utils';
 ---
 
 <BaseLayout
-  title="Page Not Found"
-  description="The page you're looking for doesn't exist."
+  title={t('notFound.heading')}
+  description={t('notFound.metaDescription')}
   robots="noindex,nofollow"
 >
   <Header slot="header" />
@@ -28,13 +28,13 @@ import { t } from '../i18n/utils';
       <Button href={config.forms.quotePath} variant="outline" size="lg">{config.cta.primary}</Button>
     </div>
 
-    <nav class="mt-12" aria-label="Quick navigation">
-      <p class="text-sm text-gray-500 mb-4">Or try one of these:</p>
+    <nav class="mt-12" aria-label={t('a11y.quickNavigation')}>
+      <p class="text-sm text-gray-500 mb-4">{t('notFound.tryThese')}</p>
       <div class="flex flex-wrap justify-center gap-3">
-        <a href="/services/" class="text-sm text-[var(--color-primary-600)] hover:underline">Services</a>
-        <a href="/areas/" class="text-sm text-[var(--color-primary-600)] hover:underline">Areas</a>
-        <a href="/about/" class="text-sm text-[var(--color-primary-600)] hover:underline">About</a>
-        <a href="/blog/" class="text-sm text-[var(--color-primary-600)] hover:underline">Blog</a>
+        <a href="/services/" class="text-sm text-[var(--color-primary-600)] hover:underline">{t('nav.services')}</a>
+        <a href="/areas/" class="text-sm text-[var(--color-primary-600)] hover:underline">{t('nav.areas')}</a>
+        <a href="/about/" class="text-sm text-[var(--color-primary-600)] hover:underline">{t('nav.about')}</a>
+        <a href="/blog/" class="text-sm text-[var(--color-primary-600)] hover:underline">{t('nav.blog')}</a>
       </div>
     </nav>
   </section>

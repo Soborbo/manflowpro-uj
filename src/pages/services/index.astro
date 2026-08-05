@@ -11,6 +11,7 @@ import Credentials from '../../components/sections/Credentials.astro';
 import FAQ from '../../components/sections/FAQ.astro';
 import FinalCTA from '../../components/sections/FinalCTA.astro';
 import { config } from '../../config';
+import { t, tArray } from '../../i18n/utils';
 import Breadcrumbs from '../../components/navigation/Breadcrumbs.astro';
 import { collectionPageSchema, faqSchema, trail } from '../../config/jsonld';
 
@@ -20,7 +21,8 @@ export const prerender = true;
 const crumbs = trail.services();
 
 const schema = collectionPageSchema(config, {
-  name: 'Our Services',
+  // SAME t() value ServicesRoster renders as its visible H2 — schema/page parity.
+  name: t('servicesRoster.heading'),
   path: '/services/',
   items: config.services.map(s => ({ name: s.name, url: `/services/${s.slug}/` })),
   crumbs,
@@ -28,16 +30,20 @@ const schema = collectionPageSchema(config, {
 
 // The answer lists whatever config.services actually holds — a hardcoded list
 // silently goes stale the moment a site adds or drops a service.
+// Intl.ListFormat supplies the locale's own conjunction ("and"/"és"/…), so the
+// glue word never has to live in code or in a translation key.
 const serviceList = config.services.map(s => s.name.toLowerCase());
-const servicesSentence = serviceList.length > 1
-  ? `${serviceList.slice(0, -1).join(', ')} and ${serviceList[serviceList.length - 1]}`
-  : serviceList[0];
+const servicesSentence = new Intl.ListFormat(config.locale, {
+  style: 'long',
+  type: 'conjunction',
+}).format(serviceList);
 
-const serviceFaqs = [
-  { question: 'What removal services do you offer?', answer: `We offer ${servicesSentence} across ${config.address.city} and ${config.address.region}.` },
-  { question: 'Can I combine services?', answer: 'Absolutely. Most of our customers combine removals with our packing service. We can also arrange storage if you need it.' },
-  { question: 'Do you offer free quotes?', answer: `Yes, all our quotes are free and no-obligation — a fixed price that will not change. We come back to you ${config.forms.responseSla}.` },
-];
+// FAQ parity rule: the schema receives the SAME array the page renders.
+const serviceFaqs = tArray<{ question: string; answer: string }>('services.hubFaqs', {
+  servicesSentence,
+  city: config.address.city,
+  region: config.address.region,
+});
 
 // The hub renders these questions visibly, so they get marked up like every
 // other FAQ on the site.
@@ -45,19 +51,19 @@ const serviceFaqs = [
 ---
 
 <BaseLayout
-  title={`Removal Services in ${config.address.city}`}
-  description={`Professional removal services in ${config.address.city}. House removals, office moves, packing, storage and more. Free quotes, fixed prices.`}
+  title={t('services.hubTitle', { city: config.address.city })}
+  description={t('services.hubDescription', { city: config.address.city })}
   canonicalPath="/services/"
   schema={schema}
 >
   <Header slot="header" />
 
   <Hero
-    headline="our removal services"
-    title="Everything You Need for a Stress-Free Move"
-    description="From full house removals to single-item moves, we have got you covered."
+    headline={t('services.hubHeroEyebrow')}
+    title={t('services.hubHeroTitle')}
+    description={t('services.hubHeroDescription')}
     heroImage="/images/services-hero.jpg"
-    heroAlt={`${config.name} fleet ready for removal services in ${config.address.city}`}
+    heroAlt={t('services.hubHeroAlt', { city: config.address.city })}
   />
   <UspStrip />
   <!-- Below the hero, exactly as on the area pages: a trail above it would

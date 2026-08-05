@@ -186,10 +186,13 @@ Cross-pollinated from painlessremovals + olcsokontenerhaz + trapezlemezes + beau
   with no fbc/fbp — silently.
 - **Canonical dataLayer names** (= Serverside events.json / GTM container):
   `contact_form_submitted`, `quote_calculator_{opened,step_completed,option_selected,submitted}`,
-  `phone_number_clicked`, `form_abandoned`, `scroll_depth`,
-  `attribution_selected`, `attribution_skipped`. `src/lib/tracking/events.ts`
-  is the ONLY place allowed to name an event, so a GTM trigger matches exactly
-  one producer. `event_id` is always the server-returned UUID. Never push PII.
+  `phone_number_clicked`, `callback_click`, `form_abandoned`, `scroll_depth`,
+  `attribution_selected`, `attribution_skipped` (+ `whatsapp_clicked`, newer
+  than the original container vocabulary — add a GTM trigger to act on it).
+  `src/lib/tracking/events.ts` is the ONLY place allowed to name an event, so
+  a GTM trigger matches exactly one producer; a global delegated listener
+  measures every `tel:`/`wa.me` link with no per-component wiring.
+  `event_id` is always the server-returned UUID. Never push PII.
 - **Forms**: email typo autocorrect (client+server, `email-typos.ts`),
   postcode→settlement autofill (`postcode-lookup.ts`: HU /postcodes.json,
   GB postcodes.io), phone normalised in schema, Turnstile verified server-side.
@@ -254,8 +257,13 @@ a trail the reader cannot see is what the structured-data general guidelines
 forbid. `sameAs` edges are filtered through `isConfigured()`, so a template
 placeholder never ships as an identity claim pointing at a 404.
 
-Known TODOs: migrate raw `<img>`s to `<Picture>`, HU i18n strings, why-us
-section, CRM `attached:true` CAPI gap.
+Known TODOs: card/benefit `<img>`s → `<Picture>` (heroes are done — the
+asset-images resolver maps `/images/<path>` to its `src/assets` master),
+why-us section, CRM `attached:true` CAPI gap, a funnel-specific exit prompt
+on /quote/ (the generic overlays deliberately stay off form pages).
+
+See CLAUDE.md for the invariant canon, the new-site runbook and the
+`.claude/skills` catalogue (`/new-site`, `/translate-site`, `/deploy-site`…).
 
 ## Security posture (deliberate, not an oversight)
 

@@ -60,6 +60,14 @@
     "description": "Get a fixed-price quote in under a minute. No surprises, no hidden fees."
   },
   "about": {
+    "title": "About Us — Family-Run Since {foundedYear}",
+    "metaDescription": "{companyName} is a family-run removal company serving {city} since {foundedYear}. Fully insured, BAR accredited, over 10,000 moves.",
+    "heroEyebrow": "about {companyName}",
+    "heroTitle": "{city}'s Most Trusted Removal Team",
+    "heroDescription": "Family-run since {foundedYear}. Over 10,000 successful moves and counting.",
+    "heroAlt": "{companyName} team photo",
+    "ctaHeading": "Want to Work With Us?",
+    "ctaDescription": "Get a free, no-obligation quote and see why thousands of {city} families trust us with their move.",
     "heading": "About Us",
     "originHeading": "How It All Started",
     "timelineHeading": "Our Journey",
@@ -68,6 +76,8 @@
     "credentialsHeading": "Our Credentials"
   },
   "contact": {
+    "title": "Contact Us — Request a Callback",
+    "metaDescription": "Talk to {companyName} about your move. Call {phone} or request a callback — we reply {sla}, free and no obligation.",
     "heading": "Get in Touch",
     "subtitle": "We typically reply {sla}.",
     "infoHeading": "Contact Information",
@@ -109,6 +119,10 @@
       "goToStep": "Back to step {step}"
     },
     "resumeToast": "Welcome back — we saved your answers, carry on where you left off.",
+    "address": {
+      "city": "Town or city",
+      "street": "Street and number"
+    },
     "contact": {
       "heading": "Where shall we send your quote?",
       "name": "Your name",
@@ -148,6 +162,8 @@
     }
   },
   "thankYou": {
+    "title": "Thank You",
+    "metaDescription": "Your quote request has been received.",
     "heading": "Thank You!",
     "message": "Your callback request has been received.",
     "responseTime": "We'll be in touch {sla}.",
@@ -162,6 +178,9 @@
   },
   "areas": {
     "heading": "Areas We Cover",
+    "hubTitle": "Removals Across {region}",
+    "hubDescription": "{companyName} covers {areaList} and the wider {region}. Fixed prices, fully insured, free quote {sla}.",
+    "hubIntro": "We know every road, parking zone, and narrow staircase across {region}. Wherever you are moving, we have been there before.",
     "faqHeading": "What Do {area} Residents Ask Us?",
     "nearbyHeading": "Nearby Areas",
     "ctaHeading": "Ready to Move in {area}?",
@@ -183,6 +202,26 @@
   },
   "services": {
     "hubHeading": "Our Services",
+    "hubTitle": "Removal Services in {city}",
+    "hubDescription": "Professional removal services in {city}. House removals, office moves, packing, storage and more. Free quotes, fixed prices.",
+    "hubHeroEyebrow": "our removal services",
+    "hubHeroTitle": "Everything You Need for a Stress-Free Move",
+    "hubHeroDescription": "From full house removals to single-item moves, we have got you covered.",
+    "hubHeroAlt": "{companyName} fleet ready for removal services in {city}",
+    "hubFaqs": [
+      {
+        "question": "What removal services do you offer?",
+        "answer": "We offer {servicesSentence} across {city} and {region}."
+      },
+      {
+        "question": "Can I combine services?",
+        "answer": "Absolutely. Most of our customers combine removals with our packing service. We can also arrange storage if you need it."
+      },
+      {
+        "question": "Do you offer free quotes?",
+        "answer": "Yes, all our quotes are free and no-obligation — a fixed price that will not change. We come back to you {sla}."
+      }
+    ],
     "relatedHeading": "Related Services",
     "processHeading": "How We Do It",
     "pricingHeading": "Pricing",
@@ -194,6 +233,13 @@
     "areasCoveredHeading": "Areas We Cover"
   },
   "blog": {
+    "pageTitle": "Blog — Moving Tips & Guides",
+    "metaDescription": "Moving tips, guides, and advice from {companyName}. Practical help for your next house or office move.",
+    "pageHeading": "Moving Tips & Guides",
+    "pageIntro": "Practical advice and tips to make your move easier.",
+    "latestArticles": "Latest Articles",
+    "finalCtaHeading": "Need Help With Your Move?",
+    "finalCtaDescription": "Get a free quote and let us take the stress out of moving.",
     "heading": "Blog",
     "readMore": "Read more",
     "publishedOn": "Published on",
@@ -206,7 +252,12 @@
   "author": {
     "heading": "About the Author",
     "articlesHeading": "Published Articles",
-    "expertiseHeading": "Areas of Expertise"
+    "expertiseHeading": "Areas of Expertise",
+    "metaDescription": "{name} is the {role} at {companyName}.",
+    "profileLink": "Profile",
+    "noPosts": "Blog posts by {name} will appear here.",
+    "ctaHeading": "Questions? Get in Touch",
+    "ctaDescription": "We are always happy to help. Request a callback and we will get back to you."
   },
   "footer": {
     "copyright": "© {year} {companyName}. All rights reserved.",
@@ -219,8 +270,10 @@
   },
   "notFound": {
     "heading": "Page Not Found",
+    "metaDescription": "The page you're looking for doesn't exist.",
     "message": "Sorry, we couldn't find the page you're looking for.",
-    "cta": "Go to Homepage"
+    "cta": "Go to Homepage",
+    "tryThese": "Or try one of these:"
   },
   "exitIntent": {
     "heading": "Wait — before you go",
@@ -255,7 +308,10 @@
     "closeContactCard": "Close contact card",
     "openContactCard": "Open contact card",
     "closePopup": "Close popup",
-    "quickContact": "Quick contact"
+    "quickContact": "Quick contact",
+    "quickNavigation": "Quick navigation",
+    "tableOfContents": "Table of contents",
+    "visitSocial": "Visit us on {platform}"
   },
   "whatsapp": {
     "prefill": "Hi! I'd like a quote please."

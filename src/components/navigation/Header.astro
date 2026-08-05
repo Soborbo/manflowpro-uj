@@ -22,7 +22,7 @@ const navLinks = [
     </a>
 
     <!-- Desktop Nav -->
-    <nav class="hidden lg:flex items-center gap-8" aria-label="Main navigation">
+    <nav class="hidden lg:flex items-center gap-8" aria-label={t('a11y.mainNavigation')}>
       {navLinks.map(link => (
         <a
           href={link.href}
@@ -67,7 +67,7 @@ const navLinks = [
         class="p-2 text-gray-700"
         aria-expanded="false"
         aria-controls="mobile-menu"
-        aria-label="Open menu"
+        aria-label={t('a11y.openMenu')}
         data-hamburger
       >
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -88,14 +88,14 @@ const navLinks = [
     <a href="/" aria-label={config.name}>
       <img src={config.assets.logo} alt={config.name} width="160" height="40" class="h-10 w-auto" />
     </a>
-    <button class="p-2 text-gray-700" aria-label="Close menu" data-hamburger-close>
+    <button class="p-2 text-gray-700" aria-label={t('a11y.closeMenu')} data-hamburger-close>
       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
       </svg>
     </button>
   </div>
 
-  <nav class="px-4 py-8 space-y-4" aria-label="Mobile navigation">
+  <nav class="px-4 py-8 space-y-4" aria-label={t('a11y.mobileNavigation')}>
     {navLinks.map(link => (
       <a
         href={link.href}

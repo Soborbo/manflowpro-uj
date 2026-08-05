@@ -39,7 +39,7 @@ const socialIcons: Record<string, string> = {
                 target="_blank"
                 rel="noopener noreferrer"
                 class="text-gray-400 hover:text-white transition-colors"
-                aria-label={`Visit us on ${platform.charAt(0).toUpperCase() + platform.slice(1)}`}
+                aria-label={t('a11y.visitSocial', { platform: platform.charAt(0).toUpperCase() + platform.slice(1) })}
               >
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
                   <Fragment set:html={socialIcons[platform]} />

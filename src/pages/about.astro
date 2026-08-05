@@ -15,6 +15,7 @@ import Credentials from '../components/sections/Credentials.astro';
 import Testimonials from '../components/sections/Testimonials.astro';
 import FinalCTA from '../components/sections/FinalCTA.astro';
 import { config } from '../config';
+import { t } from '../i18n/utils';
 import Breadcrumbs from '../components/navigation/Breadcrumbs.astro';
 import { aboutPageSchema, trail } from '../config/jsonld';
 
@@ -44,8 +45,8 @@ const originContent = `<p>It started with a Bedford TK van and a strong back. In
 ---
 
 <BaseLayout
-  title={`About Us — Family-Run Since ${config.foundedYear}`}
-  description={`${config.name} is a family-run removal company serving ${config.address.city} since ${config.foundedYear}. Fully insured, BAR accredited, over 10,000 moves.`}
+  title={t('about.title', { foundedYear: config.foundedYear })}
+  description={t('about.metaDescription', { city: config.address.city, foundedYear: config.foundedYear })}
   canonicalPath="/about/"
   schema={schema}
   ogImage="/images/og/about-og.jpg"
@@ -54,11 +55,11 @@ const originContent = `<p>It started with a Bedford TK van and a strong back. In
   <Header slot="header" />
 
   <Hero
-    headline={`about ${config.name.toLowerCase()}`}
-    title={`${config.address.city}'s Most Trusted Removal Team`}
-    description={`Family-run since ${config.foundedYear}. Over 10,000 successful moves and counting.`}
+    headline={t('about.heroEyebrow', { companyName: config.name.toLowerCase() })}
+    title={t('about.heroTitle', { city: config.address.city })}
+    description={t('about.heroDescription', { foundedYear: config.foundedYear })}
     heroImage="/images/about-hero.jpg"
-    heroAlt={`${config.name} team photo`}
+    heroAlt={t('about.heroAlt')}
     showReviews={false}
   />
   <UspStrip />
@@ -71,7 +72,7 @@ const originContent = `<p>It started with a Bedford TK van and a strong back. In
   <TeamGrid />
   <Credentials />
   <Testimonials columns={2} />
-  <FinalCTA heading="Want to Work With Us?" description="Get a free, no-obligation quote and see why thousands of Bristol families trust us with their move." />
+  <FinalCTA heading={t('about.ctaHeading')} description={t('about.ctaDescription', { city: config.address.city })} />
 
   <Footer slot="footer" />
 
