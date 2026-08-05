@@ -25,7 +25,7 @@ const {
 const primaryReview = config.reviews.find(r => r.primary) || config.reviews[0];
 ---
 
-<section class="hero relative overflow-hidden" style="max-height: calc(100vh - var(--header-h) - 60px)">
+<section class="hero relative overflow-hidden">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center py-8 lg:py-12">
 
@@ -63,12 +63,20 @@ const primaryReview = config.reviews.find(r => r.primary) || config.reviews[0];
 
       <!-- Image side -->
       <div class="order-1 lg:order-2 relative">
+        <!--
+          Desktop rule: the hero image must always END ABOVE THE FOLD. The
+          max-height caps the image at the viewport minus the header and the
+          section's vertical padding (py-12 = 6rem) plus breathing room; when
+          the cap kicks in, object-cover crops instead of distorting. Never
+          reintroduce a max-height + overflow clip on the <section> — that
+          cuts content mid-element instead of resizing the image.
+        -->
         <img
           src={heroImage}
           alt={heroAlt}
           loading="eager"
           fetchpriority="high"
-          class="w-full rounded-2xl object-cover aspect-square lg:aspect-[4/3]"
+          class="w-full rounded-2xl object-cover aspect-square lg:aspect-[4/3] lg:max-h-[calc(100vh-var(--header-h)-10rem)]"
         />
 
         {showReviews && primaryReview && (

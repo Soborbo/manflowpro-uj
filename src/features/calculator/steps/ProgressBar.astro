@@ -1,0 +1,317 @@
+---
+/**
+ * ProgressBar - Step Progress Indicator
+ *
+ * Shows current progress through calculator steps.
+ * - Numbered steps
+ * - Current step centered when progress bar is too wide
+ * - Click to navigate BACK (not forward)
+ * - Result page is NOT a step in the progress bar
+ */
+
+export interface Props {
+  /** Current step (1-based) */
+  current: number;
+  /** Total number of steps (excluding result) */
+  total: number;
+  /** Step labels (optional) */
+  labels?: string[];
+  /** Allow clicking to navigate */
+  clickable?: boolean;
+  /** Allow clicking to navigate BACK (default: true) */
+  allowBackward?: boolean;
+  /** Allow clicking to navigate forward (should be false) */
+  allowForward?: boolean;
+  /** Calculator base path */
+  basePath?: string;
+  /** Step IDs for navigation */
+  stepIds?: string[];
+  /** Show step numbers in circles */
+  showNumbers?: boolean;
+  /** Center current step when too wide */
+  centerCurrent?: boolean;
+  /** Brand/primary color */
+  brandColor?: string;
+  /** Additional classes */
+  class?: string;
+}
+
+const {
+  current,
+  total,
+  labels,
+  clickable = true,
+  allowBackward = true,
+  allowForward = false,
+  basePath = '',
+  stepIds = [],
+  showNumbers = true,
+  centerCurrent = true,
+  brandColor = 'var(--color-primary, #2563eb)',
+  class: className,
+} = Astro.props;
+
+const percentage = Math.round((current / total) * 100);
+---
+
+<nav
+  class:list={['calculator-progress', className]}
+  style={`--brand-color: ${brandColor};`}
+  aria-label="Kalkulátor lépések"
+  data-center-current={centerCurrent}
+  data-current-step={current}
+>
+  {/* Progress bar */}
+  <div class="progress-bar-container">
+    <div class="progress-bar-track">
+      <div
+        class="progress-bar-fill"
+        style={`width: ${percentage}%`}
+        role="progressbar"
+        aria-valuenow={current}
+        aria-valuemin={1}
+        aria-valuemax={total}
+      />
+    </div>
+  </div>
+
+  {/* Step indicators - scrollable if needed */}
+  <div class="steps-container">
+    <div class="steps-wrapper">
+      {Array.from({ length: total }, (_, i) => {
+        const stepNum = i + 1;
+        const isCompleted = stepNum < current;
+        const isCurrent = stepNum === current;
+        // Navigation logic: back if allowBackward, forward if allowForward
+        const canNavigateBack = clickable && allowBackward && stepNum < current;
+        const canNavigateForward = clickable && allowForward && stepNum > current;
+        const canNavigate = canNavigateBack || canNavigateForward;
+        const stepId = stepIds[i] || `step-${stepNum}`;
+        const href = canNavigate ? `${basePath}/${stepId}` : undefined;
+
+        return (
+          <div
+            class:list={['step-item', { 'is-current': isCurrent }]}
+            data-step={stepNum}
+          >
+            {canNavigate ? (
+              <a
+                href={href}
+                class="step-circle step-completed"
+                aria-label={labels?.[i] || `Vissza a ${stepNum}. lépéshez`}
+              >
+                {showNumbers ? (
+                  stepNum
+                ) : (
+                  <svg class="step-check" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                  </svg>
+                )}
+              </a>
+            ) : (
+              <span
+                class:list={[
+                  'step-circle',
+                  {
+                    'step-current': isCurrent,
+                    'step-completed': isCompleted && !canNavigate,
+                    'step-pending': !isCompleted && !isCurrent,
+                  },
+                ]}
+                aria-current={isCurrent ? 'step' : undefined}
+              >
+                {showNumbers ? stepNum : (isCompleted ? '✓' : stepNum)}
+              </span>
+            )}
+
+            {labels?.[i] && (
+              <span
+                class:list={[
+                  'step-label',
+                  {
+                    'step-label-current': isCurrent,
+                    'step-label-completed': isCompleted,
+                  },
+                ]}
+              >
+                {labels[i]}
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  </div>
+
+  {/* Step counter */}
+  <p class="step-counter">
+    {current}. lépés / {total}
+  </p>
+</nav>
+
+<script>
+  // Center current step if progress bar is too wide
+  document.addEventListener('DOMContentLoaded', () => {
+    const progressBars = document.querySelectorAll<HTMLElement>('.calculator-progress');
+
+    progressBars.forEach((nav) => {
+      const shouldCenter = nav.dataset.centerCurrent === 'true';
+      const currentStep = parseInt(nav.dataset.currentStep || '1', 10);
+
+      if (!shouldCenter) return;
+
+      const container = nav.querySelector<HTMLElement>('.steps-container');
+      const wrapper = nav.querySelector<HTMLElement>('.steps-wrapper');
+      const currentItem = nav.querySelector<HTMLElement>('.step-item.is-current');
+
+      if (!container || !wrapper || !currentItem) return;
+
+      // Check if content overflows
+      if (wrapper.scrollWidth > container.clientWidth) {
+        // Center the current step
+        const containerWidth = container.clientWidth;
+        const itemLeft = currentItem.offsetLeft;
+        const itemWidth = currentItem.offsetWidth;
+        const scrollTo = itemLeft - (containerWidth / 2) + (itemWidth / 2);
+
+        container.scrollTo({
+          left: Math.max(0, scrollTo),
+          behavior: 'smooth',
+        });
+      }
+    });
+  });
+</script>
+
+<style>
+  .calculator-progress {
+    width: 100%;
+  }
+
+  .progress-bar-container {
+    margin-bottom: 1rem;
+  }
+
+  .progress-bar-track {
+    height: 0.5rem;
+    background: #e5e7eb;
+    border-radius: 9999px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--brand-color);
+    transition: width 0.3s ease-out;
+  }
+
+  /* Steps container - scrollable on mobile */
+  .steps-container {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 0.5rem 0;
+  }
+
+  .steps-container::-webkit-scrollbar {
+    display: none;
+  }
+
+  .steps-wrapper {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: max-content;
+  }
+
+  .step-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+  }
+
+  .step-circle {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: all 0.2s ease;
+    text-decoration: none;
+  }
+
+  .step-current {
+    background: var(--brand-color);
+    color: white;
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2);
+  }
+
+  .step-completed {
+    background: var(--brand-color);
+    color: white;
+  }
+
+  a.step-completed:hover {
+    filter: brightness(1.1);
+    transform: scale(1.05);
+  }
+
+  .step-pending {
+    background: #e5e7eb;
+    color: #9ca3af;
+    cursor: not-allowed;
+  }
+
+  .step-check {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .step-label {
+    font-size: 0.75rem;
+    color: #6b7280;
+    text-align: center;
+    max-width: 80px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .step-label-current {
+    color: var(--brand-color);
+    font-weight: 500;
+  }
+
+  .step-label-completed {
+    color: #374151;
+  }
+
+  .step-counter {
+    margin-top: 1rem;
+    text-align: center;
+    font-size: 0.875rem;
+    color: #6b7280;
+  }
+
+  /* Desktop: larger circles */
+  @media (min-width: 768px) {
+    .step-circle {
+      width: 3rem;
+      height: 3rem;
+      font-size: 1rem;
+    }
+
+    .step-label {
+      font-size: 0.8125rem;
+    }
+
+    .steps-wrapper {
+      gap: 1rem;
+    }
+  }
+</style>

@@ -11,7 +11,10 @@
     "check": "astro check",
     "cf-typegen": "wrangler types",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "check:api-keys": "tsx scripts/check-api-keys.ts",
+    "check:og-images": "tsx scripts/check-og-images.ts",
+    "check:performance": "tsx scripts/check-performance.ts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.1.7",
