@@ -9,8 +9,13 @@ import BlogLayout from '../../components/blog/BlogLayout.astro';
 import { config } from '../../config/siteConfig.example';
 import { articleSchema } from '../../config/schema';
 
-// Placeholder — in production, from Content Collections
-const posts = [
+export const prerender = true;
+
+// Placeholder — in production, from Content Collections.
+// The list lives inside getStaticPaths because Astro runs it in an isolated
+// scope: frontmatter consts outside the function are not visible here.
+export function getStaticPaths() {
+  const posts = [
   {
     slug: 'home-removals-guide',
     title: 'home removals guide for bristol & bath',
@@ -42,11 +47,8 @@ const posts = [
 <p>On the day itself, have a bag packed with essentials: phone charger, kettle, tea, toilet paper, and a change of clothes. You will thank yourself later.</p>
 <p>Leave the heavy lifting to the professionals. Our crew knows how to handle everything from pianos to fish tanks, and our insurance covers every item.</p>`,
   },
-];
+  ];
 
-export const prerender = true;
-
-export function getStaticPaths() {
   return posts.map(post => ({
     params: { slug: post.slug },
     props: { post },
