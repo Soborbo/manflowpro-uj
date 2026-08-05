@@ -103,6 +103,9 @@ export const siteConfigSchema = z.object({
     logo:      z.string(),
     logoDark:  z.string().optional(),
     favicon:   z.string().optional(),
+    // Raster fallback (≥48px, ideally 96x96) — SERP favicons are far more
+    // reliable from a PNG than from the SVG alone.
+    faviconPng: z.string().optional(),
     ogImage:   z.string(),
     ogWidth:   z.number().default(1200),
     ogHeight:  z.number().default(630),
@@ -111,6 +114,10 @@ export const siteConfigSchema = z.object({
 
   // ── SEO ─────────────────────────────────────────
   seo: z.object({
+    // Homepage <title> WITHOUT the template suffix. Falls back to tagline —
+    // but a tagline that names the brand doubles it once the template appends
+    // the brand again, so give the homepage its own ~55-char title.
+    homeTitle:          z.string().optional(),
     titleTemplate:      z.string().default('%s | Company Name'),
     defaultRobots:      z.string().default('index,follow'),
     twitterCard:        z.enum(['summary', 'summary_large_image']).default('summary_large_image'),

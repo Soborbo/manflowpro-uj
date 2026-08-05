@@ -324,7 +324,7 @@ const turnstileEnabled = isConfigured(config.forms.turnstileSiteKey);
           // server returns. A response without one is a submission the server
           // discarded (honeypot); a FORM-SUBMIT-003 is a lead that was already
           // counted, and Meta would dedup the repeat but GA4 would not. No PII
-          // is pushed to the dataLayer (CLAUDE.md §15).
+          // is pushed to the dataLayer (CLAUDE.md invariant 4).
           if (result.eventId && result.code !== 'FORM-SUBMIT-003') {
             pushContactConversion({ eventId: result.eventId, formId: 'contact' });
           }

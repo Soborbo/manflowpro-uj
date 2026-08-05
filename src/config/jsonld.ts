@@ -14,6 +14,8 @@
  */
 
 import { isConfigured, type SiteConfig } from './site.schema';
+import { t } from '../i18n/utils';
+import { ogImagePath } from '../lib/og-paths';
 
 // ── ROUTES ──────────────────────────────────────
 
@@ -38,15 +40,17 @@ export const routes = {
 
 /**
  * Breadcrumb labels. Google requires JSON-LD breadcrumbs to agree with the ones
- * rendered on the page.
+ * rendered on the page. Routed through t() (nav.* keys) — these feed BOTH the
+ * BreadcrumbList markup and the visible trail, so hardcoded English here put
+ * "Home / Areas" into every non-English site's UI and SERP breadcrumb line.
  */
 const CRUMB = {
-  home:     'Home',
-  areas:    'Areas',
-  services: 'Services',
-  blog:     'Blog',
-  about:    'About',
-  contact:  'Contact',
+  home:     t('nav.home'),
+  areas:    t('nav.areas'),
+  services: t('nav.services'),
+  blog:     t('nav.blog'),
+  about:    t('nav.about'),
+  contact:  t('nav.contact'),
 } as const;
 
 export interface Crumb {
@@ -205,6 +209,19 @@ function buildImage(config: SiteConfig) {
   };
 }
 
+/**
+ * The three aspect ratios Google's Article/LocalBusiness guidance asks for
+ * (16:9, 4:3, 1:1). `npm run images` already generates exactly these for every
+ * page hero — they were sitting unused in public/images/og.
+ */
+function buildImageVariants(config: SiteConfig, ogSlug: string): string[] {
+  return [
+    fullUrl(config, ogImagePath(ogSlug, 'schema-16')),
+    fullUrl(config, ogImagePath(ogSlug, 'schema-4')),
+    fullUrl(config, ogImagePath(ogSlug, 'schema-1')),
+  ];
+}
+
 /** knowsAbout derived from services — no manual config needed */
 function buildKnowsAbout(config: SiteConfig): string[] {
   return config.services.map(s => s.serviceType || s.name);
@@ -264,7 +281,7 @@ function buildAreaServed(config: SiteConfig) {
 function buildOfferCatalog(config: SiteConfig) {
   return {
     '@type': 'OfferCatalog',
-    name: 'Services',
+    name: t('nav.services'),
     itemListElement: config.services.map(s => ({
       '@type': 'Offer',
       itemOffered: {
@@ -310,7 +327,9 @@ export function homepageSchema(config: SiteConfig) {
         ...(geo && { geo }),
         ...(config.googleMapsCid && { hasMap: config.googleMapsCid }),
         logo: buildLogo(config),
-        image: buildImage(config),
+        // 16:9 / 4:3 / 1:1 variants (Google's recommendation), falling back to
+        // the OG master as the last entry.
+        image: [...buildImageVariants(config, 'home'), buildImage(config)],
         ...(config.assets.heroImage && {
           photo: { '@type': 'ImageObject', url: fullUrl(config, config.assets.heroImage) },
         }),
@@ -335,7 +354,15 @@ export function homepageSchema(config: SiteConfig) {
           },
         }),
         ...(featuredPerson && {
-          founder: { '@id': id(config, routes.author(featuredPerson.slug), 'person') },
+          // Minimal inline stub, not a bare @id reference: Google parses per
+          // page, and the full Person entity only exists on /author/{slug}/ —
+          // a reference alone is an empty node here.
+          founder: {
+            '@type': 'Person',
+            '@id': id(config, routes.author(featuredPerson.slug), 'person'),
+            name: featuredPerson.name,
+            url: fullUrl(config, routes.author(featuredPerson.slug)),
+          },
         }),
       },
       {
@@ -393,6 +420,12 @@ export function personSchema(config: SiteConfig, personSlug: string) {
           },
         }),
         knowsAbout: buildKnowsAbout(config),
+        ...(person.credentials.length > 0 && {
+          hasCredential: person.credentials.map(name => ({
+            '@type': 'EducationalOccupationalCredential',
+            name,
+          })),
+        }),
         ...(realUrls(person.sameAs).length > 0 && { sameAs: realUrls(person.sameAs) }),
       },
     ],
@@ -607,6 +640,8 @@ export function articleSchema(
     authorSlug: string;
     description?: string;
     image?: string;
+    /** OG-pipeline slug (e.g. `blog-<slug>`) — emits the 16:9/4:3/1:1 array. */
+    ogSlug?: string;
     type?: 'Article' | 'BlogPosting' | 'NewsArticle';
   },
 ) {
@@ -630,12 +665,15 @@ export function articleSchema(
         datePublished: article.datePublished,
         dateModified: article.dateModified,
         ...(article.description && { description: article.description }),
-        ...(article.image && {
-          image: { '@type': 'ImageObject', url: fullUrl(config, article.image) },
-        }),
+        ...(article.ogSlug
+          ? { image: buildImageVariants(config, article.ogSlug) }
+          : article.image && {
+              image: { '@type': 'ImageObject', url: fullUrl(config, article.image) },
+            }),
         author: { '@id': personId },
         publisher: { '@id': businessId },
         isPartOf: { '@id': websiteId },
+        mainEntityOfPage: { '@type': 'WebPage', '@id': fullUrl(config, postPath) },
       },
       breadcrumbSchema(config, trail.post(article.headline, article.slug)),
     ],

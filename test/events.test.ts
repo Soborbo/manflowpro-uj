@@ -93,7 +93,7 @@ describe('consent gate', () => {
 });
 
 describe('pushLeadConversion', () => {
-  it('omits value AND currency entirely when there is no positive value (CLAUDE.md §3)', () => {
+  it('omits value AND currency entirely when there is no positive value (CLAUDE.md invariant 3)', () => {
     const layer = setup();
     pushLeadConversion({ eventId: 'e1', formId: 'contact' });
     expect(layer).toHaveLength(1);
@@ -132,7 +132,7 @@ describe('pushLeadConversion', () => {
     expect(layer[0]).toMatchObject({ calculator_name: 'removals' });
   });
 
-  it('NEVER puts PII (hashed or raw) on the dataLayer (CLAUDE.md §15)', () => {
+  it('NEVER puts PII (hashed or raw) on the dataLayer (CLAUDE.md invariant 4)', () => {
     const layer = setup();
     pushLeadConversion({ eventId: 'e1', formId: 'contact', value: 250, currency: 'GBP' });
     const json = JSON.stringify(layer[0]);

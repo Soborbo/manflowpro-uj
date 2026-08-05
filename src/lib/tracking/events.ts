@@ -65,7 +65,7 @@ export function trackAttributionSkipped(): void {
 // ── CONVERSIONS ──
 //
 // The dataLayer carries EVENT METADATA ONLY — never PII, not even hashed
-// (CLAUDE.md §15). Advanced Matching happens on the SERVER leg: the API route
+// (CLAUDE.md invariant 4). Advanced Matching happens on the SERVER leg: the API route
 // forwards name/email/phone to the CRM signed webhook, and the CRM hashes and
 // dispatches to the gateway using the SAME event_id these events carry, so the
 // browser Pixel event and the server CAPI event deduplicate.
@@ -97,7 +97,7 @@ export function pushLeadConversion(data: {
     marketing_consent: hasMarketingConsent(),
   };
   if (data.calculatorName) event.calculator_name = data.calculatorName;
-  // CLAUDE.md §3: omit `value` entirely when there is none, and `currency` is
+  // CLAUDE.md invariant 3: omit `value` entirely when there is none, and `currency` is
   // mandatory whenever `value` is present. NEVER push value:0 — Meta logs it as
   // a real amount and skews ROAS. Currency comes from the caller (site config),
   // never hardcoded, so a non-GBP site is not silently mislabelled.

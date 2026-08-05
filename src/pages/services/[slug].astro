@@ -14,60 +14,75 @@ import PricingTable from '../../components/sections/PricingTable.astro';
 import Testimonials from '../../components/sections/Testimonials.astro';
 import FAQ from '../../components/sections/FAQ.astro';
 import RelatedServices from '../../components/sections/RelatedServices.astro';
+import AreasCovered from '../../components/sections/AreasCovered.astro';
 import FinalCTA from '../../components/sections/FinalCTA.astro';
 import { config } from '../../config';
 import Breadcrumbs from '../../components/navigation/Breadcrumbs.astro';
 import { serviceSchema, faqSchema, trail } from '../../config/jsonld';
+import { getCollection, render } from 'astro:content';
+import { t } from '../../i18n/utils';
 
 export const prerender = true;
 
-export function getStaticPaths() {
+export async function getStaticPaths() {
+  // Routes still come from config (nav, footer and JSON-LD offer catalog all
+  // derive from the same array); the collection supplies what each page SAYS.
+  const entries = await getCollection('services');
+  const bySlug = new Map(entries.map(entry => [entry.id, entry]));
+
+  // THE GUARD — doorway-page insurance. A slug added to config.services
+  // without an authored entry must fail the build, not ship another
+  // interpolated clone of the same body.
+  const missing = config.services.filter(s => !bySlug.has(s.slug));
+  if (missing.length > 0) {
+    throw new Error(
+      'Missing service content: every slug in config.services needs an authored entry.\n' +
+        missing.map(s => `  - src/content/services/${s.slug}.md (for "${s.name}")`).join('\n') +
+        '\nWrite the entry (unique intro, benefits, process, pricing, FAQs and body) before adding the service.',
+    );
+  }
+
   return config.services.map(service => ({
     params: { slug: service.slug },
-    props: { service },
+    props: { service, entry: bySlug.get(service.slug)! },
   }));
 }
 
-const { service } = Astro.props;
+const { service, entry } = Astro.props;
+const { Content } = await render(entry);
+
 const schema = serviceSchema(config, service.slug);
 // Same array the BreadcrumbList in `schema` is built from.
 const crumbs = trail.service(service.name, service.slug);
-const serviceName = service.name.toLowerCase();
 
-// Placeholder content — in production, this comes from Content Collections.
-// Every response-time claim interpolates config.forms.responseSla; the site's
-// promise is written down once.
-const serviceFaqs = [
-  { question: `How much does ${serviceName} cost?`, answer: `Our ${serviceName} prices start from a competitive rate and we always provide fixed-price quotes with no hidden fees.` },
-  { question: `How do I book ${serviceName}?`, answer: `Simply fill in our quick quote form or give us a call. We typically respond ${config.forms.responseSla}.` },
-  { question: 'Are you insured?', answer: 'Yes, we carry full goods-in-transit and public liability insurance covering every item we handle.' },
-];
+// FAQ parity rule: the schema receives the SAME array the page renders.
+const serviceFaqs = entry.data.faqs;
 (schema['@graph'] as unknown[]).push(faqSchema(serviceFaqs));
 
-const processSteps = [
-  { title: 'Initial Enquiry', description: 'Tell us what you need and we will come back with a fixed price.' },
-  { title: 'Planning', description: 'We sort the logistics — access, parking, timing.' },
-  { title: 'The Day', description: 'Our crew arrives on time, handles everything with care.' },
-  { title: 'All Done', description: 'Everything in its place, no damage, no surprises.' },
-];
+// Content supplies the copy; the page fills in the image conventions so an
+// entry only needs to override them when a bespoke asset exists.
+const benefits = entry.data.benefits.map((item, i) => ({
+  title: item.title,
+  description: item.description,
+  image: item.image ?? `/images/services/${service.slug}-detail-${i + 1}.jpg`,
+  imageAlt: item.imageAlt ?? `${service.name} — ${item.title}`,
+}));
 
-// Placeholder guide prices — replaced per site. They exist so the highest-intent
-// page carries a price anchor and the funnel CTA that turns it into a real quote.
-const pricingRows = [
-  { service: 'Small move — 1 bed flat',      price: 'From £350', note: '2 crew, half day' },
-  { service: 'Medium move — 2-3 bed house',  price: 'From £550', note: '3 crew, full day' },
-  { service: 'Large move — 4+ bed house',    price: 'From £850', note: '4 crew, full day' },
-];
+// Collection schema says {label, price, note?}; PricingTable renders {service, ...}.
+const pricingRows = entry.data.pricingRows.map(row => ({
+  service: row.label,
+  price: row.price,
+  note: row.note,
+}));
 
-// The six services shared one 36-character meta description, so the
-// highest-commercial-intent pages on the site were near-identical in the SERP.
-const metaDescription =
-  `${service.shortDescription} Fixed-price ${serviceName} in ${config.address.city} — ` +
-  `fully insured, free quote confirmed ${config.forms.responseSla}.`;
+const pageTitle =
+  entry.data.title ??
+  t('services.pageTitle', { service: service.name, city: config.address.city });
+const metaDescription = entry.data.metaDescription;
 ---
 
 <BaseLayout
-  title={`${service.name} in ${config.address.city}`}
+  title={pageTitle}
   description={metaDescription}
   canonicalPath={`/services/${service.slug}/`}
   schema={schema}
@@ -77,30 +92,43 @@ const metaDescription =
   <Header slot="header" />
 
   <Hero
-    headline={`${service.name.toLowerCase()} in ${config.address.city.toLowerCase()}`}
+    headline={t('services.heroEyebrow', {
+      service: service.name.toLowerCase(),
+      city: config.address.city.toLowerCase(),
+    })}
     title={service.name}
-    description={service.shortDescription}
+    description={entry.data.intro}
     heroImage={`/images/services/${service.slug}.jpg`}
-    heroAlt={`${service.name} by ${config.name} in ${config.address.city}`}
+    heroAlt={t('services.heroAlt', { service: service.name, city: config.address.city })}
   />
   <UspStrip />
   <!-- Below the hero, exactly as on the area pages: a trail above it would
        push the hero image past the fold. -->
   <Breadcrumbs crumbs={crumbs} />
+
+  <!-- Unique editorial body from the collection entry — the reason this page
+       is not a doorway page. -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+    <article class="prose mx-auto">
+      <Content />
+    </article>
+  </section>
+
   <ProblemSolution />
-  <CheckeredBenefits items={[
-    { title: 'Professional Equipment', description: 'We bring the right tools for every job. Furniture blankets, straps, trolleys, and specialist equipment where needed.', image: `/images/services/${service.slug}-detail-1.jpg`, imageAlt: `${service.name} equipment` },
-    { title: 'Experienced Crew', description: 'Our team has been doing this for years. They know how to handle everything from antique furniture to office IT equipment.', image: `/images/services/${service.slug}-detail-2.jpg`, imageAlt: `${config.name} crew during ${service.name.toLowerCase()}` },
-  ]} />
-  <ProcessSteps steps={processSteps} />
+  <CheckeredBenefits items={benefits} />
+  <ProcessSteps steps={entry.data.processSteps} />
   <PricingTable
-    heading={`${service.name} Prices`}
+    heading={t('services.pricingTableHeading', { service: service.name })}
     rows={pricingRows}
-    disclaimer={`Guide prices for ${serviceName} in ${config.address.city}. Your fixed price is confirmed after a free survey — no obligation.`}
+    disclaimer={t('services.pricingDisclaimer', {
+      service: service.name.toLowerCase(),
+      city: config.address.city,
+    })}
   />
   <Testimonials columns={2} filterService={service.slug} />
   <FAQ faqs={serviceFaqs} />
   <RelatedServices excludeSlug={service.slug} />
+  <AreasCovered />
   <FinalCTA />
 
   <Footer slot="footer" />

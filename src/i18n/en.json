@@ -166,13 +166,32 @@
     "nearbyHeading": "Nearby Areas",
     "ctaHeading": "Ready to Move in {area}?",
     "ctaDescription": "Get a fixed-price quote for your {area} move in about a minute. Free, no obligation.",
-    "factBoxHeading": "Quick Area Guide"
+    "factBoxHeading": "Quick Area Guide",
+    "pageTitle": "Removals in {area}",
+    "heroSubtitle": "Local expertise, careful handling, and fixed prices for every move in {area}.",
+    "heroAlt": "House removal by {companyName} in {area}",
+    "localNoteHeading": "Good to Know in {area}",
+    "factBox": {
+      "locationSection": "Location",
+      "postcode": "Postcode",
+      "county": "County",
+      "typicalSection": "Typical Move",
+      "crewSize": "Crew size",
+      "duration": "Duration",
+      "priceFrom": "Price from"
+    }
   },
   "services": {
     "hubHeading": "Our Services",
     "relatedHeading": "Related Services",
     "processHeading": "How We Do It",
-    "pricingHeading": "Pricing"
+    "pricingHeading": "Pricing",
+    "pageTitle": "{service} in {city}",
+    "heroEyebrow": "{service} in {city}",
+    "heroAlt": "{service} by {companyName} in {city}",
+    "pricingTableHeading": "{service} Prices",
+    "pricingDisclaimer": "Guide prices for {service} in {city}. Your fixed price is confirmed after a free survey — no obligation.",
+    "areasCoveredHeading": "Areas We Cover"
   },
   "blog": {
     "heading": "Blog",

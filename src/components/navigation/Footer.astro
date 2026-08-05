@@ -25,9 +25,9 @@ const socialIcons: Record<string, string> = {
       <!-- Col 1: Logo + Description + Social -->
       <div>
         {config.assets.logoDark ? (
-          <img src={config.assets.logoDark} alt={config.name} class="h-10 w-auto mb-4" />
+          <img src={config.assets.logoDark} alt={config.name} width="160" height="40" class="h-10 w-auto mb-4" />
         ) : (
-          <img src={config.assets.logo} alt={config.name} class="h-10 w-auto mb-4 brightness-0 invert" />
+          <img src={config.assets.logo} alt={config.name} width="160" height="40" class="h-10 w-auto mb-4 brightness-0 invert" />
         )}
         <p class="text-sm text-gray-400 mb-6">{config.tagline}</p>
         <div class="flex gap-4">

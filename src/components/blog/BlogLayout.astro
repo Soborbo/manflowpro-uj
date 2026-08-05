@@ -6,6 +6,8 @@ import Button from '../ui/Button.astro';
 import AuthorBox from '../sections/AuthorBox.astro';
 import ReadingProgressBar from '../sections/ReadingProgressBar.astro';
 import FAQ from '../sections/FAQ.astro';
+import Picture from '../images/Picture.astro';
+import { assetImage } from '../../lib/asset-images';
 
 interface FAQItem { question: string; answer: string; }
 interface CrossLink { title: string; href: string; description: string; }
@@ -30,6 +32,9 @@ const {
   faqs = [], crossLinks = [],
 } = Astro.props;
 
+// src/assets master → responsive Picture; no master → raw public <img>.
+const heroMaster = assetImage(heroImage);
+
 const dateFormat: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' };
 const formattedDate = new Date(publishDate).toLocaleDateString(config.locale, dateFormat);
 const formattedModified = lastModified ? new Date(lastModified).toLocaleDateString(config.locale, dateFormat) : null;
@@ -48,19 +53,45 @@ const formattedModified = lastModified ? new Date(lastModified).toLocaleDateStri
         <Button href={config.forms.quotePath} variant="primary" size="lg" dataCta="blog-hero-cta">{config.cta.primary}</Button>
       </div>
       <div>
-        <img
-          src={heroImage}
-          alt={heroAlt}
-          width="1200"
-          height="750"
-          loading="eager"
-          fetchpriority="high"
-          class="w-full rounded-2xl object-cover aspect-[16/10]"
-        />
+        {heroMaster ? (
+          <Picture
+            src={heroMaster}
+            alt={heroAlt}
+            pattern="HALF"
+            lcp={true}
+            noAspectRatio={true}
+            class="hero-picture w-full rounded-2xl overflow-hidden aspect-[16/10]"
+          />
+        ) : (
+          <img
+            src={heroImage}
+            alt={heroAlt}
+            width="1200"
+            height="750"
+            loading="eager"
+            fetchpriority="high"
+            class="w-full rounded-2xl object-cover aspect-[16/10]"
+          />
+        )}
       </div>
     </div>
   </div>
 </section>
+
+<style>
+  /* Aspect utilities live on the wrapper; the generated <picture>/<img>
+     fill it. */
+  .hero-picture :global(picture) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .hero-picture :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>
 
 <UspStrip />
 

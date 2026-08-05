@@ -31,6 +31,8 @@ const schema = articleSchema(config, {
   authorSlug: post.authorSlug,
   description: post.description,
   image: post.heroImage,
+  // Emits the 16:9/4:3/1:1 image array the OG pipeline already generates.
+  ogSlug: `blog-${post.slug}`,
   type: 'BlogPosting',
 });
 
@@ -64,6 +66,7 @@ const crossLinks = [
   twitterImage={`/images/og/blog-${post.slug}-twitter.jpg`}
   ogType="article"
   articlePublishedTime={post.publishDate}
+  articleModifiedTime={post.lastModified}
   articleAuthor={config.people.find(p => p.slug === post.authorSlug)?.name}
 >
   <Header slot="header" />

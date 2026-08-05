@@ -1,9 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /api/
-
-# /thank-you/ is deliberately NOT disallowed: it sends `noindex,follow`, and a
-# crawler blocked here can never read that tag — a shared conversion URL would
-# then still be eligible for a reference-only listing. Crawl it, obey the meta.
-
-Sitemap: https://painlessremovals.co.uk/sitemap-index.xml

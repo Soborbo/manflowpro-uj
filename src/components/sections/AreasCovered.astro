@@ -1,0 +1,39 @@
+---
+import { config } from '../../config';
+import { t } from '../../i18n/utils';
+import SectionWrapper from '../ui/SectionWrapper.astro';
+
+/**
+ * Service → area internal-linking block. Before this existed, the
+ * service↔area mesh lived only in the footer; on the pages where the
+ * intent is highest it deserves an in-content block.
+ */
+interface Props {
+  heading?: string;
+}
+
+const { heading = t('services.areasCoveredHeading') } = Astro.props;
+
+// Featured areas lead; sort() is stable, so config order holds within each group.
+const areas = [...config.areas].sort(
+  (a, b) => Number(b.featured ?? false) - Number(a.featured ?? false),
+);
+---
+
+<SectionWrapper id="areas-covered" background="white">
+  <h2 class="text-2xl font-bold text-[var(--color-dark)] text-center mb-8">{heading}</h2>
+
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 max-w-4xl mx-auto">
+    {areas.map(area => (
+      <a
+        href={`/areas/${area.slug}/`}
+        class="block bg-white rounded-lg p-4 text-center border border-gray-100 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
+      >
+        <span class="font-semibold text-[var(--color-dark)]">{area.name}</span>
+        {area.county && area.county !== area.name && (
+          <span class="block text-xs text-gray-500 mt-0.5">{area.county}</span>
+        )}
+      </a>
+    ))}
+  </div>
+</SectionWrapper>

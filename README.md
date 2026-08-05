@@ -26,7 +26,7 @@ form submit ──▶ /api/contact ──▶ backend validates, saves, forwards 
 ```
 
 - **Browser leg** (`src/lib/tracking/events.ts`): pushes **event metadata only**
-  to the dataLayer — never PII, not even hashed (CLAUDE.md §15). It fires
+  to the dataLayer — never PII, not even hashed (CLAUDE.md invariant 4). It fires
   **only after** the backend confirms a real, saved, non-spam submission, using
   the `eventId` the server returns, so the Pixel event and the server CAPI event
   deduplicate.

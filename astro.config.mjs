@@ -9,6 +9,8 @@ import sitemap from '@astrojs/sitemap';
 // `url`/`seo.canonicalBase` are read — value rules are enforced by the barrel
 // the moment any page module imports it.
 import { config as siteConfig } from './src/config/site.config.js';
+// Pure data module (no imports) — safe inside the config loader.
+import { posts as blogPosts } from './src/data/blog.js';
 
 /**
  * wrangler.jsonc is JSON with comments and is the canonical home of the
@@ -74,10 +76,16 @@ const SITE_ID =
   process.env.PUBLIC_SITE_ID || wrangler.vars?.PUBLIC_SITE_ID || wrangler.name || 'unknown';
 
 /**
- * Paths kept out of the sitemap. Prefix-matched, never substring-matched: a
+ * Paths kept out of the sitemap — derived from the SAME config fields that
+ * decide where these pages live, so renaming a thank-you path can't leak a
+ * noindex'd URL into the sitemap. Prefix-matched, never substring-matched: a
  * substring rule would silently drop e.g. /blog/privacy-tips/.
  */
-const SITEMAP_EXCLUDED_PREFIXES = ['/thank-you', '/privacy', '/terms'];
+const SITEMAP_EXCLUDED_PREFIXES = [
+  siteConfig.forms?.thankYouPath || '/thank-you/',
+  siteConfig.legal?.privacyPolicyPath || '/privacy/',
+  siteConfig.legal?.termsPath || '/terms/',
+].map((p) => p.replace(/\/$/, ''));
 
 export default defineConfig({
   output: 'server',
@@ -121,6 +129,20 @@ export default defineConfig({
         return !SITEMAP_EXCLUDED_PREFIXES.some(
           (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
         );
+      },
+      // Cheap crawl-scheduling signal: blog entries carry real dates, so at
+      // least those pages get a truthful <lastmod>. Everything else is omitted
+      // rather than stamped with a build date that would claim daily changes.
+      serialize: (item) => {
+        let pathname;
+        try {
+          pathname = new URL(item.url).pathname;
+        } catch {
+          return item;
+        }
+        const post = blogPosts.find((p) => pathname === `/blog/${p.slug}/`);
+        if (post) item.lastmod = post.lastModified || post.publishDate;
+        return item;
       },
     }),
   ],

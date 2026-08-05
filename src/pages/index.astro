@@ -43,7 +43,7 @@ const schema = homepageSchema(config);
 ---
 
 <BaseLayout
-  title={config.tagline}
+  title={config.seo.homeTitle || config.tagline}
   description={config.description}
   canonicalPath="/"
   schema={schema}

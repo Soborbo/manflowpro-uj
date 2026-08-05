@@ -3,6 +3,8 @@ import { config } from '../../config';
 import { t } from '../../i18n/utils';
 import Button from '../ui/Button.astro';
 import ReviewCounter from '../ui/ReviewCounter.astro';
+import Picture from '../images/Picture.astro';
+import { assetImage } from '../../lib/asset-images';
 
 interface Props {
   headline?: string;
@@ -23,6 +25,11 @@ const {
 } = Astro.props;
 
 const primaryReview = config.reviews.find(r => r.primary) || config.reviews[0];
+
+// The src/assets master, when one mirrors the public path — Picture derives
+// AVIF/WebP + srcset from it. No master → raw public <img> fallback, so a
+// clone that skipped the asset step still renders.
+const heroMaster = assetImage(heroImage);
 ---
 
 <section class="hero relative overflow-hidden">
@@ -93,15 +100,26 @@ const primaryReview = config.reviews.find(r => r.primary) || config.reviews[0];
           reintroduce a max-height + overflow clip on the <section> — that
           cuts content mid-element instead of resizing the image.
         -->
-        <img
-          src={heroImage}
-          alt={heroAlt}
-          width="1200"
-          height="900"
-          loading="eager"
-          fetchpriority="high"
-          class="w-full rounded-2xl object-cover aspect-square lg:aspect-[4/3] lg:max-h-[calc(100vh-var(--header-h)-10rem)]"
-        />
+        {heroMaster ? (
+          <Picture
+            src={heroMaster}
+            alt={heroAlt}
+            pattern="HALF"
+            lcp={true}
+            noAspectRatio={true}
+            class="hero-picture w-full rounded-2xl overflow-hidden aspect-square lg:aspect-[4/3] lg:max-h-[calc(100vh-var(--header-h)-10rem)]"
+          />
+        ) : (
+          <img
+            src={heroImage}
+            alt={heroAlt}
+            width="1200"
+            height="900"
+            loading="eager"
+            fetchpriority="high"
+            class="w-full rounded-2xl object-cover aspect-square lg:aspect-[4/3] lg:max-h-[calc(100vh-var(--header-h)-10rem)]"
+          />
+        )}
 
         {/* Mobile-only: image renders first there, so this is the above-fold
             proof. On desktop the linked text row sits next to the CTAs and a
@@ -119,3 +137,18 @@ const primaryReview = config.reviews.find(r => r.primary) || config.reviews[0];
     </div>
   </div>
 </section>
+
+<style>
+  /* The Tailwind aspect/max-h utilities live on the wrapper (they implement
+     the hero-above-fold cap); the generated <picture>/<img> just fill it. */
+  .hero-picture :global(picture) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .hero-picture :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>
