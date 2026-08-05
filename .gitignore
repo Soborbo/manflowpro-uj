@@ -7,3 +7,7 @@ dist/
 *.log
 .wrangler/
 .image-cache.json
+
+# Script-generated image variants + OG images (npm run images; build regenerates)
+public/img/
+public/images/og/

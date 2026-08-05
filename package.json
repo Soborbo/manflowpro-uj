@@ -4,17 +4,18 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "npm run images && astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "images": "tsx scripts/optimize-images.ts",
+    "images": "node scripts/optimize-images.mjs && tsx scripts/generate-og-images.ts",
     "check": "astro check",
     "cf-typegen": "wrangler types",
     "test": "vitest run",
     "test:watch": "vitest",
     "check:api-keys": "tsx scripts/check-api-keys.ts",
     "check:og-images": "tsx scripts/check-og-images.ts",
-    "check:performance": "tsx scripts/check-performance.ts"
+    "check:performance": "tsx scripts/check-performance.ts",
+    "images:force": "node scripts/optimize-images.mjs --force && tsx scripts/generate-og-images.ts --force"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.1.7",

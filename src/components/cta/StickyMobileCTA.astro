@@ -51,7 +51,7 @@ import { config } from '../../config/siteConfig.example';
       if (mql.matches) {
         document.body.style.paddingBottom = `${height}px`;
       }
-    }, 5000);
+    }, 6000); // 6s delay — fleet convention (olcsokontenerhaz reference)
 
     handleMobileBar(mql.matches);
     mql.addEventListener('change', (e) => handleMobileBar(e.matches));

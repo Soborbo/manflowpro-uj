@@ -32,28 +32,42 @@ import Button from '../ui/Button.astro';
 </div>
 
 <script>
+  // Smart header (painlessremovals/trapezlemezes pattern):
+  //   scroll DOWN past the trigger → the nav slides away, the CTA bar slides in
+  //   scroll UP → the CTA bar slides away, the normal nav slides back in
+  //   near the top → natural nav, no CTA bar
   const stickyHeader = document.querySelector('[data-sticky-cta]') as HTMLElement | null;
+  const siteHeader = document.querySelector('[data-site-header]') as HTMLElement | null;
   if (stickyHeader && !document.body.dataset.contactPage) {
-    let lastScrollY = 0;
-    let hasTriggered = false;
-    let scrollingDown = true;
+    const TRIGGER_Y = 400;
+    const JITTER = 8;
+    let lastScrollY = window.scrollY;
+
+    const setCta = (visible: boolean) => {
+      stickyHeader.classList.toggle('-translate-y-full', !visible);
+      stickyHeader.setAttribute('aria-hidden', visible ? 'false' : 'true');
+      const ctaBtn = stickyHeader.querySelector('[data-cta]') as HTMLElement;
+      if (ctaBtn) ctaBtn.tabIndex = visible ? 0 : -1;
+    };
+    const setNav = (visible: boolean) => {
+      if (siteHeader) siteHeader.classList.toggle('-translate-y-full', !visible);
+    };
 
     window.addEventListener('scroll', () => {
       const currentY = window.scrollY;
-      scrollingDown = currentY > lastScrollY;
+      const delta = currentY - lastScrollY;
+      if (Math.abs(delta) < JITTER) return;
+      const scrollingDown = delta > 0;
 
-      if (scrollingDown && (currentY > 800 || hasTriggered)) {
-        hasTriggered = true;
-        stickyHeader.classList.remove('-translate-y-full');
-        stickyHeader.setAttribute('aria-hidden', 'false');
-        // Enable tab focus on CTA
-        const ctaBtn = stickyHeader.querySelector('[data-cta]') as HTMLElement;
-        if (ctaBtn) ctaBtn.tabIndex = 0;
-      } else if (!scrollingDown) {
-        stickyHeader.classList.add('-translate-y-full');
-        stickyHeader.setAttribute('aria-hidden', 'true');
-        const ctaBtn = stickyHeader.querySelector('[data-cta]') as HTMLElement;
-        if (ctaBtn) ctaBtn.tabIndex = -1;
+      if (currentY <= TRIGGER_Y) {
+        setNav(true);
+        setCta(false);
+      } else if (scrollingDown) {
+        setNav(false);
+        setCta(true);
+      } else {
+        setCta(false);
+        setNav(true);
       }
 
       lastScrollY = currentY;

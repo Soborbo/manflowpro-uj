@@ -74,6 +74,8 @@ const schema = articleSchema(config, {
   description={post.description}
   canonicalPath={`/blog/${post.slug}/`}
   schema={schema}
+  ogImage={`/images/og/blog-${post.slug}-og.jpg`}
+  twitterImage={`/images/og/blog-${post.slug}-twitter.jpg`}
   ogType="article"
   articlePublishedTime={post.publishDate}
   articleAuthor={config.people.find(p => p.slug === post.authorSlug)?.name}
