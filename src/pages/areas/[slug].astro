@@ -12,6 +12,8 @@ import AuthorBox from '../../components/sections/AuthorBox.astro';
 import { config } from '../../config/siteConfig.example';
 import { areaServiceSchema, faqSchema } from '../../config/schema';
 
+export const prerender = true;
+
 export function getStaticPaths() {
   return config.areas.map(area => ({
     params: { slug: area.slug },

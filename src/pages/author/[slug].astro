@@ -11,6 +11,8 @@ import { config } from '../../config/siteConfig.example';
 import { personSchema, breadcrumbSchema } from '../../config/schema';
 import { t } from '../../i18n/utils';
 
+export const prerender = true;
+
 export function getStaticPaths() {
   return config.people.map(person => ({
     params: { slug: person.slug },
