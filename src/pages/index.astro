@@ -14,6 +14,7 @@ import HowItWorks from '../components/sections/HowItWorks.astro';
 import Testimonials from '../components/sections/Testimonials.astro';
 import ServicesRoster from '../components/sections/ServicesRoster.astro';
 import FAQ from '../components/sections/FAQ.astro';
+import Credentials from '../components/sections/Credentials.astro';
 import FinalCTA from '../components/sections/FinalCTA.astro';
 import { config } from '../config';
 import { homepageSchema, faqSchema } from '../config/jsonld';
@@ -60,6 +61,9 @@ const schema = homepageSchema(config);
   <Testimonials columns={2} />
   <ServicesRoster />
   <FAQ faqs={homepageFaqs} />
+  {/* Third-party accreditation right before the closing ask — the page most
+      ad/SEO traffic lands on was the only key page NOT showing the badges. */}
+  <Credentials />
   <FinalCTA />
 
   <Footer slot="footer" />

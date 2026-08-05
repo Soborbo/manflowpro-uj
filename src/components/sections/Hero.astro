@@ -37,17 +37,35 @@ const primaryReview = config.reviews.find(r => r.primary) || config.reviews[0];
         </h1>
         <p class="text-lg text-gray-600 mb-6 max-w-lg">{description}</p>
 
-        <div class="flex flex-col sm:flex-row gap-3 mb-6">
+        {config.cta.priceAnchor && (
+          <p class="text-base font-semibold text-[var(--color-dark)] mb-4">
+            {config.cta.priceAnchor}
+          </p>
+        )}
+
+        <div class="flex flex-col sm:flex-row gap-3 mb-2">
           <Button href={config.forms.quotePath} variant="primary" size="lg" dataCta="hero-primary">
             {config.cta.primary}
           </Button>
+          {/* Desktop shows the NUMBER (a tel: click is a dead end there — the
+              number itself is the call to action); mobile keeps the verb. */}
           <Button href={`tel:${config.contact.phone}`} variant="outline" size="lg" dataCta="hero-secondary">
-            {config.cta.secondary}
+            <span class="sm:hidden">{config.cta.secondary}</span>
+            <span class="hidden sm:inline">{config.contact.phoneDisplay}</span>
           </Button>
         </div>
 
+        {/* Risk reversal under the highest-traffic CTA on the site — the same
+            reassurance every other CTA block already renders. */}
+        <p class="text-sm text-gray-500 mb-6">{config.cta.riskReversal}</p>
+
         {showReviews && primaryReview && (
-          <div class="flex items-center gap-2 text-sm">
+          <a
+            href={primaryReview.url}
+            target="_blank"
+            rel="noopener nofollow"
+            class="inline-flex items-center gap-2 text-sm hover:opacity-80 transition-opacity"
+          >
             <div class="flex text-[var(--color-accent-500)]" role="img" aria-label={`${primaryReview.rating}/5`}>
               {Array.from({ length: 5 }).map(() => (
                 <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
@@ -58,10 +76,10 @@ const primaryReview = config.reviews.find(r => r.primary) || config.reviews[0];
             {/* The rating is the trust signal — it renders statically. Only the
                 review COUNT counts up. */}
             <span class="font-bold text-[var(--color-dark)]">{primaryReview.rating}</span>
-            <span class="text-gray-500">
-              from <ReviewCounter targetNumber={primaryReview.count} /> {primaryReview.platform} reviews
+            <span class="text-gray-500 underline decoration-dotted underline-offset-2">
+              {t('hero.reviewsPrefix')} <ReviewCounter targetNumber={primaryReview.count} /> {primaryReview.platform} {t('hero.reviewsSuffix')}
             </span>
-          </div>
+          </a>
         )}
       </div>
 
@@ -85,8 +103,11 @@ const primaryReview = config.reviews.find(r => r.primary) || config.reviews[0];
           class="w-full rounded-2xl object-cover aspect-square lg:aspect-[4/3] lg:max-h-[calc(100vh-var(--header-h)-10rem)]"
         />
 
+        {/* Mobile-only: image renders first there, so this is the above-fold
+            proof. On desktop the linked text row sits next to the CTAs and a
+            second identical badge is pure duplication. */}
         {showReviews && primaryReview && (
-          <div class="absolute bottom-4 right-4 flex items-center gap-2 bg-white/95 backdrop-blur-sm rounded-xl px-3 py-2 shadow-lg">
+          <div class="lg:hidden absolute bottom-4 right-4 flex items-center gap-2 bg-white/95 backdrop-blur-sm rounded-xl px-3 py-2 shadow-lg">
             <svg class="w-4 h-4 text-[var(--color-accent-500)]" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
               <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
             </svg>

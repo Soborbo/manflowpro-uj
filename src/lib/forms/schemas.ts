@@ -60,6 +60,11 @@ export const contactSchema = z.object({
   message: z.string().max(2000).optional(),
   consent: z.literal('on', { message: t('form.errors.consentRequired') }),
 
+  // Callback requests (quote-result CTA) run the same pipeline but get their
+  // own dedupe scope, admin-email theme and formId — without this a callback
+  // sent right after the quote POST would be swallowed as a duplicate.
+  request_type: z.enum(['regular', 'callback']).optional(),
+
   // Hidden fields
   website: z.string().max(0).optional(), // honeypot
   // Gateway hard limit is 40 chars — anything longer sails through the CRM

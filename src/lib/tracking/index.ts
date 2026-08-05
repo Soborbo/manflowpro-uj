@@ -25,12 +25,13 @@ export {
   trackAttributionSkipped,
   trackPhoneClick,
   trackCallbackClick,
+  initPhoneClickTracking,
   initFormAbandonTracking,
   initScrollTracking,
 } from './events';
 export { initAttribution, getFirstTouch, getLastTouch } from './persistence';
 
-import { initScrollTracking } from './events';
+import { initPhoneClickTracking, initScrollTracking } from './events';
 import { getFirstTouch, getLastTouch, initAttribution } from './persistence';
 import { initWebVitals } from '../errors/web-vitals';
 
@@ -76,6 +77,7 @@ export function initSiteTracking(): void {
   window.dataLayer = window.dataLayer || [];
   initAttribution();
   initScrollTracking();
+  initPhoneClickTracking();
   initWebVitals();
 }
 

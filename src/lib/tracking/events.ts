@@ -141,6 +141,45 @@ export function trackCallbackClick(url: string): void {
   push({ event: 'callback_click', click_url: url });
 }
 
+/**
+ * Global delegated listener: every `tel:` link on the site is measured with
+ * NO per-component wiring. This exists because the opt-in variant
+ * ([data-tracking-phone] + a component-local listener) shipped with zero
+ * call sites — and for a local-service business phone is plausibly half of
+ * all conversions. Idempotent; trackPhoneClick's own dedup keeps it at one
+ * event per number per page view even where a page also wires its link
+ * manually.
+ */
+let _phoneListening = false;
+export function initPhoneClickTracking(): void {
+  if (_phoneListening || typeof document === 'undefined') return;
+  _phoneListening = true;
+  document.addEventListener('click', (event) => {
+    const anchor = (event.target as Element | null)?.closest?.('a[href^="tel:"], a[href^="https://wa.me/"]');
+    if (!anchor) return;
+    const href = anchor.getAttribute('href') || '';
+    if (href.startsWith('tel:')) {
+      const number = decodeURIComponent(href.slice(4));
+      if (number) trackPhoneClick(number);
+    } else {
+      trackWhatsAppClick(href);
+    }
+  });
+}
+
+/**
+ * WhatsApp taps are phone-adjacent intent. NOTE: `whatsapp_clicked` is newer
+ * than the original Serverside events.json vocabulary — a container that wants
+ * to act on it needs a trigger added; until then it is inert but recorded.
+ */
+export function trackWhatsAppClick(url: string): void {
+  if (!hasAnalyticsConsent()) return;
+  const dedup = `whatsapp`;
+  if (clickedIds.has(dedup)) return;
+  clickedIds.add(dedup);
+  push({ event: 'whatsapp_clicked', click_url: url.split('?')[0] });
+}
+
 // ── MEDIA ──
 
 export function trackVideoStart(data: { videoId: string; title: string }): void {

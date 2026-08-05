@@ -49,6 +49,14 @@ export interface InterstitialOptions {
   form?: HTMLFormElement | null;
   /** Fired the instant the answer is final. */
   onAnswer?: (value: string | null) => void;
+  /**
+   * Set false on a RETRY: the visitor already answered (or declined) the
+   * attribution question once — re-asking it after a failed submit is the
+   * single most hostile moment to repeat it. The overlay becomes a plain
+   * loading screen and `answered` resolves immediately with whatever the
+   * form's `heard_about` field already holds. Default true.
+   */
+  askQuestion?: boolean;
 }
 
 export interface InterstitialHandle {
@@ -69,7 +77,7 @@ const THANKS_BEAT_MS = 600;
 const TICK_MS = 100;
 
 type Strings = Required<
-  Omit<InterstitialOptions, 'form' | 'onAnswer' | 'minDurationMs' | 'maxWaitMs'>
+  Omit<InterstitialOptions, 'form' | 'onAnswer' | 'minDurationMs' | 'maxWaitMs' | 'askQuestion'>
 >;
 
 function defaults(): Strings {
@@ -358,6 +366,20 @@ export function startLoadingInterstitial(opts: InterstitialOptions = {}): Inters
   }
 
   function onPageHide(): void {
+    deliverAnswer(answer);
+  }
+
+  // Retry path: no question, no attribution event (the per-page guard in
+  // events.ts would swallow a second one anyway), answered resolves NOW with
+  // the value the first interstitial already captured. Only the visual floor
+  // remains, so the retry feels like a quick re-check, not a second theatre.
+  if (opts.askQuestion === false) {
+    question.style.display = 'none';
+    grid.style.display = 'none';
+    skipButton.style.display = 'none';
+    note.style.display = 'none';
+    answerSettled = true;
+    answer = opts.form?.querySelector<HTMLInputElement>('[name="heard_about"]')?.value || null;
     deliverAnswer(answer);
   }
 

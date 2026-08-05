@@ -149,6 +149,7 @@ export const config: SiteConfigInput = {
     mobileCall:       'Call Now',
     mobileCalculator: 'Get Estimate',
     riskReversal:     'Free, no-obligation \u2022 Takes about a minute',
+    priceAnchor:      'Local moves from \u00a3350 \u2014 fixed price, no hidden fees',
   },
 
   // ── SERVICES ────────────────────────────────────

@@ -54,7 +54,9 @@ const { heading, items } = Astro.props;
               <h3 class="text-xl sm:text-2xl font-bold text-[var(--color-dark)] mb-4">{item.title}</h3>
               <p class="text-gray-600 leading-relaxed">{item.description}</p>
 
-              {(i + 1) % 2 === 0 && (
+              {/* Every even row gets a CTA — and ALWAYS the last one, so an
+                  odd item count can't end the section CTA-less. */}
+              {((i + 1) % 2 === 0 || i === items.length - 1) && (
                 <div class="mt-6">
                   <Button href={config.forms.quotePath} variant="primary" size="md" dataCta="checkered-cta">
                     {config.cta.primary}

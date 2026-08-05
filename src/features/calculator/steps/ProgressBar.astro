@@ -199,6 +199,18 @@ const percentage = Math.round((current / total) * 100);
     padding: 0.5rem 0;
   }
 
+  /* Small phones: bar + "Step 1 of 6" carry the same information — the circle
+     strip was a third telling that pushed the first question below the fold. */
+  @media (max-width: 639px) {
+    .steps-container {
+      display: none;
+    }
+
+    .step-counter {
+      margin-top: 0.25rem;
+    }
+  }
+
   .steps-container::-webkit-scrollbar {
     display: none;
   }

@@ -15,7 +15,7 @@ const featuredPerson = config.people.find(p => p.featured);
   <div class="cta-card-full relative bg-white rounded-2xl shadow-xl border border-gray-100 p-5 max-w-xs" role="region">
     <button
       class="absolute top-3 right-3 text-gray-400 hover:text-gray-600 p-1"
-      aria-label="Close contact card"
+      aria-label={t('a11y.closeContactCard')}
       data-cta-card-close
     >
       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -63,7 +63,7 @@ const featuredPerson = config.people.find(p => p.featured);
   </div>
 
   <!-- Collapsed avatar (shown after close) -->
-  <div class="cta-card-collapsed hidden" role="button" tabindex="0" aria-label="Open contact card" data-cta-card-open>
+  <div class="cta-card-collapsed hidden" role="button" tabindex="0" aria-label={t('a11y.openContactCard')} data-cta-card-open>
     {featuredPerson?.image && (
       <img
         src={featuredPerson.image}
@@ -88,6 +88,18 @@ const featuredPerson = config.people.find(p => p.featured);
     const overlayOpen = () => Boolean(document.body.dataset.overlay);
     let revealed = false;
 
+    // This is an MPA: without persistence every navigation resets the card and
+    // the full pop-up re-interrupts on EVERY page — a visitor browsing four
+    // pages closes the same card four times and learns to ignore overlays.
+    // Same sessionStorage idiom as ExitIntentPopup.
+    const DISMISS_KEY = 'cta-card-dismissed';
+    const wasDismissed = () => {
+      try { return sessionStorage.getItem(DISMISS_KEY) === '1'; } catch { return false; }
+    };
+    const markDismissed = () => {
+      try { sessionStorage.setItem(DISMISS_KEY, '1'); } catch { /* private mode */ }
+    };
+
     const applyVisibility = () => {
       const visible = revealed && !overlayOpen();
       card.classList.toggle('opacity-0', !visible);
@@ -97,20 +109,27 @@ const featuredPerson = config.people.find(p => p.featured);
       card.toggleAttribute('inert', !visible);
     };
 
-    // Show after 9 seconds
+    // The collapsed state is the featured person's avatar. With no featured
+    // image there is nothing to collapse TO, so closing has to dismiss the
+    // card outright rather than swap it for an invisible, unclickable stub.
+    const collapsible = collapsed.childElementCount > 0;
+
+    // Show after 9 seconds. A visitor who already closed it this session gets
+    // only the collapsed avatar (or nothing when there is no avatar).
     setTimeout(() => {
+      if (wasDismissed()) {
+        if (!collapsible) return;
+        full.classList.add('hidden');
+        collapsed.classList.remove('hidden');
+      }
       revealed = true;
       applyVisibility();
     }, 9000);
 
     document.addEventListener('overlay:change', applyVisibility);
 
-    // The collapsed state is the featured person's avatar. With no featured
-    // image there is nothing to collapse TO, so closing has to dismiss the
-    // card outright rather than swap it for an invisible, unclickable stub.
-    const collapsible = collapsed.childElementCount > 0;
-
     const collapse = () => {
+      markDismissed();
       if (!collapsible) {
         revealed = false;
         applyVisibility();

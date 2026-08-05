@@ -2,7 +2,9 @@
   "hero": {
     "headline": "affordable house removals in bristol",
     "title": "We Move Your Home, Not Just Your Stuff",
-    "description": "Professional, insured removals with a personal touch. Fixed prices, no hidden fees, same-week availability."
+    "description": "Professional, insured removals with a personal touch. Fixed prices, no hidden fees, same-week availability.",
+    "reviewsPrefix": "from",
+    "reviewsSuffix": "reviews"
   },
   "nav": {
     "home": "Home",
@@ -75,7 +77,7 @@
     "name": "Your name",
     "email": "Email address",
     "phone": "Phone number",
-    "postcode": "Postcode",
+    "postcode": "Postcode (optional)",
     "message": "Message (optional)",
     "submit": "Request a Callback",
     "submitting": "Sending…",
@@ -106,12 +108,19 @@
       "stepOf": "Step {current} of {total}",
       "goToStep": "Back to step {step}"
     },
+    "resumeToast": "Welcome back — we saved your answers, carry on where you left off.",
     "contact": {
       "heading": "Where shall we send your quote?",
       "name": "Your name",
       "email": "Email address",
       "phone": "Phone number",
       "postcode": "Postcode",
+      "placeholders": {
+        "name": "Jane Smith",
+        "email": "jane@example.com",
+        "phone": "07123 456789"
+      },
+      "reassurance": "We'll get back to you {sla}. No spam, no obligation.",
       "submit": "Get My Quote",
       "submitting": "Preparing your quote…",
       "consent": "I agree to the privacy policy and consent to being contacted about my quote.",
@@ -196,7 +205,7 @@
   },
   "exitIntent": {
     "heading": "Wait — before you go",
-    "description": "Get a free, no-obligation quote in about a minute. We'll call you back at a time that suits."
+    "description": "Your fixed price is about a minute away — free, no obligation, no sales calls."
   },
   "ctaCard": {
     "message": "If you're stuck or have questions, just get in touch — we're here to help."
@@ -218,9 +227,22 @@
   },
   "a11y": {
     "skipToContent": "Skip to main content",
-    "breadcrumb": "Breadcrumb"
+    "breadcrumb": "Breadcrumb",
+    "whatsapp": "Chat with us on WhatsApp",
+    "mainNavigation": "Main navigation",
+    "mobileNavigation": "Mobile navigation",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "closeContactCard": "Close contact card",
+    "openContactCard": "Open contact card",
+    "closePopup": "Close popup",
+    "quickContact": "Quick contact"
+  },
+  "whatsapp": {
+    "prefill": "Hi! I'd like a quote please."
   },
   "quoteResult": {
+    "emailedNote": "A copy of this quote is on its way to your inbox.",
     "eyebrow": "Your guide price",
     "validityNoteIncVat": "inc. VAT · valid for 30 days",
     "validityNoteExVat": "excl. VAT · valid for 30 days",

@@ -103,13 +103,17 @@ const openingHours = config.hours
       <p class="text-sm opacity-80 mb-1">{validityNote}</p>
       <p class="text-sm opacity-90 mb-6">{surveyNote}</p>
 
+      {/* One star + the number — never a painted row of five next to a 4.9,
+          the exact fabricated-score pattern Testimonials deliberately avoids. */}
       {primaryReview && (
         <div class="flex items-center justify-center gap-2 text-sm bg-white/10 rounded-xl px-4 py-3">
-          <span class="text-[var(--color-accent-400,#fbbf24)]" aria-hidden="true">★★★★★</span>
+          <span class="text-[var(--color-accent-400,#fbbf24)]" aria-hidden="true">★</span>
           <span class="font-semibold">{primaryReview.rating}/5</span>
           <span class="opacity-80">{t('quoteResult.reviewsFrom', { count: primaryReview.count, platform: primaryReview.platform })}</span>
         </div>
       )}
+
+      <p class="text-sm opacity-90 mt-4">{t('quoteResult.emailedNote')}</p>
     </div>
 
     <!-- BREAKDOWN CARD (right column on desktop) -->
@@ -178,7 +182,9 @@ const openingHours = config.hours
 
   <!-- META BAR -->
   <div class="flex flex-wrap items-center justify-between gap-2 mt-4 text-xs text-gray-500">
-    <span>{quoteRef && `${t('quoteResult.quoteRef')} ${quoteRef.slice(0, 8).toUpperCase()} · `}{validityNote}</span>
+    {/* The FULL ref — the CRM stores the whole string, and a customer reading
+        a truncated ref on the phone gives one the CRM can only prefix-match. */}
+    <span>{quoteRef && `${t('quoteResult.quoteRef')} ${quoteRef.toUpperCase()} · `}{validityNote}</span>
     <a href={restartHref} class="underline hover:text-[var(--color-primary-600)]" data-quote-restart>← {restartLabel}</a>
   </div>
 </section>

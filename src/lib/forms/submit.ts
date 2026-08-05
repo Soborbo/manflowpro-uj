@@ -158,6 +158,14 @@ export async function handleFormSubmission(
   const email = correctEmailTypos(data.email.toLowerCase().trim());
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
 
+  // Callback requests (quote-result CTA) share the pipeline but carry their
+  // own formId: it scopes the dedupe fingerprint (a callback minutes after the
+  // quote POST must NOT be swallowed as a duplicate of it) and flips the admin
+  // notification to the drop-everything red theme.
+  const isCallback = data.request_type === 'callback';
+  const formId = isCallback ? 'quote-callback' : 'contact';
+  const adminTheme = isCallback ? ('callback' as const) : ('regular' as const);
+
   // 3. Turnstile verification (mandatory when secret key is configured)
   if (env.TURNSTILE_SECRET_KEY) {
     const token = data['cf-turnstile-response'];
@@ -208,10 +216,10 @@ export async function handleFormSubmission(
   //    locks the visitor out of retrying. A genuine repeat is answered as a
   //    success carrying the FIRST submission's event id: the visitor sees the
   //    thank-you page and the conversion deduplicates instead of double-counting.
-  const alreadyDelivered = await findRecentSubmission(env.RATE_LIMIT_KV, email, 'contact');
+  const alreadyDelivered = await findRecentSubmission(env.RATE_LIMIT_KV, email, formId);
   if (alreadyDelivered) {
     reportServerError('FORM-SUBMIT-003', 'Duplicate submission inside the dedupe window', SOURCE, {
-      formId: 'contact',
+      formId,
       timeSinceLast: 0,
       requestId,
     });
@@ -228,7 +236,7 @@ export async function handleFormSubmission(
   const eventId = data.event_id ? sanitizeInput(data.event_id) : crypto.randomUUID();
   const submission: FormSubmission = {
     leadId: crypto.randomUUID(),
-    formId: 'contact',
+    formId,
     sourcePage: sanitizeInput(data.source_page || ''),
     name: sanitizeInput(data.name),
     email,
@@ -309,9 +317,9 @@ export async function handleFormSubmission(
     {
       to: config.forms.notificationEmail,
       from: `noreply@${new URL(config.url).hostname}`,
-      subject: adminSubject('regular', sanitizeHeaderValue(submission.name, 50)),
-      html: adminNotificationHtml({ theme: 'regular', rows: adminRows }),
-      text: adminNotificationText({ theme: 'regular', rows: adminRows }),
+      subject: adminSubject(adminTheme, sanitizeHeaderValue(submission.name, 50)),
+      html: adminNotificationHtml({ theme: adminTheme, rows: adminRows }),
+      text: adminNotificationText({ theme: adminTheme, rows: adminRows }),
       replyTo: submission.email,
     },
     env.RESEND_API_KEY,
@@ -334,7 +342,9 @@ export async function handleFormSubmission(
       stage: 'admin-notification',
       requestId,
     });
-  } else {
+  } else if (!isCallback) {
+    // No customer confirmation for a callback request — the visitor already
+    // has the quote email; a second mail saying "we'll call you" adds nothing.
     // Customer confirmation (trapezlemezes minta) — best-effort in the
     // background; links carry utm_source=email so a return click registers
     // as email traffic in attribution. Its failure never fails the lead, but it
@@ -437,7 +447,7 @@ export async function handleFormSubmission(
   // 11. Only now is the lead genuinely delivered, so the dedupe fingerprint is
   //     safe to write: a failed pipeline above leaves it unset and the visitor
   //     can resubmit immediately.
-  await markSubmitted(env.RATE_LIMIT_KV, email, 'contact', eventId);
+  await markSubmitted(env.RATE_LIMIT_KV, email, formId, eventId);
 
   return { success: true, eventId, leadId };
 }

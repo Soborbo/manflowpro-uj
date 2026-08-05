@@ -26,6 +26,7 @@ import DatePicker from '../features/calculator/steps/DatePicker.astro';
 import AddressInput from '../features/calculator/steps/AddressInput.astro';
 import ContactStep from '../features/calculator/steps/ContactForm.astro';
 import QuoteResult from '../features/calculator/components/QuoteResult.astro';
+import Toast from '../features/calculator/components/Toast.astro';
 import { defineCalculator } from '../features/calculator';
 import type { SelectOption } from '../features/calculator';
 import { config } from '../config';
@@ -109,7 +110,9 @@ const calculator = defineCalculator({
       type: 'address',
       title: 'Where are we collecting from?',
       shortTitle: 'Address',
-      description: 'The postcode is enough to price the distance.',
+      // Honest copy: the demo pricing has no distance component, so this must
+      // not promise distance-based precision it cannot deliver.
+      description: 'The postcode helps us confirm availability and your fixed price.',
       showCity: true,
     },
     {
@@ -117,7 +120,9 @@ const calculator = defineCalculator({
       type: 'contact',
       title: t('calculator.contact.heading'),
       shortTitle: 'Details',
-      fields: ['name', 'email', 'phone', 'message'],
+      // No free-text field on the money step: the answers already auto-compose
+      // `message` (buildMessage), so a textarea here was pure added friction.
+      fields: ['name', 'email', 'phone'],
       privacyUrl: config.legal.privacyPolicyPath,
     },
   ],
@@ -246,6 +251,7 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
           class="calculator"
           data-calculator={calculator.id}
           data-current-step="0"
+          data-resume-message={t('calculator.resumeToast')}
           data-step-count={calculator.steps.length}
           data-total-steps={calculator.steps.length}
           data-step-counter-template={stepCounterTemplate}
@@ -331,7 +337,7 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
 
           <!-- STEP 6 — contact. Field names match the /api/contact schema. -->
           <div data-step-panel="contact" hidden>
-            <ContactStep idPrefix="quote" showMessage={true} />
+            <ContactStep idPrefix="quote" showMessage={false} />
 
             {turnstileEnabled && (
               <div
@@ -422,6 +428,9 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
     <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   )}
 
+  {/* Toast host — the "welcome back" resume notice renders through this. */}
+  <Toast closeLabel={t('a11y.closePopup')} />
+
   <Footer slot="footer" />
 </BaseLayout>
 
@@ -431,6 +440,7 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
     isLastStep,
     navigateToNextStep,
     getAnswers,
+    getCurrentStep,
     getQuoteId,
     clearState,
     destroyNavigation,
@@ -438,11 +448,12 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
     trackSubmit,
   } from '../features/calculator/client';
   import { resetTurnstileWidget } from '../lib/forms/turnstile-widget';
+  import { validateContactFields } from '../lib/forms/client-validate';
   import { calculatePrice, formatPrice } from '../features/calculator';
   import type { CalculatorConfig, CalculatorStep, PriceResult } from '../features/calculator';
-  import { populateHiddenFields, initFormAbandonTracking } from '../lib/tracking/index';
+  import { populateHiddenFields, refreshVolatileFields, initFormAbandonTracking } from '../lib/tracking/index';
   import { hasMarketingConsent } from '../lib/tracking/consent';
-  import { trackPhoneClick, trackCallbackClick } from '../lib/tracking/events';
+  import { trackPhoneClick, trackCallbackClick, pushContactConversion } from '../lib/tracking/events';
 
   /** Max length the /api/contact schema accepts for `message`. */
   const MESSAGE_LIMIT = 1900;
@@ -583,6 +594,19 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
     populateHiddenFields(form);
     initFormAbandonTracking(form);
 
+    // state.ts restores a mid-funnel visit silently for 7 days; without this
+    // line the returning visitor stares at pre-filled controls with no idea
+    // why. Delayed so the Toast module has certainly registered showToast.
+    if (getCurrentStep(calcConfig.id) > 0) {
+      const message = root.dataset.resumeMessage;
+      if (message) {
+        window.setTimeout(() => {
+          (window as unknown as { showToast?: (o: { type: string; message: string }) => void })
+            .showToast?.({ type: 'info', message });
+        }, 600);
+      }
+    }
+
     // Implicit submission: Enter in any field would otherwise post a
     // half-finished funnel from step 1 and show the visitor a validation error.
     form.addEventListener('keydown', event => {
@@ -600,6 +624,15 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
       if (submitting) return;
       submitting = true;
 
+      // Validate BEFORE the theatre. Without this a typo'd phone number cost
+      // the visitor the full interstitial + the attribution question, and got
+      // the server error only afterwards — the most expensive failure path in
+      // the funnel, at its money step.
+      if (!validateContactFields(form)) {
+        submitting = false;
+        return;
+      }
+
       const answers = getAnswers(calcConfig.id);
       const price = calculatePrice(calcConfig, answers);
       const quoteRef = getQuoteId(calcConfig.id);
@@ -607,11 +640,21 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
       const consentField = form.querySelector<HTMLInputElement>('[name="marketing_consent"]');
       if (consentField) consentField.value = hasMarketingConsent() ? 'true' : 'false';
 
+      // _fbc/_fbp are written by the Pixel AFTER page load — re-read them now,
+      // before the FormData snapshot, or first-touch conversions ship without.
+      refreshVolatileFields(form);
+
       // The interstitial is a FLOOR, not a queue. `answered` settles the moment
       // the attribution answer is final — a click, a skip, the cap, or the tab
       // being hidden — so the POST is never parked behind the animation, and a
       // visitor who switches away mid-wait still has their lead delivered.
-      const ui = startLoadingInterstitial({ form });
+      // On a RETRY the question is not repeated: the first interstitial's
+      // answer (or skip) stands, and the overlay is a short plain loader.
+      const askedBefore = form.dataset.attributionAsked === 'true';
+      const ui = startLoadingInterstitial(
+        askedBefore ? { form, askQuestion: false, minDurationMs: 1200 } : { form },
+      );
+      form.dataset.attributionAsked = 'true';
       await ui.answered;
 
       // Snapshot AFTER the interstitial so `heard_about` is in it. The summary
@@ -717,7 +760,7 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
     host.hidden = false;
     if (funnel) funnel.hidden = true;
 
-    wireResultCtas(host);
+    wireResultCtas(host, quoteRef, price);
 
     host.focus({ preventScroll: true });
     host.scrollIntoView({
@@ -727,17 +770,47 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
   }
 
   /**
-   * The lead is already delivered at this point, so the result CTAs confirm
-   * intent rather than submitting again: the callback button lands on the
-   * thank-you page, the phone number is measured like every other tel: link.
+   * The QUOTE is already delivered at this point — but the callback button is
+   * a second, hotter signal ("I saw the price, call me"), so it posts a real
+   * `request_type=callback` lead before the redirect. Server side that gets
+   * its own dedupe scope, formId `quote-callback` and the red CALLBACK
+   * REQUESTED admin theme, so it is prioritisable instead of being
+   * indistinguishable from a passive quote submission.
    */
-  function wireResultCtas(host: HTMLElement): void {
-    const thankYouPath =
-      (document.getElementById('quote-form') as HTMLFormElement | null)?.dataset.thankyouPath ||
-      '/thank-you/';
+  function wireResultCtas(host: HTMLElement, quoteRef: string, price: PriceResult): void {
+    const form = document.getElementById('quote-form') as HTMLFormElement | null;
+    const thankYouPath = form?.dataset.thankyouPath || '/thank-you/';
 
-    host.querySelector<HTMLElement>('[data-callback-cta]')?.addEventListener('click', () => {
+    const callbackBtn = host.querySelector<HTMLButtonElement>('[data-callback-cta]');
+    callbackBtn?.addEventListener('click', async () => {
+      callbackBtn.disabled = true;
       trackCallbackClick(thankYouPath);
+
+      try {
+        if (form) {
+          // The hidden funnel still holds the validated contact + attribution
+          // fields — reuse them. Fresh event_id (reusing the quote's id would
+          // read as a redelivery of the SAME event to the CRM); the spent
+          // single-use Turnstile token is dropped, which is the fail-open path
+          // the server already handles.
+          const payload = new FormData(form);
+          payload.set('request_type', 'callback');
+          payload.delete('event_id');
+          payload.delete('cf-turnstile-response');
+          payload.set(
+            'message',
+            `${form.dataset.refLabel || 'Ref'} ${quoteRef} — callback requested (${price.formatted})`,
+          );
+          const response = await fetch(form.action, { method: 'POST', body: payload, keepalive: true });
+          const result = (await response.json().catch(() => ({}))) as SubmitResponse;
+          if (response.ok && result.success && result.eventId && result.code !== 'FORM-SUBMIT-003') {
+            pushContactConversion({ eventId: result.eventId, formId: 'quote-callback' });
+          }
+        }
+      } catch {
+        // Best-effort: keepalive means the POST usually survives the
+        // navigation anyway, and the visitor must reach the thank-you page.
+      }
       window.location.href = thankYouPath;
     });
 

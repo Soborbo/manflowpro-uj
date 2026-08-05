@@ -64,8 +64,10 @@ const phoneFormat = config.locale.startsWith('hu') ? 'hu' : 'none';
         name="name"
         required
         autocomplete="name"
+        placeholder={t('calculator.contact.placeholders.name')}
         class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
       />
+      <p data-error="name" class="hidden mt-1 text-sm text-red-600">{t('calculator.contact.errors.nameRequired')}</p>
     </div>
 
     {/* Email field */}
@@ -80,8 +82,10 @@ const phoneFormat = config.locale.startsWith('hu') ? 'hu' : 'none';
         required
         autocomplete="email"
         inputmode="email"
+        placeholder={t('calculator.contact.placeholders.email')}
         class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
       />
+      <p data-error="email" class="hidden mt-1 text-sm text-red-600">{t('calculator.contact.errors.emailInvalid')}</p>
     </div>
 
     {/* Phone field */}
@@ -97,8 +101,10 @@ const phoneFormat = config.locale.startsWith('hu') ? 'hu' : 'none';
           required
           autocomplete="tel"
           inputmode="tel"
+          placeholder={t('calculator.contact.placeholders.phone')}
           class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
         />
+        <p data-error="phone" class="hidden mt-1 text-sm text-red-600">{t('calculator.contact.errors.phoneInvalid')}</p>
       </div>
     )}
 
@@ -172,6 +178,9 @@ const phoneFormat = config.locale.startsWith('hu') ? 'hu' : 'none';
       </span>
     </button>
 
+    {/* Reassurance where the anxiety is: right under the money-step submit. */}
+    <p class="text-sm text-gray-500 text-center">{t('calculator.contact.reassurance')}</p>
+
     {/* Error message */}
     <div
       data-form-error
@@ -186,6 +195,8 @@ const phoneFormat = config.locale.startsWith('hu') ? 'hu' : 'none';
 </div>
 
 <script>
+  import { validateContactField, toggleFieldError } from '../../../lib/forms/client-validate';
+
   /** Hungarian mobile format: +36 XX XXX XXXX, built from digits only. */
   function formatHungarianPhone(raw: string): string {
     if (raw.trim().startsWith('+') && !raw.replace(/\s/g, '').startsWith('+36')) {
@@ -234,6 +245,18 @@ const phoneFormat = config.locale.startsWith('hu') ? 'hu' : 'none';
           if (formatted !== phoneInput.value) phoneInput.value = formatted;
         });
       }
+
+      // Inline validation on blur — email-typo autocorrect included. The same
+      // checks run again form-wide BEFORE the interstitial starts (quote.astro),
+      // so a typo costs a red line here, never the full loading theatre.
+      container
+        .querySelectorAll<HTMLInputElement>('input[name="name"], input[name="email"], input[name="phone"]')
+        .forEach((input) => {
+          input.addEventListener('blur', () => {
+            if (!input.value.trim()) return; // required-ness is the submit's job
+            toggleFieldError(input, !validateContactField(input));
+          });
+        });
 
       if (!form) return;
 
