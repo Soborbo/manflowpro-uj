@@ -1,4 +1,5 @@
 /*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -7,5 +8,12 @@
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 
+# Hand-placed, un-hashed files — cacheable but NOT immutable (a replaced
+# hero would otherwise never refresh without renaming).
 /images/*
+  Cache-Control: public, max-age=86400
+
+# Hashed build assets — immutable is correct here. The CF adapter also
+# injects this, kept for parity on other hosts.
+/_astro/*
   Cache-Control: public, max-age=31536000, immutable

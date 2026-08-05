@@ -5,9 +5,14 @@ import sitemap from '@astrojs/sitemap';
 
 export default defineConfig({
   output: 'server',
+  trailingSlash: 'always',
   adapter: cloudflare({
     platformProxy: { enabled: true },
+    imageService: 'compile',
   }),
+  image: {
+    service: { entrypoint: 'astro/assets/services/sharp' },
+  },
   site: 'https://painlessremovals.co.uk',
   vite: {
     plugins: [tailwindcss()],
