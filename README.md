@@ -178,5 +178,6 @@ Cross-pollinated from painlessremovals + olcsokontenerhaz + trapezlemezes + beau
   (public/images/og), wired per page with og:image:type + 2:1 twitter.
 
 Known TODOs: /quote page flow (compose steps + interstitial + QuoteResult per
-site), customer confirmation email (tag links `?utm_source=email`), CSP header,
-migrate raw `<img>`s to `<Picture>`, HU i18n strings.
+site, event_id = f(quote signature)), plain-text part in send.ts, CSP header,
+migrate raw `<img>`s to `<Picture>`, HU i18n strings, why-us section +
+PricingTable render (layout spec), CRM `attached:true` CAPI gap.
