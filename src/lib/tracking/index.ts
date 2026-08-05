@@ -7,6 +7,8 @@ export { hasMarketingConsent, hasAnalyticsConsent, onConsentChange, waitForConse
 export { pushLeadConversion, pushContactConversion, trackCalculatorStart, trackPhoneClick, trackCallbackClick, initFormAbandonTracking, initScrollTracking } from './events';
 export { initAttribution, getFirstTouch, getLastTouch } from './persistence';
 
+import { getFirstTouch, getLastTouch } from './persistence';
+
 declare global {
   interface Window {
     dataLayer: Record<string, unknown>[];
@@ -42,10 +44,51 @@ export function populateHiddenFields(form: HTMLFormElement): void {
   setField('event_id', eventId);
   setField('source_page', window.location.pathname);
 
+  // Attribution: prefer the persisted landing-page capture (ads land on a
+  // marketing page; by the time the user reaches the form the URL is clean),
+  // fall back to the current URL's params.
+  const touch = getLastTouch() || getFirstTouch();
   const params = new URLSearchParams(window.location.search);
-  setField('utm_source', params.get('utm_source') || '');
-  setField('utm_medium', params.get('utm_medium') || '');
-  setField('utm_campaign', params.get('utm_campaign') || '');
+  const pick = (key: keyof NonNullable<ReturnType<typeof getFirstTouch>>) =>
+    (touch && String(touch[key] || '')) || params.get(String(key)) || '';
+
+  setField('utm_source', pick('utm_source'));
+  setField('utm_medium', pick('utm_medium'));
+  setField('utm_campaign', pick('utm_campaign'));
+  setField('utm_content', pick('utm_content'));
+  setField('utm_term', pick('utm_term'));
+  setField('gclid', pick('gclid'));
+  setField('gbraid', pick('gbraid'));
+  setField('wbraid', pick('wbraid'));
+  setField('fbclid', pick('fbclid'));
+  setField('msclkid', pick('msclkid'));
+  setField('referrer', (getFirstTouch()?.referrer) || document.referrer || '');
+
+  // Meta browser cookies — read at submit time; the CRM forwards them to the
+  // gateway so the CAPI leg carries fbc/fbp (match quality).
+  setField('fbc', readCookie('_fbc'));
+  setField('fbp', readCookie('_fbp'));
+  setField('session_id', getSessionId());
+}
+
+function readCookie(name: string): string {
+  const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+  return m ? decodeURIComponent(m[1]) : '';
+}
+
+/** Stable per-tab session id, shared with the CRM attribution payload. */
+export function getSessionId(): string {
+  try {
+    const k = '_lg_sid';
+    let id = sessionStorage.getItem(k);
+    if (!id) {
+      id = generateEventId();
+      sessionStorage.setItem(k, id);
+    }
+    return id;
+  } catch {
+    return '';
+  }
 }
 
 /** Build payload for Google Sheets */

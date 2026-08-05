@@ -141,9 +141,24 @@ export function buildContactEnvelope(
 ): Record<string, unknown> {
   const attribution: Record<string, string> = {};
   if (submission.sourcePage) attribution.landing_page = submission.sourcePage;
+  if (submission.referrer) attribution.referrer = submission.referrer;
   if (submission.utmSource) attribution.utm_source = submission.utmSource;
   if (submission.utmMedium) attribution.utm_medium = submission.utmMedium;
   if (submission.utmCampaign) attribution.utm_campaign = submission.utmCampaign;
+  if (submission.utmContent) attribution.utm_content = submission.utmContent;
+  if (submission.utmTerm) attribution.utm_term = submission.utmTerm;
+  // Click IDs + Meta cookies: without these the CRM stores NULLs and every
+  // Meta CAPI conversion ships without fbc/fbp (no error anywhere — it just
+  // silently degrades match quality). See soborbo-crm intakeAttributionSchema.
+  if (submission.gclid) attribution.gclid = submission.gclid;
+  if (submission.gbraid) attribution.gbraid = submission.gbraid;
+  if (submission.wbraid) attribution.wbraid = submission.wbraid;
+  if (submission.fbclid) attribution.fbclid = submission.fbclid;
+  if (submission.msclkid) attribution.msclkid = submission.msclkid;
+  if (submission.fbc) attribution.fbc = submission.fbc;
+  if (submission.fbp) attribution.fbp = submission.fbp;
+  if (submission.sessionId) attribution.session_id = submission.sessionId;
+  if (submission.heardAbout) attribution.heard_about = submission.heardAbout;
 
   const customer: Record<string, unknown> = {
     full_name: submission.name,
@@ -263,6 +278,15 @@ export async function forwardToCrm(
           retriable: isStale,
           attempts: attempt + 1,
         };
+      }
+
+      // 404 = the CRM's painless_webhooks module gate is off (permanent
+      // config, not transient) — retrying burns 7 more HTTP calls per lead.
+      // 403/405 are equally permanent.
+      if (res.status === 404 || res.status === 403 || res.status === 405) {
+        const text = await res.text().catch(() => '');
+        console.warn('[crm] permanent webhook response — not retrying', { status: res.status, body: text.slice(0, 200) });
+        return { ok: false, status: res.status, error: text.slice(0, 200) || `http_${res.status}`, retriable: false, attempts: attempt + 1 };
       }
 
       // 5xx / 429 / unexpected → retriable.

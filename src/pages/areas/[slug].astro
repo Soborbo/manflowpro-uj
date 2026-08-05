@@ -22,7 +22,10 @@ export function getStaticPaths() {
 }
 
 const { area } = Astro.props;
-const schema = areaServiceSchema(config, area.slug);
+// Area pages carry the PRIMARY service's identity ("<Service> in <Area>") —
+// the canonical schema-skill model for same-service-different-area.
+const primaryService = config.services.find(s => s.featured) || config.services[0];
+const schema = areaServiceSchema(config, primaryService.slug, area.slug);
 
 const nearby = config.areas.filter(a => a.slug !== area.slug).slice(0, 4);
 
@@ -32,6 +35,7 @@ const areaFaqs = [
   { question: `Is parking a problem in ${area.name}?`, answer: `We know the parking situation in ${area.name} well. If we need a parking suspension, we will sort that out for you.` },
   { question: `Do you cover all of ${area.name}?`, answer: `Yes, we cover every street in ${area.name} and surrounding areas. Our depot is a short drive away.` },
 ];
+(schema['@graph'] as unknown[]).push(faqSchema(areaFaqs));
 
 const factBoxData = [
   { section: 'Location', rows: [

@@ -36,6 +36,7 @@ const serviceFaqs = [
   { question: `How do I book ${service.name.toLowerCase()}?`, answer: 'Simply fill in our quick quote form or give us a call. We typically respond within 2 hours during working hours.' },
   { question: 'Are you insured?', answer: 'Yes, we carry full goods-in-transit and public liability insurance covering every item we handle.' },
 ];
+(schema['@graph'] as unknown[]).push(faqSchema(serviceFaqs));
 
 const processSteps = [
   { title: 'Initial Enquiry', description: 'Tell us what you need and we will come back with a fixed price.' },

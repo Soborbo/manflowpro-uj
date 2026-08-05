@@ -20,6 +20,23 @@ export interface FormSubmission {
   utmSource?: string;
   utmMedium?: string;
   utmCampaign?: string;
+  utmContent?: string;
+  utmTerm?: string;
+  /** Landing-page referrer (first touch), not the form page's referrer. */
+  referrer?: string;
+  // Ad click IDs — captured on the landing page, persisted, forwarded to the
+  // CRM so the gateway can send fbc/fbp + Google click IDs with the CAPI leg.
+  gclid?: string;
+  gbraid?: string;
+  wbraid?: string;
+  fbclid?: string;
+  msclkid?: string;
+  /** Meta browser cookies (_fbc / _fbp), read at submit time. */
+  fbc?: string;
+  fbp?: string;
+  sessionId?: string;
+  /** Post-submit "how did you find us?" answer (attribution interstitial). */
+  heardAbout?: string;
   eventId?: string;
   timestamp: string;
   ip?: string;

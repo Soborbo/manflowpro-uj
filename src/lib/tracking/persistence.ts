@@ -7,6 +7,13 @@ interface Attribution {
   utm_source: string;
   utm_medium: string;
   utm_campaign: string;
+  utm_content: string;
+  utm_term: string;
+  gclid: string;
+  gbraid: string;
+  wbraid: string;
+  fbclid: string;
+  msclkid: string;
   referrer: string;
   landing_page: string;
   timestamp: string;
@@ -21,6 +28,13 @@ function captureAttribution(): Attribution {
     utm_source: params.get('utm_source') || '',
     utm_medium: params.get('utm_medium') || '',
     utm_campaign: params.get('utm_campaign') || '',
+    utm_content: params.get('utm_content') || '',
+    utm_term: params.get('utm_term') || '',
+    gclid: params.get('gclid') || '',
+    gbraid: params.get('gbraid') || '',
+    wbraid: params.get('wbraid') || '',
+    fbclid: params.get('fbclid') || '',
+    msclkid: params.get('msclkid') || '',
     referrer: document.referrer || '',
     landing_page: window.location.pathname,
     timestamp: new Date().toISOString(),
@@ -37,8 +51,8 @@ export function initAttribution(): void {
     sessionStorage.setItem(FIRST_TOUCH_KEY, JSON.stringify(current));
   }
 
-  // Last touch — always update if UTM params present
-  if (current.utm_source) {
+  // Last touch — always update if UTM params or a click ID are present
+  if (current.utm_source || current.gclid || current.fbclid || current.wbraid || current.gbraid || current.msclkid) {
     sessionStorage.setItem(LAST_TOUCH_KEY, JSON.stringify(current));
   }
 }

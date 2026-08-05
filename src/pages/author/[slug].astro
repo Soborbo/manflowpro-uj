@@ -22,6 +22,10 @@ export function getStaticPaths() {
 
 const { person } = Astro.props;
 const schema = personSchema(config, person.slug);
+(schema['@graph'] as unknown[]).push(breadcrumbSchema(config, [
+  { name: 'Home', path: '/' },
+  { name: person.name, path: `/author/${person.slug}/` },
+]));
 
 const expertiseAreas = config.services.map(s => s.name);
 ---

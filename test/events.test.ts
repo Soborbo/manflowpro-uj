@@ -24,7 +24,7 @@ describe('pushLeadConversion', () => {
     const layer = setup();
     pushLeadConversion({ eventId: 'e1', formId: 'contact' });
     expect(layer).toHaveLength(1);
-    expect(layer[0]).toEqual({ event: 'generate_lead', event_id: 'e1', form_id: 'contact' });
+    expect(layer[0]).toEqual({ event: 'quote_calculator_submitted', event_id: 'e1', form_id: 'contact' });
     expect('value' in layer[0]).toBe(false);
     expect('currency' in layer[0]).toBe(false);
   });
@@ -67,7 +67,7 @@ describe('pushContactConversion', () => {
   it('pushes metadata only — no user_data / sha256', () => {
     const layer = setup();
     pushContactConversion({ eventId: 'e2', formId: 'contact' });
-    expect(layer[0]).toEqual({ event: 'contact', event_id: 'e2', form_id: 'contact' });
+    expect(layer[0]).toEqual({ event: 'contact_form_submitted', event_id: 'e2', form_id: 'contact' });
   });
 
   it('pushes nothing without marketing consent', () => {

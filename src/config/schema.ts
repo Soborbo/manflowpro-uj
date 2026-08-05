@@ -2,9 +2,9 @@
  * schema.ts — JSON-LD generators derived from siteConfig
  *
  * Every function imports the same config. No hardcoded business data.
- * Follows schema-entity-graph skill:
+ * Follows schema-audit SKILL.md entity architecture:
  * - One entity, one @id
- * - Full URLs + hash fragments
+ * - Full URLs + hash fragments (never bare #fragments)
  * - @graph wrapper for multi-entity pages
  * - Homepage declares full business entity, all other pages reference via @id
  */
@@ -13,43 +13,63 @@ import type { SiteConfig } from './siteConfig';
 
 // ── HELPERS ─────────────────────────────────────
 
+/**
+ * Build full @id URL from path + fragment.
+ * Handles trailing slash on config.url and root path
+ * so we never get double slashes.
+ */
 function id(config: SiteConfig, path: string, fragment: string): string {
   const base = config.url.replace(/\/$/, '');
   const cleanPath = path === '/' ? '' : path;
   return `${base}${cleanPath}#${fragment}`;
 }
 
+/** Full URL from path — uses canonicalBase if set, otherwise url */
 function fullUrl(config: SiteConfig, path: string): string {
-  const base = config.url.replace(/\/$/, '');
+  const base = (config.seo?.canonicalBase || config.url).replace(/\/$/, '');
   return `${base}${path}`;
 }
 
+/** Build sameAs array from social links + googleMapsCid + Companies House */
 function buildSameAs(config: SiteConfig): string[] {
   const urls: string[] = [];
+
+  // Google Maps CID first (highest priority for UK local)
   if (config.googleMapsCid) urls.push(config.googleMapsCid);
+
+  // Social profiles
   const s = config.social;
-  if (s.facebook) urls.push(s.facebook);
-  if (s.linkedin) urls.push(s.linkedin);
-  if (s.youtube) urls.push(s.youtube);
+  if (s.facebook)  urls.push(s.facebook);
+  if (s.linkedin)  urls.push(s.linkedin);
+  if (s.youtube)   urls.push(s.youtube);
   if (s.instagram) urls.push(s.instagram);
-  if (s.tiktok) urls.push(s.tiktok);
+  if (s.tiktok)    urls.push(s.tiktok);
+
+  // Trustpilot from reviews
   const trustpilot = config.reviews.find(r => r.platform === 'Trustpilot');
   if (trustpilot) urls.push(trustpilot.url);
+
+  // Companies House
   if (config.legal.companyNumber) {
-    urls.push(`https://find-and-update.company-information.service.gov.uk/company/${config.legal.companyNumber}`);
+    urls.push(
+      `https://find-and-update.company-information.service.gov.uk/company/${config.legal.companyNumber}`,
+    );
   }
+
+  // Yell from reviews
   const yell = config.reviews.find(r => r.platform === 'Yell');
   if (yell) urls.push(yell.url);
+
   return urls;
 }
 
+/** Aggregate rating — weighted average across all review platforms */
 function buildAggregateRating(config: SiteConfig) {
   const totalCount = config.reviews.reduce((sum, r) => sum + r.count, 0);
-  if (totalCount === 0) {
-    return { '@type': 'AggregateRating', ratingValue: '0', reviewCount: '0', bestRating: '5', worstRating: '1' };
-  }
+  if (totalCount === 0) return undefined;
   const weightedSum = config.reviews.reduce((sum, r) => sum + r.rating * r.count, 0);
   const avgRating = Math.round((weightedSum / totalCount) * 10) / 10;
+
   return {
     '@type': 'AggregateRating',
     ratingValue: avgRating.toString(),
@@ -59,6 +79,7 @@ function buildAggregateRating(config: SiteConfig) {
   };
 }
 
+/** PostalAddress */
 function buildAddress(config: SiteConfig) {
   return {
     '@type': 'PostalAddress',
@@ -70,6 +91,7 @@ function buildAddress(config: SiteConfig) {
   };
 }
 
+/** GeoCoordinates if available */
 function buildGeo(config: SiteConfig) {
   if (!config.address.geo) return undefined;
   return {
@@ -79,6 +101,7 @@ function buildGeo(config: SiteConfig) {
   };
 }
 
+/** OpeningHoursSpecification — full day names as required */
 function buildHours(config: SiteConfig) {
   return config.hours.map(h => ({
     '@type': 'OpeningHoursSpecification',
@@ -88,10 +111,15 @@ function buildHours(config: SiteConfig) {
   }));
 }
 
+/** Logo as ImageObject */
 function buildLogo(config: SiteConfig) {
-  return { '@type': 'ImageObject', url: fullUrl(config, config.assets.logo) };
+  return {
+    '@type': 'ImageObject',
+    url: fullUrl(config, config.assets.logo),
+  };
 }
 
+/** OG image as ImageObject with dimensions */
 function buildImage(config: SiteConfig) {
   return {
     '@type': 'ImageObject',
@@ -101,19 +129,60 @@ function buildImage(config: SiteConfig) {
   };
 }
 
+/** knowsAbout derived from services — no manual config needed */
 function buildKnowsAbout(config: SiteConfig): string[] {
   return config.services.map(s => s.serviceType || s.name);
 }
 
+/** Map country code to country name for schema.org */
+const COUNTRY_NAMES: Record<string, string> = {
+  GB: 'United Kingdom', US: 'United States', HU: 'Hungary',
+  DE: 'Germany', FR: 'France', IE: 'Ireland', AU: 'Australia',
+  CA: 'Canada', NZ: 'New Zealand', NL: 'Netherlands',
+};
+
+/**
+ * areaServed for homepage: featured cities + country only.
+ * Area pages handle local specificity.
+ */
 function buildAreaServed(config: SiteConfig) {
   const areas: object[] = [];
-  config.areas.filter(a => a.featured).forEach(a => {
-    areas.push({ '@type': 'City', name: a.county ? `${a.name}, ${a.county}` : a.name });
-  });
-  areas.push({ '@type': 'Country', name: 'United Kingdom' });
+
+  config.areas
+    .filter(a => a.featured)
+    .forEach(a => {
+      areas.push({
+        '@type': 'City',
+        name: a.county ? `${a.name}, ${a.county}` : a.name,
+      });
+    });
+
+  const countryCode = config.address.country;
+  const countryName = COUNTRY_NAMES[countryCode] || countryCode;
+  areas.push({ '@type': 'Country', name: countryName });
+
+  // GeoCircle from serviceArea config (radius-based coverage)
+  if (config.serviceArea && config.address.geo) {
+    const unitMap = { mi: 'https://schema.org/Mile', km: 'https://schema.org/Kilometer' };
+    areas.push({
+      '@type': 'GeoCircle',
+      geoMidpoint: {
+        '@type': 'GeoCoordinates',
+        latitude: config.address.geo.lat,
+        longitude: config.address.geo.lng,
+      },
+      geoRadius: {
+        '@type': 'Distance',
+        value: config.serviceArea.radius.toString(),
+        unitCode: unitMap[config.serviceArea.unit] || unitMap.mi,
+      },
+    });
+  }
+
   return areas;
 }
 
+/** hasOfferCatalog — links to service @ids with name */
 function buildOfferCatalog(config: SiteConfig) {
   return {
     '@type': 'OfferCatalog',
@@ -131,10 +200,15 @@ function buildOfferCatalog(config: SiteConfig) {
 
 // ── MAIN SCHEMA GENERATORS ──────────────────────
 
+/**
+ * Homepage — full LocalBusiness + WebSite
+ * ONLY place the full business entity is declared.
+ */
 export function homepageSchema(config: SiteConfig) {
   const businessId = id(config, '/', 'business');
   const websiteId = id(config, '/', 'website');
   const geo = buildGeo(config);
+  const aggregateRating = buildAggregateRating(config);
   const featuredPerson = config.people.find(p => p.featured);
 
   return {
@@ -146,6 +220,7 @@ export function homepageSchema(config: SiteConfig) {
         name: config.name,
         legalName: config.legalName,
         description: config.description,
+        slogan: config.tagline,
         url: config.url,
         telephone: config.contact.phone,
         email: config.contact.email,
@@ -158,15 +233,25 @@ export function homepageSchema(config: SiteConfig) {
         ...(config.googleMapsCid && { hasMap: config.googleMapsCid }),
         logo: buildLogo(config),
         image: buildImage(config),
+        ...(config.assets.heroImage && {
+          photo: { '@type': 'ImageObject', url: fullUrl(config, config.assets.heroImage) },
+        }),
         openingHoursSpecification: buildHours(config),
-        aggregateRating: buildAggregateRating(config),
+        ...(aggregateRating && { aggregateRating }),
         sameAs: buildSameAs(config),
         areaServed: buildAreaServed(config),
         hasOfferCatalog: buildOfferCatalog(config),
         knowsAbout: buildKnowsAbout(config),
         knowsLanguage: [config.locale.split('-')[0]],
+        ...(config.contact.bookingUrl && {
+          potentialAction: {
+            '@type': 'ReserveAction',
+            target: config.contact.bookingUrl,
+            name: 'Book Online',
+          },
+        }),
         ...(featuredPerson && {
-          founder: { '@id': id(config, `/author/${featuredPerson.slug}/`, 'person') },
+          founder: { '@id': id(config, `/about/${featuredPerson.slug}/`, 'person') },
         }),
       },
       {
@@ -180,14 +265,19 @@ export function homepageSchema(config: SiteConfig) {
   };
 }
 
+/**
+ * Person — for about/team pages
+ * Declares full Person entity with @id.
+ * knowsAbout derived from services, not manual input.
+ */
 export function personSchema(config: SiteConfig, personSlug: string) {
   const person = config.people.find(p => p.slug === personSlug);
   if (!person) throw new Error(`Person "${personSlug}" not found in config`);
 
-  const personId = id(config, `/author/${person.slug}/`, 'person');
+  const personId = id(config, `/about/${person.slug}/`, 'person');
   const businessId = id(config, '/', 'business');
   const websiteId = id(config, '/', 'website');
-  const profilePageId = id(config, `/author/${person.slug}/`, 'webpage');
+  const profilePageId = id(config, `/about/${person.slug}/`, 'webpage');
 
   return {
     '@context': 'https://schema.org',
@@ -195,7 +285,7 @@ export function personSchema(config: SiteConfig, personSlug: string) {
       {
         '@type': 'ProfilePage',
         '@id': profilePageId,
-        url: fullUrl(config, `/author/${person.slug}/`),
+        url: fullUrl(config, `/about/${person.slug}/`),
         mainEntity: { '@id': personId },
         isPartOf: { '@id': websiteId },
       },
@@ -210,7 +300,11 @@ export function personSchema(config: SiteConfig, personSlug: string) {
         }),
         worksFor: { '@id': businessId },
         ...(person.jobTitle && {
-          hasOccupation: { '@type': 'Occupation', name: person.jobTitle },
+          hasOccupation: {
+            '@type': 'Occupation',
+            name: person.jobTitle,
+            ...(person.role && { description: person.role }),
+          },
         }),
         knowsAbout: buildKnowsAbout(config),
         ...(person.sameAs.length > 0 && { sameAs: person.sameAs }),
@@ -219,11 +313,14 @@ export function personSchema(config: SiteConfig, personSlug: string) {
   };
 }
 
+/**
+ * Service page — declares Service with @id
+ */
 export function serviceSchema(config: SiteConfig, serviceSlug: string) {
   const service = config.services.find(s => s.slug === serviceSlug);
   if (!service) throw new Error(`Service "${serviceSlug}" not found in config`);
 
-  const serviceId = id(config, `/services/${service.slug}/`, 'service');
+  const serviceId = id(config, `/${service.slug}/`, 'service');
   const businessId = id(config, '/', 'business');
 
   return {
@@ -235,24 +332,33 @@ export function serviceSchema(config: SiteConfig, serviceSlug: string) {
         name: service.name,
         ...(service.serviceType && { serviceType: service.serviceType }),
         description: service.shortDescription,
-        url: fullUrl(config, `/services/${service.slug}/`),
+        url: fullUrl(config, `/${service.slug}/`),
         provider: { '@id': businessId },
-        areaServed: { '@type': 'Country', name: 'United Kingdom' },
+        areaServed: { '@type': 'Country', name: COUNTRY_NAMES[config.address.country] || config.address.country },
       },
       breadcrumbSchema(config, [
         { name: 'Home', path: '/' },
-        { name: 'Services', path: '/services/' },
-        { name: service.name, path: `/services/${service.slug}/` },
+        { name: service.name, path: `/${service.slug}/` },
       ]),
     ],
   };
 }
 
-export function areaServiceSchema(config: SiteConfig, areaSlug: string) {
+/**
+ * Area service page — Service with specific areaServed
+ * Gets @id from its URL for entity graph strength.
+ */
+export function areaServiceSchema(
+  config: SiteConfig,
+  serviceSlug: string,
+  areaSlug: string,
+) {
+  const service = config.services.find(s => s.slug === serviceSlug);
   const area = config.areas.find(a => a.slug === areaSlug);
+  if (!service) throw new Error(`Service "${serviceSlug}" not found in config`);
   if (!area) throw new Error(`Area "${areaSlug}" not found in config`);
 
-  const areaId = id(config, `/areas/${area.slug}/`, 'service');
+  const areaServiceId = id(config, `/${service.slug}/${area.slug}/`, 'service');
   const businessId = id(config, '/', 'business');
 
   return {
@@ -260,10 +366,11 @@ export function areaServiceSchema(config: SiteConfig, areaSlug: string) {
     '@graph': [
       {
         '@type': 'Service',
-        '@id': areaId,
-        name: `Removals in ${area.name}`,
-        description: `Professional removal services in ${area.name}`,
-        url: fullUrl(config, `/areas/${area.slug}/`),
+        '@id': areaServiceId,
+        name: `${service.name} in ${area.name}`,
+        ...(service.serviceType && { serviceType: service.serviceType }),
+        description: service.shortDescription,
+        url: fullUrl(config, `/${service.slug}/${area.slug}/`),
         provider: { '@id': businessId },
         areaServed: {
           '@type': 'Place',
@@ -275,13 +382,16 @@ export function areaServiceSchema(config: SiteConfig, areaSlug: string) {
       },
       breadcrumbSchema(config, [
         { name: 'Home', path: '/' },
-        { name: 'Areas', path: '/areas/' },
-        { name: area.name, path: `/areas/${area.slug}/` },
+        { name: service.name, path: `/${service.slug}/` },
+        { name: area.name, path: `/${service.slug}/${area.slug}/` },
       ]),
     ],
   };
 }
 
+/**
+ * About page — AboutPage with mainEntity → business
+ */
 export function aboutPageSchema(config: SiteConfig) {
   const businessId = id(config, '/', 'business');
   const websiteId = id(config, '/', 'website');
@@ -304,6 +414,9 @@ export function aboutPageSchema(config: SiteConfig) {
   };
 }
 
+/**
+ * Contact page — ContactPage with mainEntity → business
+ */
 export function contactPageSchema(config: SiteConfig) {
   const businessId = id(config, '/', 'business');
   const websiteId = id(config, '/', 'website');
@@ -326,9 +439,17 @@ export function contactPageSchema(config: SiteConfig) {
   };
 }
 
+/**
+ * Collection page — for service hub / area hub pages
+ * Lists services or areas as an ItemList.
+ */
 export function collectionPageSchema(
   config: SiteConfig,
-  page: { name: string; path: string; items: Array<{ name: string; url: string }> },
+  page: {
+    name: string;
+    path: string;
+    items: Array<{ name: string; url: string }>;
+  },
 ) {
   const websiteId = id(config, '/', 'website');
 
@@ -359,18 +480,28 @@ export function collectionPageSchema(
   };
 }
 
+/**
+ * FAQ — only use if FAQ is visible on page.
+ * Questions and answers MUST match visible content word-for-word.
+ * No rich results since Jan 2026 but significantly increases AI search visibility.
+ */
 export function faqSchema(faqs: Array<{ question: string; answer: string }>) {
   return {
-    '@context': 'https://schema.org',
     '@type': 'FAQPage',
     mainEntity: faqs.map(faq => ({
       '@type': 'Question',
       name: faq.question,
-      acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: faq.answer,
+      },
     })),
   };
 }
 
+/**
+ * BreadcrumbList — reusable, pass array of {name, path} crumbs
+ */
 export function breadcrumbSchema(
   config: SiteConfig,
   items: Array<{ name: string; path: string }>,
@@ -386,6 +517,10 @@ export function breadcrumbSchema(
   };
 }
 
+/**
+ * Article / BlogPosting — configurable type
+ * author → Person @id, publisher → business @id
+ */
 export function articleSchema(
   config: SiteConfig,
   article: {
@@ -404,7 +539,7 @@ export function articleSchema(
 
   const businessId = id(config, '/', 'business');
   const websiteId = id(config, '/', 'website');
-  const personId = id(config, `/author/${person.slug}/`, 'person');
+  const personId = id(config, `/about/${person.slug}/`, 'person');
   const articleType = article.type || 'Article';
 
   return {
@@ -433,6 +568,11 @@ export function articleSchema(
   };
 }
 
+/**
+ * VideoObject — for pages with embedded video.
+ * Can trigger video carousels in SERP — high value.
+ * Add to @graph alongside the page's main schema.
+ */
 export function videoSchema(
   config: SiteConfig,
   video: {
@@ -442,10 +582,11 @@ export function videoSchema(
     uploadDate: string;
     contentUrl?: string;
     embedUrl?: string;
-    duration?: string;
+    duration?: string; // ISO 8601: "PT5M30S"
   },
 ) {
   const businessId = id(config, '/', 'business');
+
   return {
     '@type': 'VideoObject',
     name: video.name,
@@ -461,6 +602,9 @@ export function videoSchema(
   };
 }
 
+/**
+ * Calculator / Tool page — WebApplication
+ */
 export function calculatorSchema(
   config: SiteConfig,
   tool: { name: string; slug: string; description: string },
@@ -481,7 +625,11 @@ export function calculatorSchema(
         isPartOf: { '@id': websiteId },
         applicationCategory: 'BusinessApplication',
         operatingSystem: 'All',
-        offers: { '@type': 'Offer', price: '0', priceCurrency: config.currency },
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: config.currency,
+        },
       },
       breadcrumbSchema(config, [
         { name: 'Home', path: '/' },

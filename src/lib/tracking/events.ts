@@ -15,7 +15,7 @@ function push(event: Record<string, unknown>): void {
 
 export function trackCalculatorStart(calculatorId: string): void {
   if (!hasAnalyticsConsent()) return;
-  push({ event: 'calculator_start', calculator_id: calculatorId });
+  push({ event: 'quote_calculator_opened', calculator_id: calculatorId });
 }
 
 // ── CONVERSIONS ──
@@ -34,7 +34,7 @@ export function pushLeadConversion(data: {
 }): void {
   if (!hasMarketingConsent()) return;
   const event: Record<string, unknown> = {
-    event: 'generate_lead',
+    event: 'quote_calculator_submitted',
     event_id: data.eventId,
     form_id: data.formId,
   };
@@ -55,7 +55,7 @@ export function pushContactConversion(data: {
 }): void {
   if (!hasMarketingConsent()) return;
   push({
-    event: 'contact',
+    event: 'contact_form_submitted',
     event_id: data.eventId,
     form_id: data.formId,
   });
@@ -70,7 +70,7 @@ export function trackPhoneClick(phoneNumber: string): void {
   const dedup = `phone-${phoneNumber}`;
   if (clickedIds.has(dedup)) return;
   clickedIds.add(dedup);
-  push({ event: 'phone_click', click_url: `tel:${phoneNumber}` });
+  push({ event: 'phone_number_clicked', click_url: `tel:${phoneNumber}` });
 }
 
 export function trackCallbackClick(url: string): void {
@@ -102,7 +102,7 @@ export function initFormAbandonTracking(formEl: HTMLFormElement): () => void {
         .map(el => el.name);
 
       push({
-        event: 'form_abandon',
+        event: 'form_abandoned',
         form_id: formEl.dataset.formId || 'unknown',
         fields_filled: filledFields,
         fields_count: filledFields.length,
