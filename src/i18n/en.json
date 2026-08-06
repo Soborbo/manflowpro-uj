@@ -52,6 +52,97 @@
     "heading": "Our Services",
     "learnMore": "Learn more"
   },
+  "whyUs": {
+    "heading": "Why Bristol Keeps Calling Us Back",
+    "subtitle": "Six things that decide whether a move goes smoothly — and how we handle each one.",
+    "points": [
+      {
+        "icon": "award",
+        "title": "BAR accredited since 1994",
+        "description": "The British Association of Removers audits our vehicles, training and insurance every year. Roughly one removal firm in twenty holds it."
+      },
+      {
+        "icon": "pound-sign",
+        "title": "The quote is the price",
+        "description": "Fixed and in writing, VAT included. No fuel surcharge, no stair fee, no \"the van took longer than expected\" on the day."
+      },
+      {
+        "icon": "users",
+        "title": "Our own crews, not agency staff",
+        "description": "Every mover on your job is employed by us, DBS-checked and trained in-house. You get names before the day, not strangers on the doorstep."
+      },
+      {
+        "icon": "shield-check",
+        "title": "£50,000 goods-in-transit cover",
+        "description": "Plus £5m public liability, held with Basil Fry & Company. We will send you the certificate before you book if you want to see it."
+      },
+      {
+        "icon": "clock",
+        "title": "Same-week slots most weeks",
+        "description": "Completion dates move. We keep capacity back for exactly that, and we will not charge you for changing a date more than 48 hours out."
+      },
+      {
+        "icon": "home",
+        "title": "Family-run since 1978",
+        "description": "Three generations, same yard in Southmead. When something goes wrong you speak to the person whose name is on the van."
+      }
+    ]
+  },
+  "comparison": {
+    "heading": "What the cheapest quote usually leaves out",
+    "subtitle": "Not every mover is the same, and the difference rarely shows up until moving day.",
+    "usLabel": "{companyName}",
+    "themLabel": "A typical cheap quote",
+    "featureLabel": "What you are comparing",
+    "yes": "Yes",
+    "no": "No",
+    "rows": [
+      { "feature": "What you are quoted",        "us": "Fixed price in writing, VAT included", "them": "Hourly rate — final cost unknown" },
+      { "feature": "Goods-in-transit insurance", "us": "yes",                                   "them": "Often none, or £0 excess claims refused" },
+      { "feature": "Trade accreditation",        "us": "BAR member, Which? Trusted Trader",     "them": "no" },
+      { "feature": "Who turns up",               "us": "Our own trained, DBS-checked crew",     "them": "Whoever is free that morning" },
+      { "feature": "Furniture protection",       "us": "Blankets and wrap on every item",       "them": "Charged as an extra, or skipped" },
+      { "feature": "If something gets damaged",  "us": "Covered and settled by us",             "them": "Usually your problem" },
+      { "feature": "Changing your date",         "us": "Free up to 48 hours before",            "them": "Deposit normally lost" }
+    ]
+  },
+  "concerns": {
+    "heading": "The bits people actually worry about",
+    "subtitle": "Four questions we get asked on almost every call — answered before you have to ask.",
+    "items": [
+      {
+        "concern": "\"What if my completion date slips?\"",
+        "answer": "It happens on roughly one move in five, and it is not your fault. Tell us as soon as you know and we will move your slot free of charge if there are more than 48 hours to go. Inside 48 hours we will still try — we have never charged anyone twice for the same move."
+      },
+      {
+        "concern": "\"What if you break something?\"",
+        "answer": "We carry £50,000 of goods-in-transit cover and £5m public liability. If we damage something, you tell us on the day, we photograph it, and we settle it — we do not send you off to argue with an insurer."
+      },
+      {
+        "concern": "\"Will the price go up on the day?\"",
+        "answer": "No. The figure on your quote is the figure you pay, VAT included. The only thing that changes it is you adding items we never saw — and then we tell you the new price before we load, not after."
+      },
+      {
+        "concern": "\"There is nowhere to park at either end.\"",
+        "answer": "That is our job, not yours. We check access on both properties before the day, apply for suspended bays with the council where they are needed, and factor a longer carry into the quote so it does not become a surcharge."
+      }
+    ]
+  },
+  "aboutTeaser": {
+    "eyebrow": "Who you will be dealing with",
+    "heading": "The same family, the same yard, since 1978",
+    "imageAlt": "{person}, {role} at {companyName}",
+    "ctaLabel": "Meet the team",
+    "paragraphs": [
+      "My dad started this with one Luton van and a landline in the kitchen. Nearly fifty years later we run seven vans out of the same yard in Southmead, and the rule he set on day one has not changed: quote honestly, turn up when you said, and treat someone's things like they are your own.",
+      "That is also why we stayed small enough that you can get me on the phone. If your move goes sideways, you are not filing a ticket — you are calling the person whose name is on the side of the van."
+    ],
+    "stats": [
+      { "value": "1978", "label": "Family-run since" },
+      { "value": "12,000+", "label": "Moves completed" },
+      { "value": "4.9★", "label": "Average rating" }
+    ]
+  },
   "faq": {
     "heading": "Frequently Asked Questions"
   },

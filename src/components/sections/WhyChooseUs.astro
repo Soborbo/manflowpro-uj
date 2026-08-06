@@ -1,0 +1,54 @@
+---
+import { t, tArray } from '../../i18n/utils';
+import SectionWrapper from '../ui/SectionWrapper.astro';
+import SectionHeading from '../ui/SectionHeading.astro';
+import Icon from '../ui/Icon.astro';
+
+/**
+ * Section 8 of the canonical order — the reasons-to-choose grid.
+ *
+ * Distinct from the USP strip (one line, above the fold, scanned in a second)
+ * and from Benefits (three image rows, one idea each): this is the 6-8 point
+ * grid a visitor reads when they are already comparing you to someone else.
+ *
+ * Self-gating: a site that leaves `whyUs.points` empty renders nothing at all,
+ * so it costs nothing to have the component mounted everywhere.
+ */
+interface Point {
+  icon: string;
+  title: string;
+  description: string;
+}
+
+interface Props {
+  heading?: string;
+  subtitle?: string;
+  points?: Point[];
+  id?: string;
+}
+
+const {
+  heading  = t('whyUs.heading'),
+  subtitle = t('whyUs.subtitle'),
+  points   = tArray<Point>('whyUs.points'),
+  id       = 'why-us',
+} = Astro.props;
+---
+
+{points.length > 0 && (
+  <SectionWrapper id={id} background="light">
+    <SectionHeading title={heading} subtitle={subtitle} />
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      {points.map(point => (
+        <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm transition-shadow duration-200 hover:shadow-md">
+          <div class="w-11 h-11 rounded-lg bg-[var(--color-primary-50)] text-[var(--color-primary-600)] flex items-center justify-center mb-4">
+            <Icon name={point.icon} class="w-6 h-6" />
+          </div>
+          <h3 class="font-semibold text-[var(--color-dark)] mb-2">{point.title}</h3>
+          <p class="text-sm text-gray-600 leading-relaxed">{point.description}</p>
+        </div>
+      ))}
+    </div>
+  </SectionWrapper>
+)}

@@ -1,0 +1,110 @@
+---
+import { t, tArray } from '../../i18n/utils';
+import { config } from '../../config';
+import SectionWrapper from '../ui/SectionWrapper.astro';
+import SectionHeading from '../ui/SectionHeading.astro';
+import Button from '../ui/Button.astro';
+import Icon from '../ui/Icon.astro';
+
+/**
+ * Section 9 — "us vs the cheap quote". The single most effective section for a
+ * trade that keeps losing on price, because it reframes the comparison the
+ * visitor is already making in their head onto ground you win on.
+ *
+ * Write the "them" column about a CATEGORY ("a typical man-with-a-van"), never
+ * a named competitor: naming one is a defamation risk and reads as insecure.
+ *
+ * A row value of exactly 'yes'/'no' renders a tick/cross with a screen-reader
+ * label; anything else renders as text, so a row can be nuanced instead of
+ * binary.
+ */
+interface Row {
+  feature: string;
+  us: string;
+  them: string;
+}
+
+interface Props {
+  heading?: string;
+  subtitle?: string;
+  usLabel?: string;
+  themLabel?: string;
+  rows?: Row[];
+  id?: string;
+}
+
+const {
+  heading   = t('comparison.heading'),
+  subtitle  = t('comparison.subtitle'),
+  usLabel   = t('comparison.usLabel'),
+  themLabel = t('comparison.themLabel'),
+  rows      = tArray<Row>('comparison.rows'),
+  id        = 'comparison',
+} = Astro.props;
+---
+
+{rows.length > 0 && (
+  <SectionWrapper id={id} background="white">
+    <SectionHeading title={heading} subtitle={subtitle} />
+
+    <!-- Mobile scrolls horizontally; the fade on the right edge is the only
+         affordance that tells a thumb there is more table off-screen. -->
+    <div class="relative max-w-4xl mx-auto">
+      <div class="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+        <table class="w-full min-w-[34rem] border-collapse text-left">
+          <thead>
+            <tr>
+              <th class="p-4 text-sm font-medium text-gray-500 w-1/3"><span class="sr-only">{t('comparison.featureLabel')}</span></th>
+              <th class="p-4 rounded-t-xl bg-[var(--color-primary-600)] text-white font-semibold text-center">{usLabel}</th>
+              <th class="p-4 text-gray-500 font-medium text-center">{themLabel}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, i) => (
+              <tr class={i % 2 === 0 ? 'bg-gray-50/70' : ''}>
+                <th scope="row" class="p-4 font-medium text-[var(--color-dark)] align-top">{row.feature}</th>
+
+                <td class="p-4 text-center align-top bg-[var(--color-primary-50)]">
+                  {row.us === 'yes' || row.us === 'no' ? (
+                    <>
+                      <Icon
+                        name={row.us === 'yes' ? 'check-circle' : 'x'}
+                        class={`w-5 h-5 mx-auto ${row.us === 'yes' ? 'text-green-600' : 'text-gray-400'}`}
+                      />
+                      <span class="sr-only">{row.us === 'yes' ? t('comparison.yes') : t('comparison.no')}</span>
+                    </>
+                  ) : (
+                    <span class="text-sm font-medium text-[var(--color-dark)]">{row.us}</span>
+                  )}
+                </td>
+
+                <td class="p-4 text-center align-top">
+                  {row.them === 'yes' || row.them === 'no' ? (
+                    <>
+                      <Icon
+                        name={row.them === 'yes' ? 'check-circle' : 'x'}
+                        class={`w-5 h-5 mx-auto ${row.them === 'yes' ? 'text-green-600' : 'text-gray-400'}`}
+                      />
+                      <span class="sr-only">{row.them === 'yes' ? t('comparison.yes') : t('comparison.no')}</span>
+                    </>
+                  ) : (
+                    <span class="text-sm text-gray-500">{row.them}</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white sm:hidden" aria-hidden="true"></div>
+    </div>
+
+    <div class="text-center mt-10">
+      <Button href={config.forms.quotePath} variant="primary" size="lg" dataCta="comparison-cta">
+        {config.cta.primary}
+      </Button>
+      <p class="mt-3 text-sm text-gray-500">{config.cta.riskReversal}</p>
+    </div>
+  </SectionWrapper>
+)}

@@ -1,0 +1,57 @@
+---
+import { t, tArray } from '../../i18n/utils';
+import SectionWrapper from '../ui/SectionWrapper.astro';
+import SectionHeading from '../ui/SectionHeading.astro';
+import Icon from '../ui/Icon.astro';
+
+/**
+ * Section 11 — proactive objection handling.
+ *
+ * Deliberately NOT an accordion: the FAQ below already is one, and an
+ * objection a visitor has to click to discover is an objection you did not
+ * answer. Four open cards, each naming the worry in the visitor's own words
+ * ("What if you turn up late?") and answering it in one short paragraph.
+ *
+ * Self-gating on an empty array. These items also feed the page's FAQPage
+ * JSON-LD from the page that mounts the section — same array in, same array
+ * rendered (invariant 11).
+ */
+export interface Concern {
+  concern: string;
+  answer: string;
+}
+
+interface Props {
+  heading?: string;
+  subtitle?: string;
+  items?: Concern[];
+  id?: string;
+}
+
+const {
+  heading  = t('concerns.heading'),
+  subtitle = t('concerns.subtitle'),
+  items    = tArray<Concern>('concerns.items'),
+  id       = 'concerns',
+} = Astro.props;
+---
+
+{items.length > 0 && (
+  <SectionWrapper id={id} background="white">
+    <SectionHeading title={heading} subtitle={subtitle} />
+
+    <div class="grid md:grid-cols-2 gap-6 max-w-5xl mx-auto">
+      {items.map(item => (
+        <div class="flex gap-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+          <div class="flex-shrink-0 w-10 h-10 rounded-full bg-[var(--color-accent)]/15 text-[var(--color-accent)] flex items-center justify-center">
+            <Icon name="shield-check" class="w-5 h-5" />
+          </div>
+          <div>
+            <h3 class="font-semibold text-[var(--color-dark)] mb-2">{item.concern}</h3>
+            <p class="text-sm text-gray-600 leading-relaxed">{item.answer}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  </SectionWrapper>
+)}

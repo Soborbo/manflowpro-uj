@@ -1,0 +1,103 @@
+---
+import { t, tArray } from '../../i18n/utils';
+import { config } from '../../config';
+import SectionWrapper from '../ui/SectionWrapper.astro';
+import SectionHeading from '../ui/SectionHeading.astro';
+import ContentImage from '../images/ContentImage.astro';
+import Button from '../ui/Button.astro';
+import { assetImage } from '../../lib/asset-images';
+
+/**
+ * Section 12 — the homepage's "who are these people" answer: one real face,
+ * a short origin story, and the numbers that back it up.
+ *
+ * The person comes from config (featured first, else the first entry) so the
+ * face, name and role can never drift from the about page or from the Person
+ * JSON-LD. The story is brand copy, so it lives in i18n like every other
+ * rewritable string.
+ *
+ * Self-gating: no paragraphs authored → nothing renders.
+ */
+interface Stat {
+  value: string;
+  label: string;
+}
+
+interface Props {
+  heading?: string;
+  eyebrow?: string;
+  paragraphs?: string[];
+  stats?: Stat[];
+  id?: string;
+}
+
+const {
+  heading    = t('aboutTeaser.heading'),
+  eyebrow    = t('aboutTeaser.eyebrow'),
+  paragraphs = tArray<string>('aboutTeaser.paragraphs'),
+  stats      = tArray<Stat>('aboutTeaser.stats'),
+  id         = 'about-teaser',
+} = Astro.props;
+
+const person = config.people.find(p => p.featured) ?? config.people[0];
+const master = assetImage(person?.image);
+---
+
+{paragraphs.length > 0 && (
+  <SectionWrapper id={id} background="light">
+    <div class="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center max-w-6xl mx-auto">
+      <div class="order-2 lg:order-1">
+        <SectionHeading eyebrow={eyebrow} title={heading} align="left" class="mb-6" />
+
+        <div class="space-y-4 text-gray-600 leading-relaxed">
+          {paragraphs.map(paragraph => <p>{paragraph}</p>)}
+        </div>
+
+        {stats.length > 0 && (
+          <dl class="grid grid-cols-3 gap-4 mt-8 pt-8 border-t border-gray-200">
+            {stats.map(stat => (
+              <div>
+                <dt class="sr-only">{stat.label}</dt>
+                <dd>
+                  <span class="block text-2xl font-extrabold text-[var(--color-primary-600)]">{stat.value}</span>
+                  <span class="block text-xs text-gray-500 mt-1">{stat.label}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+
+        <div class="mt-8">
+          <Button href="/about/" variant="outline" size="md" dataCta="about-teaser-cta">
+            {t('aboutTeaser.ctaLabel')}
+          </Button>
+        </div>
+      </div>
+
+      <div class="order-1 lg:order-2">
+        {person?.image && master ? (
+          <ContentImage
+            src={master}
+            alt={t('aboutTeaser.imageAlt', { person: person.name, role: person.role })}
+            aspectRatio="4/3"
+            class="w-full rounded-2xl shadow-lg"
+          />
+        ) : person?.image ? (
+          <img
+            src={person.image}
+            alt={t('aboutTeaser.imageAlt', { person: person.name, role: person.role })}
+            loading="lazy"
+            decoding="async"
+            class="w-full rounded-2xl shadow-lg object-cover aspect-[4/3]"
+          />
+        ) : null}
+
+        {person && (
+          <p class="mt-3 text-sm text-gray-500 text-center lg:text-left">
+            <span class="font-medium text-[var(--color-dark)]">{person.name}</span> — {person.role}
+          </p>
+        )}
+      </div>
+    </div>
+  </SectionWrapper>
+)}

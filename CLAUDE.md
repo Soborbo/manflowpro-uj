@@ -116,8 +116,57 @@ Generated at build (never hand-edit; they read config): `/robots.txt`,
 12. `npm run check:site-readiness` — repeats until it reports no demo
     fingerprints. Then `npm run check && npm test && npm run build`.
 
+## Section library (the canonical landing-page order)
+
+A lead-gen landing page is 16 sections in a fixed order — proof before the
+ask, objections handled before the FAQ, the close last. Every one has a
+component in `src/components/sections/`; `src/pages/index.astro` mounts them
+in order. **Never hand-roll a section that already exists here.**
+
+| #  | Section          | Component               | Content lives in                     |
+|----|------------------|-------------------------|--------------------------------------|
+| 1  | Hero             | `Hero.astro`            | `hero.*` + `config.cta`              |
+| 2  | USP strip        | `UspStrip.astro`        | `config.usps` (3-8)                  |
+| 3  | Problem-solution | `ProblemSolution.astro` | `problemSolution.*`                  |
+| 4  | Benefits         | `CheckeredBenefits.astro` | `items` prop (index.astro)         |
+| 5  | How it works     | `HowItWorks.astro`      | `howItWorks.steps`                   |
+| 6  | Social proof     | `Testimonials.astro`    | `config.testimonials`                |
+| 7  | Calculator       | `CalcTeaser.astro`      | props — values MUST match /quote/    |
+| 8  | Why choose us    | `WhyChooseUs.astro`     | `whyUs.points` (6-8)                 |
+| 9  | Comparison       | `ComparisonTable.astro` | `comparison.rows`                    |
+| 10 | Trust logos      | `Credentials.astro`     | `config.trust`                       |
+| 11 | Common concerns  | `CommonConcerns.astro`  | `concerns.items` (4)                 |
+| 12 | About            | `AboutTeaser.astro`     | `aboutTeaser.*` + `config.people`    |
+| 13 | FAQ              | `FAQ.astro`             | `faqs` prop (index.astro)            |
+| 14 | Showcase         | `CaseStudy.astro` / `BeforeAfter.astro` | props              |
+| 15 | Final CTA        | `FinalCTA.astro`        | `finalCta.*` + `config.cta`          |
+| 16 | Footer           | `Footer.astro`          | config                               |
+
+Rules that keep them portable:
+
+- **Self-gating.** 8, 9, 11 and 12 render NOTHING when their i18n array is
+  empty. Dropping a section from a client site = emptying its array, never
+  editing `index.astro`.
+- **i18n default + prop override.** Every section reads `t()`/`tArray()` as
+  its default and accepts the same data as a prop, so the homepage version
+  and a service-page version share one component (`<WhyChooseUs points={…}
+  />`).
+- **`SectionWrapper` + `SectionHeading` + `Icon` — always.** Background,
+  padding, max-width and reveal-on-scroll come from `SectionWrapper`; the
+  `<h2>` block from `SectionHeading`; every icon from `Icon.astro`'s
+  registry. Never hand-inline an `<svg>` path or retype the heading classes.
+- **Comparison tables name a CATEGORY, never a competitor** ("a typical cheap
+  quote"). A row value of exactly `yes`/`no` renders a tick/cross.
+- **One FAQPage per page.** `CommonConcerns` items are questions too — the
+  page that mounts the section feeds the SAME array into `faqSchema()`
+  alongside the FAQ items (invariant 11).
+
 ## Per-task recipes
 
+- **Add a section**: reuse from the table above — new component only if it is
+  genuinely a 17th shape. Then: `SectionWrapper` + `SectionHeading`, content
+  via `tArray` with a prop override, self-gate on an empty array, and mount
+  it in `index.astro` at its canonical position.
 - **Add a service**: append to `config.services` + create
   `src/content/services/<slug>.md` + hero master
   `src/assets/images/services-<slug>.jpg` → page, OG images and sitemap entry
