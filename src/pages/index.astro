@@ -79,10 +79,19 @@ const schema = homepageSchema(config);
       1 Hero · 2 USP strip · 3 Problem-solution · 4 Benefits · 5 How it works
       6 Social proof · 7 Calculator · 8 Why us · 9 Comparison · 10 Trust logos
       11 Concerns · 12 About · 13 FAQ · 14 Showcase · 15 Final CTA · 16 Footer
+
+    ONE deliberate deviation: the services roster sits at 3.5, not down with
+    the trust sections. That order assumes a SINGLE-offer landing page. This
+    is a multi-service business, so "do you even do my thing?" is the first
+    question a visitor has, and it qualifies them — someone who wants a piano
+    moved should reach the piano page, not bounce five screens before it.
+    It is also the homepage's main internal-linking hub, which is wasted
+    two-thirds of the way down.
   */}
   <Hero />
   <UspStrip />
   <ProblemSolution />
+  <ServicesRoster />
   <CheckeredBenefits items={benefitItems} />
   <HowItWorks />
   {/* Proof BEFORE the ask: the calculator converts markedly better once the
@@ -104,7 +113,6 @@ const schema = homepageSchema(config);
   />
   <WhyChooseUs />
   <ComparisonTable />
-  <ServicesRoster />
   {/* Third-party accreditation right before the closing ask — the page most
       ad/SEO traffic lands on was the only key page NOT showing the badges. */}
   <Credentials />

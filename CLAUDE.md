@@ -142,6 +142,12 @@ in order. **Never hand-roll a section that already exists here.**
 | 15 | Final CTA        | `FinalCTA.astro`        | `finalCta.*` + `config.cta`          |
 | 16 | Footer           | `Footer.astro`          | config                               |
 
+`ServicesRoster.astro` is not one of the 16 — the canon assumes a
+single-offer landing page. On a multi-service business it belongs at **3.5**,
+straight after the problem-solution: "do you do my thing?" is the visitor's
+first question, it self-qualifies them onto the right service page, and it is
+the homepage's main internal-linking hub. A single-service client can drop it.
+
 Rules that keep them portable:
 
 - **Self-gating.** 8, 9, 11 and 12 render NOTHING when their i18n array is
