@@ -88,6 +88,36 @@ const crumbs = trail.contact();
           </dl>
         </div>
 
+        <!--
+          "How to find us" — useful to a real visitor AND the strongest local
+          signal on the page: roads, stops and landmarks are the proximity
+          language local search reads, which an address block alone never
+          carries. Renders only when the site has authored it.
+        -->
+        {config.gettingHere.length > 0 && (
+          <div class="mb-8">
+            <h2 class="font-semibold text-[var(--color-dark)] mb-3">{t('contact.gettingHereHeading')}</h2>
+            <dl class="space-y-3 text-sm text-gray-600">
+              {config.gettingHere.map(item => (
+                <div>
+                  <dt class="font-medium text-[var(--color-dark)]">{item.title}</dt>
+                  <dd class="mt-0.5">{item.body}</dd>
+                </div>
+              ))}
+            </dl>
+            {config.googleMapsCid && (
+              <a
+                href={config.googleMapsCid}
+                target="_blank"
+                rel="noopener"
+                class="inline-block mt-3 text-sm font-medium text-[var(--color-primary-600)] hover:underline"
+              >
+                {t('contact.directionsLink')}
+              </a>
+            )}
+          </div>
+        )}
+
         <!-- Mini reviews -->
         <Testimonials columns={1} />
       </div>

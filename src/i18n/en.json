@@ -81,7 +81,9 @@
     "heading": "Get in Touch",
     "subtitle": "We typically reply {sla}.",
     "infoHeading": "Contact Information",
-    "hoursHeading": "Opening Hours"
+    "hoursHeading": "Opening Hours",
+    "gettingHereHeading": "How to Find Us",
+    "directionsLink": "Open directions in Google Maps"
   },
   "form": {
     "name": "Your name",
@@ -89,6 +91,7 @@
     "phone": "Phone number",
     "postcode": "Postcode (optional)",
     "message": "Message (optional)",
+    "addDetails": "Add a postcode or message (optional)",
     "submit": "Request a Callback",
     "submitting": "Sending…",
     "errors": {

@@ -85,7 +85,9 @@ Generated at build (never hand-edit; they read config): `/robots.txt`,
 1. `src/config/site.config.ts` — rewrite every field for the client
    (identity, people, contact, address, brand colours, fonts, assets,
    services, areas, hours, reviews, USPs, CTAs incl. `priceAnchor`, forms
-   incl. `responseSla`). The zod schema validates on dev/build start.
+   incl. `responseSla`, and `gettingHere` — real directions with roads, stops
+   and landmarks; it is the contact page's local-SEO content, not decoration).
+   The zod schema validates on dev/build start.
 2. `src/i18n/` — for a non-English site: create `<locale>.json` from
    `en.json`, register it in `utils.ts` (`translations` record), set
    `config.locale`. Rewrite the brand-copy keys (hero, problemSolution…) for

@@ -80,6 +80,25 @@ export const config: SiteConfigInput = {
   // ── SERVICE AREA ────────────────────────────────
   serviceArea: { radius: 50, unit: 'mi' },
 
+  // ── GETTING HERE ────────────────────────────────
+  // Directions as you would give them on the phone. The road names, bus
+  // routes and landmarks here are what makes the contact page read as
+  // genuinely local rather than as an address block.
+  gettingHere: [
+    {
+      title: 'By car',
+      body: 'Leave the M5 at junction 17 and follow the A4018 towards the city centre for about two miles. We are on the right just past the Southmead Hospital roundabout, and there is free customer parking for six cars in the yard.',
+    },
+    {
+      title: 'By bus',
+      body: 'The 1, 2 and 76 all stop at Southmead Road (Doncaster Road stop), a two-minute walk from our door. From Bristol Temple Meads the fastest route is the metrobus m1 to Cribbs Causeway, changing at Southmead.',
+    },
+    {
+      title: 'What to look for',
+      body: 'A blue roller-shutter unit with our vans parked outside, between the tyre garage and the Co-op. If the shutter is down we are on a job — ring the number above and we will call you straight back.',
+    },
+  ],
+
   // ── LEGAL ───────────────────────────────────────
   legal: {
     companyNumber:     '12345678',

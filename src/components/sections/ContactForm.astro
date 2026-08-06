@@ -21,7 +21,7 @@ const turnstileEnabled = isConfigured(config.forms.turnstileSiteKey);
      301 (a 301 would turn this POST into a GET and drop the lead). -->
 <form
   id="contact-form"
-  class:list={['space-y-4', className]}
+  class:list={['space-y-3', className]}
   method="POST"
   action="/api/contact/"
   data-tracked-form
@@ -83,7 +83,7 @@ const turnstileEnabled = isConfigured(config.forms.turnstileSiteKey);
       name="name"
       required
       autocomplete="name"
-      class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[var(--color-primary-500)] focus:border-transparent outline-none transition"
+      class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[var(--color-primary-500)] focus:border-transparent outline-none transition"
     />
     <p class="text-sm text-red-600 mt-1 hidden" data-error="name">{t('form.errors.nameRequired')}</p>
   </div>
@@ -97,7 +97,7 @@ const turnstileEnabled = isConfigured(config.forms.turnstileSiteKey);
       required
       autocomplete="email"
       inputmode="email"
-      class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[var(--color-primary-500)] focus:border-transparent outline-none transition"
+      class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[var(--color-primary-500)] focus:border-transparent outline-none transition"
       placeholder="name@example.com"
     />
     <p class="text-sm text-red-600 mt-1 hidden" data-error="email">{t('form.errors.emailInvalid')}</p>
@@ -112,33 +112,51 @@ const turnstileEnabled = isConfigured(config.forms.turnstileSiteKey);
       required
       autocomplete="tel"
       inputmode="tel"
-      class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[var(--color-primary-500)] focus:border-transparent outline-none transition"
+      class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[var(--color-primary-500)] focus:border-transparent outline-none transition"
       placeholder={config.contact.phoneDisplay}
     />
     <p class="text-sm text-red-600 mt-1 hidden" data-error="phone">{t('form.errors.phoneInvalid')}</p>
   </div>
 
-  <div>
-    <label for="postcode" class="block text-sm font-medium text-gray-700 mb-1">{t('form.postcode')}</label>
-    <input
-      type="text"
-      id="postcode"
-      name="postcode"
-      autocomplete="postal-code"
-      class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[var(--color-primary-500)] focus:border-transparent outline-none transition"
-      placeholder={config.address.postcode}
-    />
-  </div>
+  <!--
+    Progressive disclosure. Both fields are OPTIONAL, and the tall textarea was
+    what pushed the submit button below the fold — a CTA the visitor has to
+    scroll to find is a CTA that loses leads. Collapsed they cost one line;
+    they still submit normally when opened (no required field is ever hidden,
+    so native validation can never point at something invisible).
+  -->
+  <details class="group">
+    <summary class="cursor-pointer list-none text-sm text-[var(--color-primary-600)] hover:underline flex items-center gap-1">
+      <svg class="w-4 h-4 transition-transform group-open:rotate-45" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+      {t('form.addDetails')}
+    </summary>
 
-  <div>
-    <label for="message" class="block text-sm font-medium text-gray-700 mb-1">{t('form.message')}</label>
-    <textarea
-      id="message"
-      name="message"
-      rows="3"
-      class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[var(--color-primary-500)] focus:border-transparent outline-none transition resize-none"
-    ></textarea>
-  </div>
+    <div class="mt-3 space-y-3">
+      <div>
+        <label for="postcode" class="block text-sm font-medium text-gray-700 mb-1">{t('form.postcode')}</label>
+        <input
+          type="text"
+          id="postcode"
+          name="postcode"
+          autocomplete="postal-code"
+          class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[var(--color-primary-500)] focus:border-transparent outline-none transition"
+          placeholder={config.address.postcode}
+        />
+      </div>
+
+      <div>
+        <label for="message" class="block text-sm font-medium text-gray-700 mb-1">{t('form.message')}</label>
+        <textarea
+          id="message"
+          name="message"
+          rows="3"
+          class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[var(--color-primary-500)] focus:border-transparent outline-none transition resize-none"
+        ></textarea>
+      </div>
+    </div>
+  </details>
 
   <!-- Consent -->
   <div class="flex items-start gap-2">

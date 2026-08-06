@@ -70,6 +70,18 @@ export const siteConfigSchema = z.object({
     unit:   z.enum(['mi', 'km']).default('mi'),
   }).optional(),
 
+  /**
+   * "How to find us" — rendered on the contact page. Two jobs at once:
+   * a real visitor gets parking/transport/landmark detail, and the page gains
+   * the proximity language (roads, stops, landmarks, neighbouring districts)
+   * that local search actually reads. Write it like directions you would give
+   * on the phone, not like an address repeated.
+   */
+  gettingHere: z.array(z.object({
+    title: z.string(),
+    body:  z.string(),
+  })).default([]),
+
   // ── LEGAL ───────────────────────────────────────
   legal: z.object({
     companyNumber:     z.string().optional(),
