@@ -112,16 +112,47 @@ const personMaster = assetImage(featuredPerson?.image);
     const overlayOpen = () => Boolean(document.body.dataset.overlay);
     let revealed = false;
 
-    // This is an MPA: without persistence every navigation resets the card and
-    // the full pop-up re-interrupts on EVERY page — a visitor browsing four
-    // pages closes the same card four times and learns to ignore overlays.
-    // Same sessionStorage idiom as ExitIntentPopup.
+    /*
+     * Frequency capping — the whole point of this block.
+     *
+     * This is an MPA, so page state resets on every navigation. A plain timer
+     * therefore re-opens the full card on EVERY page: browse four pages, get
+     * interrupted four times, and the visitor learns to ignore overlays (and
+     * with them the CTAs that actually matter). Three rules fix it:
+     *
+     *   1. The FULL card appears at most ONCE PER SESSION (sessionStorage).
+     *      Every later page shows only the small avatar, which re-opens on
+     *      click — available, never interrupting.
+     *   2. An explicit close STICKS ACROSS SESSIONS for 30 days
+     *      (localStorage). "No thanks" must not reset tomorrow morning.
+     *   3. It opens on ENGAGEMENT, not on arrival: 45% scroll depth or 25s
+     *      dwell, whichever comes first. Someone who bounces in five seconds
+     *      is never interrupted; someone actually reading is offered help at
+     *      the moment they might want it.
+     */
+    const SESSION_SEEN_KEY = 'cta-card-seen';
     const DISMISS_KEY = 'cta-card-dismissed';
-    const wasDismissed = () => {
-      try { return sessionStorage.getItem(DISMISS_KEY) === '1'; } catch { return false; }
+    const DISMISS_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+    const DWELL_MS = 25000;
+    const SCROLL_TRIGGER = 0.45;
+    /** Beat before the quiet avatar appears, so it never flashes mid-load. */
+    const COLLAPSED_DELAY_MS = 2000;
+
+    // Every storage access is guarded: Safari private mode throws on write.
+    const isDismissed = () => {
+      try {
+        const at = Number(localStorage.getItem(DISMISS_KEY)) || 0;
+        return at > 0 && Date.now() - at < DISMISS_TTL_MS;
+      } catch { return false; }
     };
     const markDismissed = () => {
-      try { sessionStorage.setItem(DISMISS_KEY, '1'); } catch { /* private mode */ }
+      try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch { /* private mode */ }
+    };
+    const seenThisSession = () => {
+      try { return sessionStorage.getItem(SESSION_SEEN_KEY) === '1'; } catch { return false; }
+    };
+    const markSeen = () => {
+      try { sessionStorage.setItem(SESSION_SEEN_KEY, '1'); } catch { /* private mode */ }
     };
 
     const applyVisibility = () => {
@@ -138,22 +169,52 @@ const personMaster = assetImage(featuredPerson?.image);
     // card outright rather than swap it for an invisible, unclickable stub.
     const collapsible = collapsed.childElementCount > 0;
 
-    // Show after 9 seconds. A visitor who already closed it this session gets
-    // only the collapsed avatar (or nothing when there is no avatar).
-    setTimeout(() => {
-      if (wasDismissed()) {
-        if (!collapsible) return;
-        full.classList.add('hidden');
-        collapsed.classList.remove('hidden');
-      }
+    function revealFull(): void {
+      markSeen();
+      full.classList.remove('hidden');
+      collapsed.classList.add('hidden');
       revealed = true;
       applyVisibility();
-    }, 9000);
+    }
+
+    function revealCollapsed(): void {
+      if (!collapsible) return; // nothing to show — stay silent
+      full.classList.add('hidden');
+      collapsed.classList.remove('hidden');
+      revealed = true;
+      applyVisibility();
+    }
+
+    if (isDismissed() || seenThisSession()) {
+      // Quiet mode: the avatar only, reachable but never interrupting.
+      window.setTimeout(revealCollapsed, COLLAPSED_DELAY_MS);
+    } else {
+      let fired = false;
+      let dwellTimer = 0;
+
+      function fire(): void {
+        if (fired) return;
+        fired = true;
+        window.clearTimeout(dwellTimer);
+        window.removeEventListener('scroll', onScroll);
+        revealFull();
+      }
+
+      function onScroll(): void {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        if (max <= 0) return; // short page — the dwell timer covers it
+        if (window.scrollY / max >= SCROLL_TRIGGER) fire();
+      }
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      dwellTimer = window.setTimeout(fire, DWELL_MS);
+    }
 
     document.addEventListener('overlay:change', applyVisibility);
 
     const collapse = () => {
       markDismissed();
+      markSeen();
       if (!collapsible) {
         revealed = false;
         applyVisibility();
