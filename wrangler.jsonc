@@ -4,6 +4,16 @@
   "compatibility_date": "2025-04-01",
   "compatibility_flags": ["nodejs_compat"],
 
+  // NOTE for CI/CD: the Astro Cloudflare adapter emits the real deploy config
+  // (entry point + assets dir) into dist/server/wrangler.json and points
+  // wrangler at it from .wrangler/deploy/config.json — BOTH are build
+  // artefacts. `wrangler deploy` on a fresh checkout therefore fails with
+  // "Missing entry-point to Worker script" unless the build ran first. A
+  // wrangler `build.command` does NOT help: wrangler resolves the entry point
+  // before running it. So any runner must do `npm run build` as its own step
+  // (Cloudflare Workers Builds: set the Build command; GitHub Actions: see
+  // .github/workflows/deploy.yml, which downloads CI's verified artifact).
+
   // Rate-limit + form-dedupe store. Create per site and paste the id here:
   //   wrangler kv namespace create RATE_LIMIT_KV
   // This is also the Astro session store (astro.config.mjs sets
