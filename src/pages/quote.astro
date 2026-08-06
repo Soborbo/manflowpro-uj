@@ -27,6 +27,7 @@ import AddressInput from '../features/calculator/steps/AddressInput.astro';
 import ContactStep from '../features/calculator/steps/ContactForm.astro';
 import QuoteResult from '../features/calculator/components/QuoteResult.astro';
 import ExitPrompt from '../features/calculator/components/ExitPrompt.astro';
+import HelpWidget from '../features/calculator/components/HelpWidget.astro';
 import Toast from '../features/calculator/components/Toast.astro';
 import { defineCalculator } from '../features/calculator';
 import type { SelectOption } from '../features/calculator';
@@ -216,11 +217,15 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
   <Breadcrumbs crumbs={crumbs} class="max-w-3xl" />
 
   <section class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 lg:pb-14 pt-4">
-    <header class="text-center mb-8">
-      <h1 class="text-3xl sm:text-4xl font-extrabold text-[var(--color-dark)]">{t('quote.heading')}</h1>
-      <p class="mt-3 text-lg text-gray-600">{t('quote.subheading')}</p>
+    {/* Deliberately lean: the H1 plus a one-line promise, nothing else. Every
+        extra line of preamble pushes the first question — and the Continue
+        button — below the fold on a phone, which is where the funnel is
+        abandoned. The longer pitch lives in the meta description and in the
+        <noscript> fallback. */}
+    <header class="text-center mb-5">
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-[var(--color-dark)]">{t('quote.heading')}</h1>
       {promiseLine && (
-        <p class="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[var(--color-primary-50,#eff6ff)] px-4 py-1.5 text-sm font-medium text-[var(--color-primary-700,var(--color-primary-600))]">
+        <p class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--color-primary-50,#eff6ff)] px-4 py-1.5 text-sm font-medium text-[var(--color-primary-700,var(--color-primary-600))]">
           <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
             <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd" />
           </svg>
@@ -318,19 +323,6 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
                 />
               ))}
             </div>
-
-            <!-- Escape hatch: the visitor who cannot answer question ONE is
-                 the one who bounces — catch them with a human alternative
-                 instead of losing them (painless "Not sure? Get a callback"). -->
-            <p class="mt-5 text-center">
-              <a
-                href="/contact/"
-                data-cta="quote-escape-callback"
-                class="text-sm text-gray-500 underline hover:text-[var(--color-primary-600)] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-500)]"
-              >
-                {t('quote.escapeHatch')}
-              </a>
-            </p>
           </div>
 
           <!-- STEP 2 — size -->
@@ -390,16 +382,6 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
             )}
           </div>
 
-          <!-- Per-step social proof: one line matched to the objection the
-               CURRENT question raises; the machine swaps it on step change. -->
-          <p
-            data-step-social-proof
-            class="mt-6 text-center text-sm text-gray-500"
-            hidden={!firstStep.socialProof}
-          >
-            {firstStep.socialProof}
-          </p>
-
           <div class="mt-4 text-center" data-quote-js-only>
             <button
               type="button"
@@ -439,25 +421,29 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
               </svg>
             </button>
           </nav>
+
+          <!-- Reassurance sits BELOW the controls, not above them: it is what
+               you read once you have decided, and it must never push the
+               question off the screen. One line matched to the objection the
+               CURRENT step raises; the machine swaps it on step change. -->
+          <p
+            data-step-social-proof
+            class="mt-6 text-center text-sm text-gray-500"
+            hidden={!firstStep.socialProof}
+          >
+            {firstStep.socialProof}
+          </p>
         </div>
       </form>
 
-      <p class="mt-6 text-center text-sm text-gray-500">{config.cta.riskReversal}</p>
-
-      <!-- The always-there human alternative: some visitors reach step 3 and
-           decide they would rather just talk. Never make them hunt for the
-           number. -->
-      <p class="mt-2 text-center text-sm text-gray-500">
-        {t('quote.callRow')}
-        <a
-          href={`tel:${config.contact.phone}`}
-          data-cta="quote-call-row"
-          class="font-semibold text-[var(--color-primary-600)] underline whitespace-nowrap"
-        >
-          {config.contact.phoneDisplay}
-        </a>
-      </p>
+      <p class="mt-3 text-center text-sm text-gray-500">{config.cta.riskReversal}</p>
     </div>
+
+    <!-- Both human escape routes in ONE place: call us, or we call you.
+         Corner-parked on desktop, under the calculator on mobile. Hidden the
+         moment the quote is on screen — at that point the result card carries
+         its own, hotter callback CTA. -->
+    <HelpWidget />
 
     <!-- The quote itself, inserted from the template below once the server has
          confirmed the lead. -->
@@ -507,6 +493,14 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
 </BaseLayout>
 
 <style>
+  /* The help widget owns the bottom-right corner on desktop; lift the toast
+     above it so the "welcome back" notice is never covered. */
+  @media (min-width: 1024px) {
+    :global(#toast-container) {
+      bottom: 7.5rem;
+    }
+  }
+
   @media (max-width: 640px) {
     /* Thumb-height primary action: the step controls scroll, the Next/Back
        bar stays reachable, and the home-indicator inset is respected. */
@@ -774,14 +768,15 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
       }
     }
 
-    // Measured like every other tel:/callback intent on the site.
-    const callRow = document.querySelector<HTMLAnchorElement>('[data-cta="quote-call-row"]');
-    callRow?.addEventListener('click', () => {
-      trackPhoneClick(callRow.getAttribute('href')?.replace('tel:', '') || '');
+    // The help widget's two escape routes are measured like every other
+    // tel:/callback intent on the site.
+    const helpPhone = document.querySelector<HTMLAnchorElement>('[data-cta="calc-help-phone"]');
+    helpPhone?.addEventListener('click', () => {
+      trackPhoneClick(helpPhone.getAttribute('href')?.replace('tel:', '') || '');
     });
-    const escapeLink = document.querySelector<HTMLAnchorElement>('[data-cta="quote-escape-callback"]');
-    escapeLink?.addEventListener('click', () => {
-      trackCallbackClick(escapeLink.getAttribute('href') || '/contact/');
+    const helpCallback = document.querySelector<HTMLAnchorElement>('[data-cta="calc-help-callback"]');
+    helpCallback?.addEventListener('click', () => {
+      trackCallbackClick(helpCallback.getAttribute('href') || '/contact/');
     });
 
     // state.ts restores a mid-funnel visit silently for 7 days; without this
@@ -949,6 +944,9 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
     host.replaceChildren(fragment);
     host.hidden = false;
     if (funnel) funnel.hidden = true;
+    // The result card carries its own, hotter callback CTA — two competing
+    // "call us" offers on one screen split the click.
+    document.querySelector<HTMLElement>('.calc-help')?.remove();
 
     animatePriceReveal(host, price);
     wireResultCtas(host, quoteRef, price);

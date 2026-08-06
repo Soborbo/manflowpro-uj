@@ -73,7 +73,7 @@ function getItemIcon(type: PriceBreakdownItem['type'], amount: number): string {
         </p>
       </>
     ) : (
-      <p class="text-3xl md:text-4xl font-bold text-primary-600">
+      <p class="text-3xl md:text-4xl font-bold text-[var(--color-primary-600)]">
         {formatted}
       </p>
     )}
@@ -113,7 +113,7 @@ function getItemIcon(type: PriceBreakdownItem['type'], amount: number): string {
       {/* Total line */}
       <div class="mt-4 pt-3 border-t border-gray-200 flex items-center justify-between">
         <span class="font-medium text-gray-900">{t('quoteResult.eyebrow')}</span>
-        <span class="text-lg font-bold text-primary-600">{formatted}</span>
+        <span class="text-lg font-bold text-[var(--color-primary-600)]">{formatted}</span>
       </div>
     </div>
   )}

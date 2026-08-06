@@ -62,7 +62,7 @@ const {
         type="button"
         data-minus
         disabled={value <= min}
-        class="w-12 h-12 rounded-full bg-gray-100 hover:bg-gray-200 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center text-2xl font-bold text-gray-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+        class="w-12 h-12 rounded-full bg-gray-100 hover:bg-gray-200 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center text-2xl font-bold text-gray-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-500)]"
         aria-label={decrementLabel}
       >
         −
@@ -93,7 +93,7 @@ const {
         type="button"
         data-plus
         disabled={value >= max}
-        class="w-12 h-12 rounded-full bg-primary-100 hover:bg-primary-200 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center text-2xl font-bold text-primary-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+        class="w-12 h-12 rounded-full bg-[var(--color-primary-100)] hover:bg-[var(--color-primary-200)] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center text-2xl font-bold text-[var(--color-primary-700)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-500)]"
         aria-label={incrementLabel}
       >
         +

@@ -110,9 +110,7 @@
     "heading": "Get Your Instant Quote",
     "subheading": "A few quick questions — about a minute of your time. Your guide price appears on screen, and we'll confirm it {sla}.",
     "promise": "Takes about {seconds} seconds · {count} quick questions",
-    "promiseShort": "Free, no obligation · takes about {seconds} seconds",
-    "escapeHatch": "Not sure yet? Ask us to call you back instead →",
-    "callRow": "Prefer to talk it through? Call us on"
+    "promiseShort": "Free, no obligation · takes about {seconds} seconds"
   },
   "quoteExit": {
     "heading": "Your price is only {remaining} quick questions away",
@@ -143,6 +141,10 @@
       "prevMonth": "Previous month",
       "nextMonth": "Next month",
       "flexibleNote": "Don't worry — this isn't set in stone. It just helps us plan."
+    },
+    "help": {
+      "title": "Stuck or unsure? Just call us",
+      "callback": "Or ask us to call you back →"
     },
     "contact": {
       "heading": "Where shall we send your quote?",

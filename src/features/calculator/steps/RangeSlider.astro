@@ -98,7 +98,7 @@ function formatNum(n: number): string {
   {/* Live level feedback — what the current value MEANS */}
   {sortedLevels.length > 0 && (
     <div class="text-center mb-4" data-level-box aria-live="polite">
-      <p class="inline-block px-3 py-1 rounded-full bg-primary-50 text-primary-700 text-sm font-semibold" data-level-label></p>
+      <p class="inline-block px-3 py-1 rounded-full bg-[var(--color-primary-50)] text-[var(--color-primary-700)] text-sm font-semibold" data-level-label></p>
       <p class="mt-1 text-sm text-gray-600" data-level-description></p>
       <p class="mt-2 flex flex-wrap justify-center gap-2" data-level-chips></p>
     </div>
@@ -116,14 +116,14 @@ function formatNum(n: number): string {
       step={step}
       data-range-input
       data-format={formatNumber}
-      class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-primary-500
-             [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-6 [&::-webkit-slider-thumb]:h-6 [&::-webkit-slider-thumb]:bg-primary-500 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110
-             [&::-moz-range-thumb]:w-6 [&::-moz-range-thumb]:h-6 [&::-moz-range-thumb]:bg-primary-500 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-none [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:shadow-md"
+      class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[var(--color-primary-500)]
+             [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-6 [&::-webkit-slider-thumb]:h-6 [&::-webkit-slider-thumb]:bg-[var(--color-primary-500)] [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:shadow-md [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110
+             [&::-moz-range-thumb]:w-6 [&::-moz-range-thumb]:h-6 [&::-moz-range-thumb]:bg-[var(--color-primary-500)] [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-none [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:shadow-md"
     />
 
     {/* Track fill */}
     <div
-      class="absolute top-0 left-0 h-2 bg-primary-500 rounded-l-lg pointer-events-none"
+      class="absolute top-0 left-0 h-2 bg-[var(--color-primary-500)] rounded-l-lg pointer-events-none"
       data-track-fill
       style={`width: ${((defaultValue - min) / (max - min)) * 100}%`}
     />

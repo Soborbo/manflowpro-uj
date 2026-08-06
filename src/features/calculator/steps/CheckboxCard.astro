@@ -63,38 +63,29 @@ const formattedPrice = price
   class:list={[
     'checkbox-card',
     'group relative flex items-center gap-4 p-4 rounded-xl cursor-pointer',
-    'bg-white border-2 border-gray-200 hover:border-primary-300',
-    'transition-all duration-200',
-    'has-[:checked]:bg-primary-50 has-[:checked]:border-primary-600',
     'has-[:disabled]:opacity-50 has-[:disabled]:cursor-not-allowed',
-    // The input is sr-only, so the card carries the focus ring
-    'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-500 has-[:focus-visible]:ring-offset-2',
   ]}
 >
-  {/* Checkbox */}
-  <div class="flex-shrink-0">
-    <div class="w-6 h-6 rounded border-2 border-gray-300 group-has-[:checked]:bg-primary-600 group-has-[:checked]:border-primary-600 flex items-center justify-center">
-      <input
-        type="checkbox"
-        name={name}
-        value={value}
-        checked={checked}
-        disabled={disabled}
-        class="sr-only"
+  <input
+    type="checkbox"
+    name={name}
+    value={value}
+    checked={checked}
+    disabled={disabled}
+    class="sr-only"
+  />
+
+  {/* Selected badge — appears ONLY once picked, so an untouched list reads as
+      four clean cards rather than four empty boxes waiting to be ticked. */}
+  <span class="card-tick" aria-hidden="true">
+    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+      <path
+        fill-rule="evenodd"
+        d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+        clip-rule="evenodd"
       />
-      <svg
-        class="w-4 h-4 text-white opacity-0 group-has-[:checked]:opacity-100"
-        fill="currentColor"
-        viewBox="0 0 20 20"
-      >
-        <path
-          fill-rule="evenodd"
-          d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-          clip-rule="evenodd"
-        />
-      </svg>
-    </div>
-  </div>
+    </svg>
+  </span>
 
   {/* Icon/Image */}
   {image ? (
@@ -119,8 +110,56 @@ const formattedPrice = price
 
   {/* Price */}
   {formattedPrice && (
-    <span class="text-sm font-semibold text-primary-600 flex-shrink-0">
+    <span class="text-sm font-semibold text-[var(--color-primary-600)] flex-shrink-0">
       +{formattedPrice}
     </span>
   )}
 </label>
+
+<style>
+  .checkbox-card {
+    background: #fff;
+    border: 2px solid #e5e7eb;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  @media (hover: hover) {
+    .checkbox-card:hover:not(:has(:disabled)) {
+      border-color: var(--color-primary-300, #93c5fd);
+    }
+  }
+
+  .checkbox-card:has(:checked) {
+    border-color: var(--color-primary-600, #2563eb);
+    background: var(--color-primary-50, #eff6ff);
+    box-shadow: 0 0 0 1px var(--color-primary-600, #2563eb);
+  }
+
+  .checkbox-card:has(:focus-visible) {
+    outline: 2px solid var(--color-primary-500, #3b82f6);
+    outline-offset: 2px;
+  }
+
+  /* Hidden until picked; occupies no space when absent. */
+  .card-tick {
+    position: absolute;
+    top: -0.5rem;
+    right: -0.5rem;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 9999px;
+    background: var(--color-primary-600, #2563eb);
+    color: #fff;
+    box-shadow: 0 0 0 2px #fff;
+  }
+
+  .checkbox-card:has(:checked) .card-tick {
+    display: flex;
+  }
+</style>

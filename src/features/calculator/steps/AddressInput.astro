@@ -83,7 +83,7 @@ const isHungarian = config.locale.startsWith('hu');
           autocapitalize={isHungarian ? undefined : 'characters'}
           autocomplete="postal-code"
           data-postcode
-          class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+          class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-500)] focus:border-[var(--color-primary-500)]"
         />
         {/* Lookup spinner — decorative; the input carries aria-busy */}
         <span
@@ -113,7 +113,7 @@ const isHungarian = config.locale.startsWith('hu');
         required={required}
         autocomplete="address-level2"
         data-city
-        class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+        class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-500)] focus:border-[var(--color-primary-500)]"
       />
     </div>
   </div>
@@ -128,7 +128,7 @@ const isHungarian = config.locale.startsWith('hu');
         id={`${idPrefix}_street`}
         name="street"
         autocomplete="street-address"
-        class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+        class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-500)] focus:border-[var(--color-primary-500)]"
       />
     </div>
   )}

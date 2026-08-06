@@ -100,7 +100,7 @@ const centerCurrent = config.centerCurrentStep !== false;
           <button
             type="button"
             data-prev-step
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-gray-600 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 transition-colors"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-gray-600 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-500)] transition-colors"
           >
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
@@ -116,7 +116,7 @@ const centerCurrent = config.centerCurrentStep !== false;
           <button
             type="button"
             data-next-step
-            class="inline-flex items-center gap-2 px-6 py-3 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 transition-colors"
+            class="inline-flex items-center gap-2 px-6 py-3 bg-[var(--color-primary-600)] hover:bg-[var(--color-primary-700)] text-white font-medium rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-500)] focus-visible:ring-offset-2 transition-colors"
           >
             {t('calculator.nav.next')}
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -134,7 +134,7 @@ const centerCurrent = config.centerCurrentStep !== false;
       <button
         type="button"
         data-skip-step
-        class="text-sm text-gray-500 hover:text-gray-700 underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+        class="text-sm text-gray-500 hover:text-gray-700 underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-500)]"
       >
         {t('calculator.nav.skip')}
       </button>

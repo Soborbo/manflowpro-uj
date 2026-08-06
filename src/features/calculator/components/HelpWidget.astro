@@ -1,0 +1,152 @@
+---
+/**
+ * HelpWidget — the always-available human way out of the funnel.
+ *
+ * Someone who cannot answer a question does not scroll looking for a phone
+ * number: they leave. So one element carries both offers ("call us" and "we
+ * call you") and is never more than a glance away.
+ *
+ * Desktop: parked in the bottom-right corner, always visible, out of the
+ * form's way. Mobile: static, directly under the calculator — a floating
+ * corner button there would fight the sticky Continue bar for the thumb.
+ *
+ * Colours come through var(--color-*): the brand ramp is declared in :root,
+ * not in a Tailwind @theme block, so `bg-primary-600`-style utilities
+ * generate no CSS in this project.
+ */
+import { config } from '../../../config';
+import { t } from '../../../i18n/utils';
+
+export interface Props {
+  /** Photo of the person answering — a face beats an icon here */
+  photo?: string;
+  /** Their name, announced to screen readers with the phone link */
+  name?: string;
+  /** Where "ask us to call you back" goes */
+  callbackHref?: string;
+}
+
+const featured = config.people.find(p => p.featured) || config.people[0];
+
+const {
+  photo = featured?.image,
+  name = featured?.name,
+  callbackHref = '/contact/',
+} = Astro.props;
+---
+
+<aside class="calc-help" aria-label={t('calculator.help.title')}>
+  {photo && (
+    <img
+      class="calc-help__avatar"
+      src={photo}
+      alt={name ? `${name}, ${config.name}` : ''}
+      width="48"
+      height="48"
+      loading="lazy"
+      decoding="async"
+    />
+  )}
+
+  <div class="calc-help__body">
+    <p class="calc-help__title">{t('calculator.help.title')}</p>
+    <a
+      class="calc-help__phone"
+      href={`tel:${config.contact.phone}`}
+      data-cta="calc-help-phone"
+    >
+      {config.contact.phoneDisplay}
+    </a>
+    <a
+      class="calc-help__callback"
+      href={callbackHref}
+      data-cta="calc-help-callback"
+    >
+      {t('calculator.help.callback')}
+    </a>
+  </div>
+</aside>
+
+<style>
+  .calc-help {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 1rem;
+    background: #fff;
+    box-shadow: 0 4px 16px -8px rgb(0 0 0 / 0.15);
+  }
+
+  .calc-help__avatar {
+    flex-shrink: 0;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 9999px;
+    object-fit: cover;
+  }
+
+  .calc-help__body {
+    min-width: 0;
+  }
+
+  .calc-help__title {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    color: #6b7280;
+  }
+
+  .calc-help__phone {
+    display: inline-block;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--color-primary-600, #2563eb);
+    text-decoration: none;
+  }
+
+  .calc-help__callback {
+    display: block;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    color: #6b7280;
+    text-decoration: underline;
+  }
+
+  @media (hover: hover) {
+    .calc-help__phone:hover,
+    .calc-help__callback:hover {
+      color: var(--color-primary-700, #1d4ed8);
+    }
+  }
+
+  .calc-help__phone:focus-visible,
+  .calc-help__callback:focus-visible {
+    outline: 2px solid var(--color-primary-500, #3b82f6);
+    outline-offset: 2px;
+    border-radius: 0.25rem;
+  }
+
+  /* Desktop: park it in the corner so it survives every scroll position.
+     Below this width it stays in the flow, under the calculator, where it
+     cannot collide with the sticky Continue bar. */
+  @media (min-width: 1024px) {
+    .calc-help {
+      position: fixed;
+      right: 1.5rem;
+      bottom: 1.5rem;
+      z-index: 40;
+      max-width: 20rem;
+      margin-top: 0;
+    }
+  }
+
+  @media print {
+    .calc-help {
+      display: none;
+    }
+  }
+</style>

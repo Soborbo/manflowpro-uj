@@ -65,7 +65,7 @@ const phoneFormat = config.locale.startsWith('hu') ? 'hu' : 'none';
         required
         autocomplete="name"
         placeholder={t('calculator.contact.placeholders.name')}
-        class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+        class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-500)] focus:border-[var(--color-primary-500)]"
       />
       <p data-error="name" class="hidden mt-1 text-sm text-red-600">{t('calculator.contact.errors.nameRequired')}</p>
     </div>
@@ -83,7 +83,7 @@ const phoneFormat = config.locale.startsWith('hu') ? 'hu' : 'none';
         autocomplete="email"
         inputmode="email"
         placeholder={t('calculator.contact.placeholders.email')}
-        class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+        class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-500)] focus:border-[var(--color-primary-500)]"
       />
       <p data-error="email" class="hidden mt-1 text-sm text-red-600">{t('calculator.contact.errors.emailInvalid')}</p>
     </div>
@@ -102,7 +102,7 @@ const phoneFormat = config.locale.startsWith('hu') ? 'hu' : 'none';
           autocomplete="tel"
           inputmode="tel"
           placeholder={t('calculator.contact.placeholders.phone')}
-          class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+          class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-500)] focus:border-[var(--color-primary-500)]"
         />
         <p data-error="phone" class="hidden mt-1 text-sm text-red-600">{t('calculator.contact.errors.phoneInvalid')}</p>
       </div>
@@ -119,7 +119,7 @@ const phoneFormat = config.locale.startsWith('hu') ? 'hu' : 'none';
           id={`${idPrefix}_company`}
           name="company"
           autocomplete="organization"
-          class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+          class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-500)] focus:border-[var(--color-primary-500)]"
         />
       </div>
     )}
@@ -134,7 +134,7 @@ const phoneFormat = config.locale.startsWith('hu') ? 'hu' : 'none';
           id={`${idPrefix}_message`}
           name="message"
           rows={3}
-          class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 resize-none"
+          class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-500)] focus:border-[var(--color-primary-500)] resize-none"
         />
       </div>
     )}
@@ -146,7 +146,7 @@ const phoneFormat = config.locale.startsWith('hu') ? 'hu' : 'none';
         id={`${idPrefix}_consent`}
         name="consent"
         required
-        class="mt-1 h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+        class="mt-1 h-4 w-4 rounded border-gray-300 text-[var(--color-primary-600)] focus:ring-[var(--color-primary-500)]"
       />
       <label for={`${idPrefix}_consent`} class="text-sm text-gray-600">
         {t('calculator.contact.consent')}{' '}
@@ -154,7 +154,7 @@ const phoneFormat = config.locale.startsWith('hu') ? 'hu' : 'none';
           href={privacyUrl}
           target="_blank"
           rel="noopener"
-          class="text-primary-600 hover:text-primary-700 underline"
+          class="text-[var(--color-primary-600)] hover:text-[var(--color-primary-700)] underline"
         >
           {t('footer.privacyPolicy')}
         </a>
@@ -166,7 +166,7 @@ const phoneFormat = config.locale.startsWith('hu') ? 'hu' : 'none';
     <button
       type="submit"
       data-submit-button
-      class="w-full py-4 px-6 bg-primary-600 hover:bg-primary-700 text-white font-semibold rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+      class="w-full py-4 px-6 bg-[var(--color-primary-600)] hover:bg-[var(--color-primary-700)] text-white font-semibold rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-500)] focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <span data-button-text>{submitText}</span>
       <span data-button-loading class="hidden">
