@@ -140,13 +140,27 @@ test.describe('quote funnel', () => {
   test('posts to a trailing-slash action and carries the attribution field', async ({ page }) => {
     await page.goto('/quote/');
 
-    // trailingSlash: 'always'. Without the slash the POST 301s, the browser
-    // drops the body, and every lead from this page is silently lost.
-    await expect(page.locator('form[action="/api/contact/"]')).toHaveCount(1);
+    // Assert the RULE for EVERY lead form on the page, not a form count.
+    // The page grew a second one (the exit prompt) and a hardcoded count only
+    // tells you the number changed — it never checked the new form at all.
+    const leadForms = page.locator('form[action^="/api/contact"]');
+    expect(await leadForms.count()).toBeGreaterThan(0);
 
-    // The interstitial writes the answer here; with no such field the
-    // "how did you find us" answer can never reach the CRM.
-    await expect(page.locator('input[name="heard_about"]')).toHaveCount(1);
+    const forms = await leadForms.evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        // trailingSlash: 'always'. Without the slash the POST 301s, the
+        // browser drops the body, and every lead here is silently lost.
+        action: node.getAttribute('action'),
+        // The interstitial writes the answer here; with no such field the
+        // "how did you find us" answer can never reach the CRM.
+        hasHeardAbout: !!node.querySelector('[name="heard_about"]'),
+      })),
+    );
+
+    for (const form of forms) {
+      expect(form.action).toBe('/api/contact/');
+      expect(form.hasHeardAbout).toBe(true);
+    }
   });
 
   test('a completed funnel pushes exactly one conversion, on the server event_id, with no PII', async ({ page }) => {
