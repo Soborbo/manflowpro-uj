@@ -1,6 +1,9 @@
 {
   "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/schemas/config/wrangler.json",
-  "name": "leadgen-starter",
+  // Deliberately NOT "manflow-pro": that script name is taken by the previous
+  // ManFlow Pro deployment, which is still live. This is the new build (repo:
+  // manflowpro-uj) and stands beside it until it is ready to take the domain.
+  "name": "manflowpro-uj",
   "compatibility_date": "2025-04-01",
   "compatibility_flags": ["nodejs_compat"],
 
@@ -22,14 +25,14 @@
   // the generated dist/server/wrangler.json that fails deploy. One namespace,
   // one id to paste.
   "kv_namespaces": [
-    { "binding": "RATE_LIMIT_KV", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }
+    { "binding": "RATE_LIMIT_KV", "id": "a5bb07d8e18d4239acb97a98d94f6139" }
   ],
 
   // Repeated verbatim so preview deployments inherit the id too — an entry
   // here is what stops the adapter appending its own id-less binding.
   "previews": {
     "kv_namespaces": [
-      { "binding": "RATE_LIMIT_KV", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }
+      { "binding": "RATE_LIMIT_KV", "id": "a5bb07d8e18d4239acb97a98d94f6139" }
     ]
   },
 
@@ -55,7 +58,7 @@
     // notifier attributes reports to the right site. astro.config.mjs reads
     // this value at build time and inlines it into the client bundle as
     // import.meta.env.PUBLIC_SITE_ID, so the two legs can never disagree.
-    "PUBLIC_SITE_ID": "leadgen-starter"
+    "PUBLIC_SITE_ID": "manflowpro-uj"
   },
 
   // Error pipeline: forwards console.error JSON (client reports via
