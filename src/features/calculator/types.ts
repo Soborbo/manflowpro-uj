@@ -8,6 +8,24 @@
 // Step Types
 // =============================================================================
 
+/**
+ * Data-only visibility condition — the whole calculator config is serialised
+ * to JSON for the client (see quote.astro), so this must never be a function.
+ *
+ * The step is visible while the condition holds. An UNANSWERED controlling
+ * step counts as visible: the machine cannot judge a branch the visitor has
+ * not reached, and hiding it would make the progress bar lie about the road
+ * ahead.
+ */
+export interface StepCondition {
+  /** Step id whose answer is tested */
+  step: string;
+  /** Visible when the answer is one of these values */
+  in?: string[];
+  /** Visible unless the answer is one of these values */
+  notIn?: string[];
+}
+
 /** Base step configuration */
 export interface BaseStep {
   /** Unique step identifier */
@@ -30,6 +48,18 @@ export interface BaseStep {
   icon?: string;
   /** Custom validation function name */
   validation?: string;
+  /**
+   * Branching: the step only exists on paths where this condition holds.
+   * The machine skips it, hides its progress circle, and CLEARS its answer
+   * when the controlling answer changes — an invisible step must never price.
+   */
+  visibleWhen?: StepCondition;
+  /**
+   * One line of social proof shown under the step, matched to the objection
+   * THIS question raises ("No deposit needed", "We deliver within a week").
+   * Site copy, not UI chrome — write it per-site next to the step definition.
+   */
+  socialProof?: string;
 }
 
 /** Single-select step (radio buttons/cards) */
@@ -71,6 +101,20 @@ export interface NumberStep extends BaseStep {
   pricing?: { perUnit: number };
 }
 
+/**
+ * A named point on a range slider: as the thumb passes `value`, the slider
+ * shows this level's label/description/chips ("Average — 2 vans · 2 movers"),
+ * so an abstract number gets a concrete meaning.
+ */
+export interface RangeLevel {
+  /** The level applies from this slider value upwards (until the next level) */
+  value: number;
+  label: string;
+  description?: string;
+  /** Short consequence chips, e.g. ['2 vans', '2 movers'] */
+  chips?: string[];
+}
+
 /** Range slider step */
 export interface RangeStep extends BaseStep {
   type: 'range';
@@ -83,6 +127,8 @@ export interface RangeStep extends BaseStep {
   showLabels?: boolean;
   /** Custom label formatter */
   labelFormat?: string;
+  /** Live "what this means" feedback per value band */
+  levels?: RangeLevel[];
   /** Pricing per unit */
   pricing?: { perUnit: number };
 }
@@ -389,6 +435,12 @@ export interface CalculatorState {
   startedAt: number;
   /** Timestamp of the last write — drives the staleness reset */
   updatedAt?: number;
+  /**
+   * Furthest step index the visitor has actually seen. Progress circles are
+   * clickable forward up to here — someone who stepped back to change an
+   * answer must be able to jump forward again instead of re-walking the funnel.
+   */
+  highestStep?: number;
   /** Is submitting */
   isSubmitting?: boolean;
   /** Submission error */

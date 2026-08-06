@@ -214,6 +214,7 @@ export const config: SiteConfigInput = {
     quotePath:         '/quote/',
     thankYouPath:      '/thank-you/',
     responseSla:       RESPONSE_SLA,
+    quotePromiseSeconds: 47,
     vatInclusive:      true,
     successMessage:    `Thank you! We'll get back to you ${RESPONSE_SLA}.`,
     errorMessage:      `Something went wrong. Please call us on ${PHONE_DISPLAY}.`,

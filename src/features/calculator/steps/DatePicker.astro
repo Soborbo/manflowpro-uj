@@ -1,14 +1,21 @@
 ---
 /**
- * DatePicker - Date Selection Component
+ * DatePicker — Inline Calendar Date Selection
  *
- * Date input with optional weekend pricing indicator.
+ * A native <input type="date"> stays in the markup as the VALUE CARRIER and
+ * the no-JS fallback: the step machine's initDateInput() binds to it, state
+ * hydration writes into it, and the pricing engine reads its ISO value. The
+ * script then builds an always-visible calendar grid on top and visually
+ * hides the input — on mobile that means big tap targets and no OS popup,
+ * and a picked date is confirmed in words ("Thursday, 20 August 2026").
+ *
  * `min="today"` is resolved in the browser: resolving it in frontmatter bakes
  * the build date (in UTC) into the page, so every day after deploy lets people
  * book dates in the past.
  */
 
 import { config } from '../../../config';
+import { t } from '../../../i18n/utils';
 
 export interface Props {
   /** Input name */
@@ -17,7 +24,7 @@ export interface Props {
   value?: string;
   /** Minimum date (ISO format or 'today') */
   min?: string;
-  /** Maximum date (ISO format) */
+  /** Maximum date (ISO format) — defaults to one year after min */
   max?: string;
   /** Label */
   label?: string;
@@ -29,6 +36,8 @@ export interface Props {
   weekendLabel?: string;
   /** Weekend surcharge percentage */
   weekendSurcharge?: number;
+  /** Anxiety-reducing note under the calendar ("this isn't set in stone") */
+  flexibleNote?: string;
   /** Additional classes */
   class?: string;
 }
@@ -43,6 +52,7 @@ const {
   required = false,
   weekendLabel,
   weekendSurcharge,
+  flexibleNote = t('calculator.date.flexibleNote'),
   class: className,
 } = Astro.props;
 
@@ -53,6 +63,8 @@ const minIsToday = min === 'today';
   class:list={['date-picker', className]}
   data-date-picker
   data-locale={config.locale}
+  data-prev-label={t('calculator.date.prevMonth')}
+  data-next-label={t('calculator.date.nextMonth')}
 >
   {label && (
     <label for={name} class="block text-sm font-medium text-gray-700 mb-2">
@@ -61,7 +73,9 @@ const minIsToday = min === 'today';
     </label>
   )}
 
-  <div class="relative">
+  {/* Value carrier + no-JS fallback. The script hides it and paints the
+      calendar instead; without JS it stays a perfectly usable date field. */}
+  <div class="relative" data-date-native>
     <input
       type="date"
       id={name}
@@ -76,6 +90,34 @@ const minIsToday = min === 'today';
       class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
     />
   </div>
+
+  {/* Inline calendar — built and shown by the script. */}
+  <div data-calendar hidden class="rounded-xl border border-gray-200 bg-white p-3 sm:p-4">
+    <div class="flex items-center justify-between mb-2">
+      <button
+        type="button"
+        data-cal-prev
+        class="w-11 h-11 rounded-lg border border-gray-200 text-gray-600 text-xl leading-none disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+      >
+        ‹
+      </button>
+      <p data-cal-title class="font-semibold text-gray-900" aria-live="polite"></p>
+      <button
+        type="button"
+        data-cal-next
+        class="w-11 h-11 rounded-lg border border-gray-200 text-gray-600 text-xl leading-none disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+      >
+        ›
+      </button>
+    </div>
+
+    <div data-cal-weekdays class="grid grid-cols-7 gap-1 mb-1 text-center text-xs font-medium text-gray-500" aria-hidden="true"></div>
+    <div data-cal-grid class="grid grid-cols-7 gap-1"></div>
+  </div>
+
+  {flexibleNote && (
+    <p data-cal-note hidden class="mt-3 text-sm text-gray-500 text-center">{flexibleNote}</p>
+  )}
 
   {/* Weekend indicator */}
   {weekendLabel && (
@@ -108,12 +150,66 @@ const minIsToday = min === 'today';
   )}
 </div>
 
+<style>
+  /* The native input stays functional for the machine (hydration writes to
+     it, pricing reads it) but leaves the visual stage to the calendar. */
+  .date-picker[data-enhanced='true'] [data-date-native] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  [data-cal-grid] :global(button) {
+    min-height: 2.75rem; /* 44px tap target */
+    border-radius: 0.5rem;
+    font-size: 0.9375rem;
+    color: var(--color-dark, #111827);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+  }
+
+  [data-cal-grid] :global(button:disabled) {
+    color: #d1d5db;
+    cursor: default;
+  }
+
+  @media (hover: hover) {
+    [data-cal-grid] :global(button:not(:disabled):hover) {
+      background: var(--color-primary-50, #eff6ff);
+    }
+  }
+
+  [data-cal-grid] :global(button.is-today) {
+    box-shadow: inset 0 0 0 1px var(--color-primary-300, #93c5fd);
+  }
+
+  [data-cal-grid] :global(button.is-selected) {
+    background: var(--color-primary-600, #2563eb);
+    color: #fff;
+    font-weight: 700;
+  }
+
+  [data-cal-grid] :global(button:focus-visible) {
+    outline: 2px solid var(--color-primary-500, #3b82f6);
+    outline-offset: 1px;
+  }
+</style>
+
 <script>
   /** Local calendar day as YYYY-MM-DD — toISOString() would shift by timezone. */
   function localIsoDate(date: Date): string {
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     return `${date.getFullYear()}-${month}-${day}`;
+  }
+
+  /** Parse an ISO day at local noon so DST can never shift the calendar day. */
+  function atNoon(iso: string): Date {
+    return new Date(`${iso}T12:00:00`);
   }
 
   function initDatePickers(): void {
@@ -126,6 +222,13 @@ const minIsToday = min === 'today';
       const dateDisplay = container.querySelector<HTMLDivElement>('[data-date-display]');
       const formattedDate = container.querySelector<HTMLParagraphElement>('[data-formatted-date]');
       const dayName = container.querySelector<HTMLParagraphElement>('[data-day-name]');
+      const calendar = container.querySelector<HTMLDivElement>('[data-calendar]');
+      const calTitle = container.querySelector<HTMLElement>('[data-cal-title]');
+      const calWeekdays = container.querySelector<HTMLElement>('[data-cal-weekdays]');
+      const calGrid = container.querySelector<HTMLElement>('[data-cal-grid]');
+      const calPrev = container.querySelector<HTMLButtonElement>('[data-cal-prev]');
+      const calNext = container.querySelector<HTMLButtonElement>('[data-cal-next]');
+      const calNote = container.querySelector<HTMLElement>('[data-cal-note]');
 
       if (!input) return;
 
@@ -136,7 +239,16 @@ const minIsToday = min === 'today';
       const locale = container.dataset.locale || 'en-GB';
       const longDate = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' });
       const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long' });
+      const monthTitle = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
+      const weekdayShort = new Intl.DateTimeFormat(locale, { weekday: 'short' });
 
+      // Assigned once the calendar enhancement is live; before that (or with
+      // the calendar markup absent) the value change has no view to repaint.
+      let onDateChanged: (() => void) | null = null;
+
+      // The existing change contract: weekend flag + confirmation line. The
+      // machine's hydration dispatches `change` too, so a restored answer
+      // paints exactly like a clicked one.
       input.addEventListener('change', () => {
         const value = input.value;
 
@@ -144,10 +256,11 @@ const minIsToday = min === 'today';
           weekendIndicator?.classList.add('hidden');
           dateDisplay?.classList.add('hidden');
           delete input.dataset.isWeekend;
+          onDateChanged?.();
           return;
         }
 
-        const date = new Date(`${value}T12:00:00`);
+        const date = atNoon(value);
         const dayOfWeek = date.getDay();
         const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
 
@@ -162,7 +275,124 @@ const minIsToday = min === 'today';
         }
 
         input.dataset.isWeekend = isWeekend ? 'true' : 'false';
+        onDateChanged?.();
       });
+
+      // ── Inline calendar (progressive enhancement) ──────────────────────────
+
+      if (!calendar || !calGrid || !calTitle || !calWeekdays || !calPrev || !calNext) {
+        if (input.value) input.dispatchEvent(new Event('change'));
+        return;
+      }
+
+      // Hoisted function declarations below cannot see the `if (!input)`
+      // narrowing — a const capture carries the non-null type in.
+      const dateField = input;
+      const today = new Date();
+      const minIso = input.min || localIsoDate(today);
+      const minDate = atNoon(minIso);
+      // Without a max the "next month" button would page into the far future.
+      const maxIso = input.max || localIsoDate(new Date(minDate.getFullYear() + 1, minDate.getMonth(), minDate.getDate()));
+
+      let viewYear = (input.value ? atNoon(input.value) : minDate).getFullYear();
+      let viewMonth = (input.value ? atNoon(input.value) : minDate).getMonth();
+
+      // Monday-first weekday header (GB/HU convention across the fleet).
+      // 2024-01-01 was a Monday.
+      for (let i = 0; i < 7; i++) {
+        const cell = document.createElement('span');
+        cell.textContent = weekdayShort.format(new Date(2024, 0, 1 + i));
+        calWeekdays.appendChild(cell);
+      }
+
+      function monthEdge(year: number, month: number): { first: string; last: string } {
+        const lastDay = new Date(year, month + 1, 0).getDate();
+        const pad = (n: number) => String(n).padStart(2, '0');
+        return {
+          first: `${year}-${pad(month + 1)}-01`,
+          last: `${year}-${pad(month + 1)}-${pad(lastDay)}`,
+        };
+      }
+
+      function paintCalendar(): void {
+        calTitle!.textContent = monthTitle.format(new Date(viewYear, viewMonth, 1));
+
+        const edges = monthEdge(viewYear, viewMonth);
+        calPrev!.disabled = edges.first <= minIso.slice(0, 8) + '01';
+        calNext!.disabled = edges.last >= maxIso;
+
+        calGrid!.replaceChildren();
+
+        // Monday-first offset: JS getDay() is 0=Sunday.
+        const firstWeekday = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7;
+        for (let i = 0; i < firstWeekday; i++) {
+          calGrid!.appendChild(document.createElement('span'));
+        }
+
+        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+        const todayIso = localIsoDate(new Date());
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = String(day);
+          btn.disabled = iso < minIso || iso > maxIso;
+          btn.classList.toggle('is-today', iso === todayIso);
+          btn.classList.toggle('is-selected', iso === dateField.value);
+          btn.setAttribute('aria-label', longDate.format(atNoon(iso)));
+          if (iso === dateField.value) btn.setAttribute('aria-pressed', 'true');
+
+          btn.addEventListener('click', () => {
+            dateField.value = iso;
+            // Bubbles: the step machine's initDateInput stores the answer off
+            // this exact event, same as a native input change.
+            dateField.dispatchEvent(new Event('change', { bubbles: true }));
+          });
+
+          calGrid!.appendChild(btn);
+        }
+      }
+
+      calPrev.addEventListener('click', () => {
+        viewMonth -= 1;
+        if (viewMonth < 0) {
+          viewMonth = 11;
+          viewYear -= 1;
+        }
+        paintCalendar();
+      });
+
+      calNext.addEventListener('click', () => {
+        viewMonth += 1;
+        if (viewMonth > 11) {
+          viewMonth = 0;
+          viewYear += 1;
+        }
+        paintCalendar();
+      });
+
+      // A restored value may sit in another month — follow it, then repaint.
+      onDateChanged = () => {
+        if (input.value) {
+          const date = atNoon(input.value);
+          viewYear = date.getFullYear();
+          viewMonth = date.getMonth();
+        }
+        paintCalendar();
+      };
+
+      // Enhance: show the calendar, park the native input off-stage.
+      container.dataset.enhanced = 'true';
+      calendar.hidden = false;
+      if (calNote) calNote.hidden = false;
+      const nativeWrap = container.querySelector<HTMLElement>('[data-date-native]');
+      const nativeInput = input;
+      nativeInput.tabIndex = -1;
+      nativeInput.setAttribute('aria-hidden', 'true');
+      if (nativeWrap) nativeWrap.setAttribute('aria-hidden', 'true');
+
+      paintCalendar();
 
       // Reflect a value restored from state
       if (input.value) {

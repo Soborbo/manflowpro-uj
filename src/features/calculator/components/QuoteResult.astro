@@ -104,7 +104,9 @@ const openingHours = config.hours
     <!-- PRICE CARD -->
     <div class="rounded-2xl bg-gradient-to-br from-[var(--color-primary-600)] to-[var(--color-primary-700,var(--color-primary-600))] text-white p-8 text-center">
       <p class="text-sm uppercase tracking-wide opacity-80 mb-2">{eyebrow}</p>
-      <p class="font-extrabold leading-none mb-2 text-[52px] lg:text-[68px]">{price}</p>
+      {/* data-quote-price: the consuming page count-up animates this number
+          on reveal (prefers-reduced-motion gets the final value directly). */}
+      <p class="font-extrabold leading-none mb-2 text-[52px] lg:text-[68px]" data-quote-price>{price}</p>
       <p class="text-sm opacity-80 mb-1">{validityNote}</p>
       <p class="text-sm opacity-90 mb-6">{surveyNote}</p>
 

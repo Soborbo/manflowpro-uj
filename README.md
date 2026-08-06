@@ -257,10 +257,7 @@ a trail the reader cannot see is what the structured-data general guidelines
 forbid. `sameAs` edges are filtered through `isConfigured()`, so a template
 placeholder never ships as an identity claim pointing at a 404.
 
-Known TODOs: card/benefit `<img>`s → `<Picture>` (heroes are done — the
-asset-images resolver maps `/images/<path>` to its `src/assets` master),
-why-us section, CRM `attached:true` CAPI gap, a funnel-specific exit prompt
-on /quote/ (the generic overlays deliberately stay off form pages).
+Known TODOs: why-us section, CRM `attached:true` CAPI gap.
 
 See CLAUDE.md for the invariant canon, the new-site runbook and the
 `.claude/skills` catalogue (`/new-site`, `/translate-site`, `/deploy-site`…).

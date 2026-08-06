@@ -8,7 +8,7 @@
  * lose a lead.
  */
 
-import { contactSchema } from './schemas';
+import { contactSchema, exitCaptureSchema } from './schemas';
 import { sanitizeInput, sanitizeMultiline, sanitizeHeaderValue } from './sanitize';
 import { verifyTurnstile } from './turnstile';
 import { checkRateLimit, type RateLimiterBinding } from './rate-limit';
@@ -140,8 +140,11 @@ export async function handleFormSubmission(
     return { success: true };
   }
 
-  // 2. Validate
-  const parsed = contactSchema.safeParse(raw);
+  // 2. Validate — the exit prompt's schema differs in exactly one field:
+  //    email is optional (asking a LEAVING visitor for an email is the
+  //    friction that made them leave).
+  const isExitCapture = raw.request_type === 'exit-callback';
+  const parsed = (isExitCapture ? exitCaptureSchema : contactSchema).safeParse(raw);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     reportServerError('FORM-ZOD-003', issue.message, SOURCE, {
@@ -155,16 +158,22 @@ export async function handleFormSubmission(
   const data = parsed.data;
   // Typo-corrected address up front: it is what gets stored, emailed AND
   // fingerprinted, so jane@gmial.com and jane@gmail.com are one lead, not two.
-  const email = correctEmailTypos(data.email.toLowerCase().trim());
+  // Empty ONLY for exit-callback captures (email is optional there).
+  const email = data.email ? correctEmailTypos(data.email.toLowerCase().trim()) : '';
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
 
-  // Callback requests (quote-result CTA) share the pipeline but carry their
-  // own formId: it scopes the dedupe fingerprint (a callback minutes after the
-  // quote POST must NOT be swallowed as a duplicate of it) and flips the admin
-  // notification to the drop-everything red theme.
-  const isCallback = data.request_type === 'callback';
-  const formId = isCallback ? 'quote-callback' : 'contact';
+  // Callback requests (quote-result CTA) and exit captures share the pipeline
+  // but carry their own formId: it scopes the dedupe fingerprint (a callback
+  // minutes after the quote POST must NOT be swallowed as a duplicate of it)
+  // and flips the admin notification to the drop-everything red theme.
+  const isCallback = data.request_type === 'callback' || isExitCapture;
+  const formId = isExitCapture ? 'quote-exit' : data.request_type === 'callback' ? 'quote-callback' : 'contact';
   const adminTheme = isCallback ? ('callback' as const) : ('regular' as const);
+
+  // Dedupe identity: email when we have one, otherwise the (already
+  // normalised) phone number — an email-less exit capture must still not
+  // double-deliver on a double click.
+  const dedupeId = email || data.phone;
 
   // 3. Turnstile verification (mandatory when secret key is configured)
   if (env.TURNSTILE_SECRET_KEY) {
@@ -216,7 +225,7 @@ export async function handleFormSubmission(
   //    locks the visitor out of retrying. A genuine repeat is answered as a
   //    success carrying the FIRST submission's event id: the visitor sees the
   //    thank-you page and the conversion deduplicates instead of double-counting.
-  const alreadyDelivered = await findRecentSubmission(env.RATE_LIMIT_KV, email, formId);
+  const alreadyDelivered = await findRecentSubmission(env.RATE_LIMIT_KV, dedupeId, formId);
   if (alreadyDelivered) {
     reportServerError('FORM-SUBMIT-003', 'Duplicate submission inside the dedupe window', SOURCE, {
       formId,
@@ -320,7 +329,7 @@ export async function handleFormSubmission(
       subject: adminSubject(adminTheme, sanitizeHeaderValue(submission.name, 50)),
       html: adminNotificationHtml({ theme: adminTheme, rows: adminRows }),
       text: adminNotificationText({ theme: adminTheme, rows: adminRows }),
-      replyTo: submission.email,
+      replyTo: submission.email || undefined,
     },
     env.RESEND_API_KEY,
     env.BREVO_API_KEY,
@@ -394,7 +403,10 @@ export async function handleFormSubmission(
   let leadId: string | undefined;
   let crmAccepted = false;
   const crmEnv = env as Partial<CrmEnv>;
-  if (isCrmConfigured(crmEnv as CrmEnv)) {
+  // Email-less exit captures skip the CRM leg entirely: the intake contract
+  // requires customer.email, so the POST would only 400 and page the operator.
+  // The admin notification IS the delivery for these.
+  if (submission.email && isCrmConfigured(crmEnv as CrmEnv)) {
     try {
       const first = await forwardToCrm(submission, crmEnv as CrmEnv, {
         retryDelaysMs: [],
@@ -447,7 +459,7 @@ export async function handleFormSubmission(
   // 11. Only now is the lead genuinely delivered, so the dedupe fingerprint is
   //     safe to write: a failed pipeline above leaves it unset and the visitor
   //     can resubmit immediately.
-  await markSubmitted(env.RATE_LIMIT_KV, email, formId, eventId);
+  await markSubmitted(env.RATE_LIMIT_KV, dedupeId, formId, eventId);
 
   return { success: true, eventId, leadId };
 }

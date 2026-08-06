@@ -32,8 +32,17 @@
  *   .step-item[data-step="<n>"]     ProgressBar.astro's own item/circle classes
  */
 
-import { setCurrentStep, getState, setAnswer, clearAnswer, getAnswers } from './state';
+import {
+  setCurrentStep,
+  getState,
+  setAnswer,
+  clearAnswer,
+  getAnswers,
+  markStepReached,
+  getHighestStep,
+} from './state';
 import { trackStepCompleted, trackOptionSelect } from './events';
+import type { StepCondition } from '../types';
 
 // =============================================================================
 // Types
@@ -48,6 +57,8 @@ export interface NavigationStep {
   title?: string;
   /** Written into [data-step-description] */
   description?: string;
+  /** Branching: the step exists only while this condition holds (types.ts) */
+  visibleWhen?: StepCondition;
 }
 
 export interface NavigationConfig {
@@ -142,6 +153,119 @@ function stepIdFor(el: HTMLElement, fallback?: string): string {
   const panelId = panel?.dataset.stepPanel;
   if (panelId && steps.some((s) => s.id === panelId)) return panelId;
   return fallback || panelId || '';
+}
+
+/**
+ * A short selection tick on devices that support it. Never on iOS (no API),
+ * never a pattern — one 10ms pulse, the cheapest possible "felt" feedback.
+ */
+function buzz(): void {
+  try {
+    navigator.vibrate?.(10);
+  } catch {
+    // Some embedded webviews throw on vibrate — feedback is optional.
+  }
+}
+
+// =============================================================================
+// Branching (visibleWhen)
+// =============================================================================
+
+function conditionValues(answer: unknown): string[] {
+  if (answer === undefined || answer === null || answer === '') return [];
+  return (Array.isArray(answer) ? answer : [answer]).map(String);
+}
+
+/**
+ * Whether a step exists on the current path. An unanswered controlling step
+ * counts as visible — the machine cannot judge a branch the visitor has not
+ * reached, and hiding it would make the progress bar lie about the road ahead.
+ */
+function isStepActive(index: number): boolean {
+  const cond = steps[index]?.visibleWhen;
+  if (!cond || !config) return true;
+
+  const values = conditionValues(getAnswers(config.calculatorId)[cond.step]);
+  if (values.length === 0) return true;
+
+  if (cond.in && !values.some((v) => cond.in!.includes(v))) return false;
+  if (cond.notIn && values.some((v) => cond.notIn!.includes(v))) return false;
+  return true;
+}
+
+/** Indexes of the steps that exist on the current path, in order. */
+function activeIndexes(): number[] {
+  return steps.map((_, i) => i).filter((i) => isStepActive(i));
+}
+
+/** First active index strictly after `from`, or -1. */
+function nextActive(from: number): number {
+  for (let i = from + 1; i < steps.length; i++) if (isStepActive(i)) return i;
+  return -1;
+}
+
+/** Last active index strictly before `from`, or -1. */
+function prevActive(from: number): number {
+  for (let i = from - 1; i >= 0; i--) if (isStepActive(i)) return i;
+  return -1;
+}
+
+/** Last active index of the whole funnel. */
+function lastActiveIndex(): number {
+  for (let i = steps.length - 1; i >= 0; i--) if (isStepActive(i)) return i;
+  return Math.max(steps.length - 1, 0);
+}
+
+/**
+ * An answer given on a branch the visitor has since left must not survive:
+ * a hidden step that still prices is the "asked for a roof, got a fence
+ * quote" class of bug. Clearing one answer can deactivate further steps, so
+ * the sweep repeats until stable (bounded by the step count).
+ */
+function pruneInactiveAnswers(): void {
+  if (!config) return;
+
+  for (let pass = 0; pass < steps.length; pass++) {
+    let cleared = false;
+
+    steps.forEach((step, index) => {
+      if (isStepActive(index)) return;
+      if (getAnswers(config!.calculatorId)[step.id] === undefined) return;
+
+      clearAnswer(config!.calculatorId, step.id);
+      cleared = true;
+
+      // Reset the panel's controls too, or the stale selection re-stores
+      // itself the moment the branch becomes active again.
+      const panel = scope().querySelector<HTMLElement>(
+        `[data-step-panel="${CSS.escape(step.id)}"]`,
+      );
+      panel
+        ?.querySelectorAll<HTMLInputElement>('input[type="radio"], input[type="checkbox"]')
+        .forEach((box) => {
+          box.checked = false;
+        });
+    });
+
+    if (!cleared) return;
+  }
+}
+
+/**
+ * Start fetching the NEXT step's lazy images while the visitor reads the
+ * current question. Panels are display:none, so `loading="lazy"` images in
+ * them never load until shown — flipping them to eager warms the cache and
+ * the next step paints instantly. The current step's images are untouched:
+ * they load with the panel anyway.
+ */
+function warmStepImages(index: number): void {
+  if (index < 0) return;
+  const panel = scope().querySelector<HTMLElement>(
+    `[data-step-panel="${CSS.escape(stepIdAt(index))}"]`,
+  );
+  panel?.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((img) => {
+    img.loading = 'eager';
+  });
 }
 
 // =============================================================================
@@ -277,6 +401,13 @@ function resolveInitialStep(): number {
     if (hashIndex >= 0 && hashIndex <= index) index = hashIndex;
   }
 
+  // A restored step that no longer exists on this path (the controlling
+  // answer says so) opens at the nearest earlier step that does.
+  if (!isStepActive(index)) {
+    const fallback = prevActive(index);
+    index = fallback >= 0 ? fallback : 0;
+  }
+
   return index;
 }
 
@@ -289,7 +420,14 @@ function bindHistory(): void {
     if (!entry || !config || entry.calculatorId !== config.calculatorId) return;
 
     pushDepth = Math.max(0, entry.depth);
-    applyStep(clampIndex(entry.step), { history: 'none' });
+    // The entry may point at a step whose branch has since been switched
+    // away — land on the nearest step that still exists on this path.
+    let index = clampIndex(entry.step);
+    if (!isStepActive(index)) {
+      const fallback = prevActive(index);
+      index = fallback >= 0 ? fallback : 0;
+    }
+    applyStep(index, { history: 'none' });
   };
 
   window.addEventListener('popstate', onPopState);
@@ -348,12 +486,13 @@ function bindDelegatedControls(): void {
 // =============================================================================
 
 /**
- * Navigate to next step
+ * Navigate to the next step that exists on the current path.
  */
 export function navigateToNextStep(): void {
   if (!config) return;
-  if (currentIndex >= steps.length - 1) return;
-  navigateToStep(currentIndex + 1, { complete: true });
+  const target = nextActive(currentIndex);
+  if (target === -1) return;
+  navigateToStep(target, { complete: true });
 }
 
 /**
@@ -364,7 +503,8 @@ export function navigateToPrevStep(): void {
   if (!config) return;
   if (currentIndex <= 0) return;
 
-  const target = currentIndex - 1;
+  const target = prevActive(currentIndex);
+  if (target === -1) return;
 
   if (pushDepth > 0) {
     const before = currentIndex;
@@ -386,8 +526,9 @@ export function navigateToPrevStep(): void {
  */
 export function skipStep(): void {
   if (!config) return;
-  if (currentIndex >= steps.length - 1) return;
-  navigateToStep(currentIndex + 1);
+  const target = nextActive(currentIndex);
+  if (target === -1) return;
+  navigateToStep(target);
 }
 
 /**
@@ -397,6 +538,8 @@ export function navigateToStep(stepIndex: number, options: NavigateOptions = {})
   if (!config) return;
   if (stepIndex < 0 || stepIndex >= steps.length) return;
   if (stepIndex === currentIndex) return;
+  // A step that does not exist on this path cannot be shown.
+  if (!isStepActive(stepIndex)) return;
 
   if (options.complete && stepIndex > currentIndex) {
     trackStepCompleted(config.calculatorId, stepIdAt(currentIndex), currentIndex);
@@ -418,12 +561,21 @@ function applyStep(stepIndex: number, options: NavigateOptions = {}): void {
 
   currentIndex = index;
   setCurrentStep(config.calculatorId, index);
+  markStepReached(config.calculatorId, index);
+
+  // Answers left behind on abandoned branches are dropped BEFORE the view
+  // renders — progress, nav and pricing must all see the same path.
+  pruneInactiveAnswers();
 
   renderPanels(index, stepId);
   renderHeader(index);
   renderProgress(index);
   renderNav(index);
   writeHistory(index, stepId, options.history ?? 'push');
+
+  // While the visitor reads this question, quietly fetch the next step's
+  // images so the panel swap never waits on the network.
+  warmStepImages(nextActive(index));
 
   if (options.focus !== false) focusPanel(stepId);
 
@@ -508,9 +660,13 @@ function renderHeader(index: number): void {
 }
 
 function renderProgress(index: number): void {
-  const current = index + 1;
-  const total = steps.length;
-  const percentage = total > 0 ? Math.round((current / total) * 100) : 0;
+  // Everything the visitor sees counts only the steps that exist on THEIR
+  // path (painless-style `applicableSteps`): a branch with 4 steps reads
+  // "Step 2 of 4", never "Step 2 of 6 (two of which you will never see)".
+  const actives = activeIndexes();
+  const position = Math.max(actives.indexOf(index), 0) + 1;
+  const total = Math.max(actives.length, 1);
+  const percentage = Math.round((position / total) * 100);
 
   scope()
     .querySelectorAll<HTMLElement>('[data-progress-fill], .progress-bar-fill')
@@ -519,7 +675,7 @@ function renderProgress(index: number): void {
     });
 
   scope().querySelectorAll<HTMLElement>('[role="progressbar"]').forEach((bar) => {
-    bar.setAttribute('aria-valuenow', String(current));
+    bar.setAttribute('aria-valuenow', String(position));
     bar.setAttribute('aria-valuemin', '1');
     bar.setAttribute('aria-valuemax', String(total));
   });
@@ -532,7 +688,7 @@ function renderProgress(index: number): void {
       const template = counter.dataset.template;
       if (!template) return;
       counter.textContent = template
-        .replaceAll('{current}', String(current))
+        .replaceAll('{current}', String(position))
         .replaceAll('{total}', String(total));
     });
 
@@ -540,6 +696,7 @@ function renderProgress(index: number): void {
     const target = Number(indicator.dataset.stepIndex);
     if (!Number.isFinite(target)) return;
 
+    setVisible(indicator, isStepActive(target));
     const state = target < index ? 'complete' : target === index ? 'current' : 'upcoming';
     indicator.dataset.state = state;
     if (state === 'current') {
@@ -567,17 +724,26 @@ function renderProgress(index: number): void {
   });
 
   // ProgressBar.astro renders its own item/circle classes server-side. On one
-  // page they would otherwise freeze at whichever step was rendered.
+  // page they would otherwise freeze at whichever step was rendered. Items on
+  // skipped branches are hidden and the remaining circles are RENUMBERED so
+  // the strip never reads 1·2·4.
   scope().querySelectorAll<HTMLElement>('.step-item[data-step]').forEach((item) => {
-    const stepNumber = Number(item.dataset.step);
-    if (!Number.isFinite(stepNumber)) return;
+    const stepIdx = Number(item.dataset.step) - 1;
+    if (!Number.isFinite(stepIdx)) return;
 
-    const isCurrent = stepNumber === current;
-    const isCompleted = stepNumber < current;
+    const active = isStepActive(stepIdx);
+    setVisible(item, active);
+    if (!active) return;
+
+    const displayNumber = actives.indexOf(stepIdx) + 1;
+    const isCurrent = stepIdx === index;
+    const isCompleted = displayNumber < position;
     item.classList.toggle('is-current', isCurrent);
 
     const circle = item.querySelector<HTMLElement>('.step-circle');
     if (!circle) return;
+    const num = circle.querySelector<HTMLElement>('.step-num');
+    if (num) num.textContent = String(displayNumber);
     circle.classList.toggle('step-current', isCurrent);
     circle.classList.toggle('step-completed', isCompleted);
     circle.classList.toggle('step-pending', !isCurrent && !isCompleted);
@@ -594,7 +760,7 @@ function renderProgress(index: number): void {
 }
 
 function renderNav(index: number): void {
-  const isLast = index === steps.length - 1;
+  const isLast = index === lastActiveIndex();
 
   scope().querySelectorAll<HTMLElement>('[data-prev-step]').forEach((el) => {
     setVisible(el, index > 0);
@@ -650,11 +816,11 @@ export function isFirstStep(): boolean {
 }
 
 /**
- * Check if on last step
+ * Check if on the last step of the current path
  */
 export function isLastStep(): boolean {
   if (!config) return false;
-  return currentIndex === steps.length - 1;
+  return currentIndex === lastActiveIndex();
 }
 
 /**
@@ -713,6 +879,7 @@ export function initRadioAutoAdvance(container: HTMLElement): void {
 
       setAnswer(config.calculatorId, stepId, target.value);
       trackOptionSelect(config.calculatorId, stepId, target.value);
+      buzz();
 
       if (shouldAutoAdvance) {
         window.setTimeout(() => navigateToNextStep(), delay);
@@ -773,6 +940,7 @@ export function initCheckboxHandler(container: HTMLElement): void {
         }
       }
 
+      buzz();
       updateState(true);
     });
   });
@@ -1085,18 +1253,25 @@ export function initResultFromHash(calculatorId: string): Record<string, unknown
 // =============================================================================
 
 /**
- * Check if navigation to a step is allowed
+ * Check if navigation to a step is allowed.
+ *
+ * Backward: allowed by default. Forward: allowed up to the furthest step the
+ * visitor has actually SEEN — someone who stepped back to change an answer can
+ * jump forward again instead of re-walking the funnel. Unvisited territory
+ * stays locked unless `allowForwardNavigation` opts the whole bar open.
  */
 export function canNavigateToStep(targetStep: number): boolean {
   if (!config) return false;
   if (!Number.isFinite(targetStep) || targetStep < 0 || targetStep >= steps.length) return false;
+  if (!isStepActive(targetStep)) return false;
   if (targetStep === currentIndex) return true;
 
   if (targetStep < currentIndex) {
     return config.allowBackwardNavigation !== false; // Default: true
   }
 
-  return config.allowForwardNavigation === true; // Default: false
+  if (config.allowForwardNavigation === true) return true;
+  return targetStep <= getHighestStep(config.calculatorId);
 }
 
 /**

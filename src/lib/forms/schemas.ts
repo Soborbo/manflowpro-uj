@@ -63,7 +63,8 @@ export const contactSchema = z.object({
   // Callback requests (quote-result CTA) run the same pipeline but get their
   // own dedupe scope, admin-email theme and formId — without this a callback
   // sent right after the quote POST would be swallowed as a duplicate.
-  request_type: z.enum(['regular', 'callback']).optional(),
+  // 'exit-callback' is the funnel's exit prompt: name+phone only, no email.
+  request_type: z.enum(['regular', 'callback', 'exit-callback']).optional(),
 
   // Hidden fields
   website: z.string().max(0).optional(), // honeypot
@@ -100,3 +101,15 @@ export const contactSchema = z.object({
 });
 
 export type ContactFormData = z.infer<typeof contactSchema>;
+
+/**
+ * The funnel's exit prompt captures name + phone ONLY — asking a leaving
+ * visitor for an email address is exactly the friction that made them leave.
+ * Everything else (consent, honeypot, tracking fields, phone rules) is the
+ * contact schema unchanged. submit.ts picks this schema when
+ * `request_type === 'exit-callback'` and skips the legs that need an email
+ * (customer confirmation, CRM — its intake contract requires customer.email).
+ */
+export const exitCaptureSchema = contactSchema.extend({
+  email: z.email().optional(),
+});

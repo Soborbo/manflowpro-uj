@@ -1,0 +1,90 @@
+---
+/**
+ * CalcTeaser — the calculator's FIRST question, embedded on a landing page.
+ *
+ * Answering here deep-links into the funnel with the answer pre-filled
+ * (`/quote/?service=house`), so the visitor arrives at question TWO — a far
+ * lower barrier than a "Get a quote" button (trapezlemezes.hu pattern). The
+ * /quote/ page whitelists the params: only real step ids with values that
+ * exist as options are accepted.
+ *
+ * The `question` and `options` are site copy passed by the page and MUST
+ * mirror the quote funnel's first step (same step id, same option values) —
+ * a drifted value is simply ignored by the seeding, so the worst case is a
+ * visitor who starts at question one.
+ */
+import SectionWrapper from '../ui/SectionWrapper.astro';
+import { config } from '../../config';
+import { t } from '../../i18n/utils';
+
+export interface TeaserOption {
+  value: string;
+  label: string;
+  icon?: string;
+}
+
+export interface Props {
+  /** The first question, exactly as the funnel asks it */
+  question: string;
+  /** Supporting line under the question */
+  subtitle?: string;
+  /** The funnel step id these options answer (default: 'service') */
+  paramKey?: string;
+  /** Options — same values as the funnel step's options */
+  options: TeaserOption[];
+  background?: 'white' | 'light';
+}
+
+const {
+  question,
+  subtitle,
+  paramKey = 'service',
+  options,
+  background = 'light',
+} = Astro.props;
+
+const quotePath = config.forms.quotePath;
+const promiseSeconds = config.forms.quotePromiseSeconds;
+---
+
+<SectionWrapper id="calc-teaser" background={background} padding="md" maxWidth="narrow">
+  <div class="text-center">
+    <p class="text-sm font-semibold uppercase tracking-wide text-[var(--color-primary-600)]">
+      {config.cta.calculator || config.cta.primary}
+    </p>
+    <h2 class="mt-2 text-2xl sm:text-3xl font-extrabold text-[var(--color-dark)]">{question}</h2>
+    {subtitle && <p class="mt-3 text-gray-600">{subtitle}</p>}
+  </div>
+
+  <div class="mt-8 grid grid-cols-2 gap-3 sm:gap-4">
+    {options.map(option => (
+      <a
+        href={`${quotePath}?${paramKey}=${encodeURIComponent(option.value)}`}
+        data-cta="calc-teaser-option"
+        class:list={[
+          'group flex flex-col items-center p-4 sm:p-5 rounded-xl border-2 border-transparent',
+          'bg-white shadow-sm transition-all duration-200',
+          'focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-500)]',
+        ]}
+      >
+        {option.icon && <span class="text-4xl mb-3" aria-hidden="true">{option.icon}</span>}
+        <span class="font-semibold text-center text-[var(--color-dark)]">{option.label}</span>
+      </a>
+    ))}
+  </div>
+
+  <p class="mt-6 text-center text-sm text-gray-500">
+    {promiseSeconds ? t('quote.promiseShort', { seconds: promiseSeconds }) : config.cta.riskReversal}
+  </p>
+</SectionWrapper>
+
+<style>
+  /* Hover only where hover exists — iOS otherwise eats the first tap. */
+  @media (hover: hover) {
+    a[data-cta='calc-teaser-option']:hover {
+      border-color: var(--color-primary-300, #93c5fd);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.15);
+    }
+  }
+</style>

@@ -105,7 +105,20 @@
     "title": "Get an Instant Quote",
     "description": "Answer a few quick questions and get a fixed-price guide quote in about a minute. Free, no obligation, no pushy sales calls.",
     "heading": "Get Your Instant Quote",
-    "subheading": "A few quick questions — about a minute of your time. Your guide price appears on screen, and we'll confirm it {sla}."
+    "subheading": "A few quick questions — about a minute of your time. Your guide price appears on screen, and we'll confirm it {sla}.",
+    "promise": "Takes about {seconds} seconds · {count} quick questions",
+    "promiseShort": "Free, no obligation · takes about {seconds} seconds",
+    "escapeHatch": "Not sure yet? Ask us to call you back instead →",
+    "callRow": "Prefer to talk it through? Call us on"
+  },
+  "quoteExit": {
+    "heading": "Your price is only {remaining} quick questions away",
+    "headingFinal": "You're one step from your price",
+    "body": "Your answers are saved for 7 days — finish whenever suits. Or leave your name and number and we'll work out your price and call you {sla}.",
+    "continueButton": "Keep going",
+    "submit": "Call me with my price",
+    "success": "Got it — we'll call you {sla}. You can keep going below, or close this tab.",
+    "privacyNote": "No spam — one call about this quote, nothing else."
   },
   "calculator": {
     "nav": {
@@ -122,6 +135,11 @@
     "address": {
       "city": "Town or city",
       "street": "Street and number"
+    },
+    "date": {
+      "prevMonth": "Previous month",
+      "nextMonth": "Next month",
+      "flexibleNote": "Don't worry — this isn't set in stone. It just helps us plan."
     },
     "contact": {
       "heading": "Where shall we send your quote?",

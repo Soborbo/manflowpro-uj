@@ -94,6 +94,7 @@ export function isValidState(value: unknown): value is CalculatorState {
   if (typeof value.startedAt !== 'number' || !Number.isFinite(value.startedAt)) return false;
   if (value.quoteId !== undefined && typeof value.quoteId !== 'string') return false;
   if (value.updatedAt !== undefined && typeof value.updatedAt !== 'number') return false;
+  if (value.highestStep !== undefined && typeof value.highestStep !== 'number') return false;
   return true;
 }
 
@@ -208,6 +209,24 @@ export function setCurrentStep(calculatorId: string, stepIndex: number): void {
  */
 export function getCurrentStep(calculatorId: string): number {
   return getState(calculatorId).currentStep;
+}
+
+/**
+ * Record the furthest step the visitor has seen. Monotonic — moving back
+ * never lowers it, so progress circles stay clickable forward again.
+ */
+export function markStepReached(calculatorId: string, stepIndex: number): void {
+  if (!Number.isInteger(stepIndex) || stepIndex < 0) return;
+  const current = getState(calculatorId).highestStep ?? 0;
+  if (stepIndex > current) setState(calculatorId, { highestStep: stepIndex });
+}
+
+/**
+ * Furthest step the visitor has actually seen (0 on a fresh funnel).
+ */
+export function getHighestStep(calculatorId: string): number {
+  const state = getState(calculatorId);
+  return Math.max(state.highestStep ?? 0, state.currentStep);
 }
 
 /**

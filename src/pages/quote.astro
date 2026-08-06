@@ -26,6 +26,7 @@ import DatePicker from '../features/calculator/steps/DatePicker.astro';
 import AddressInput from '../features/calculator/steps/AddressInput.astro';
 import ContactStep from '../features/calculator/steps/ContactForm.astro';
 import QuoteResult from '../features/calculator/components/QuoteResult.astro';
+import ExitPrompt from '../features/calculator/components/ExitPrompt.astro';
 import Toast from '../features/calculator/components/Toast.astro';
 import { defineCalculator } from '../features/calculator';
 import type { SelectOption } from '../features/calculator';
@@ -70,6 +71,10 @@ const calculator = defineCalculator({
   description: t('quote.description'),
   currency: config.currency,
   locale: config.locale,
+  // `socialProof` lines are DEMO site copy (like the step titles): one line
+  // per step, written against the objection that step raises. `visibleWhen`
+  // on the size step demonstrates branching — man-and-van and single-item
+  // moves skip the bedroom question entirely, and the progress bar renumbers.
   steps: [
     {
       id: 'service',
@@ -77,6 +82,7 @@ const calculator = defineCalculator({
       title: 'What can we move for you?',
       shortTitle: 'Service',
       options: SERVICE_OPTIONS,
+      socialProof: '★ 4.9/5 from 120+ Google reviews — fully insured',
     },
     {
       id: 'size',
@@ -85,6 +91,8 @@ const calculator = defineCalculator({
       shortTitle: 'Size',
       description: 'Pick the closest match — we confirm everything at the survey.',
       options: SIZE_OPTIONS,
+      visibleWhen: { step: 'service', in: ['house', 'office'] },
+      socialProof: '★ “They quoted in a minute and the price never changed.” — Sarah, Bristol',
     },
     {
       id: 'extras',
@@ -94,6 +102,7 @@ const calculator = defineCalculator({
       description: 'Optional — skip if you just need the move.',
       optional: true,
       options: EXTRA_OPTIONS,
+      socialProof: '★ No deposit — you only pay on the day',
     },
     {
       id: 'moving_date',
@@ -104,6 +113,7 @@ const calculator = defineCalculator({
       optional: true,
       minDate: 'today',
       weekendPricing: 1.15,
+      socialProof: '★ Short-notice moves are often possible — we confirm on the call',
     },
     {
       id: 'from_address',
@@ -114,6 +124,7 @@ const calculator = defineCalculator({
       // not promise distance-based precision it cannot deliver.
       description: 'The postcode helps us confirm availability and your fixed price.',
       showCity: true,
+      socialProof: '★ Covering Bristol, Bath and the whole South West',
     },
     {
       id: 'contact',
@@ -124,6 +135,7 @@ const calculator = defineCalculator({
       // `message` (buildMessage), so a textarea here was pure added friction.
       fields: ['name', 'email', 'phone'],
       privacyUrl: config.legal.privacyPolicyPath,
+      socialProof: '★ No spam, no obligation — your number is only used for this quote',
     },
   ],
   pricing: {
@@ -134,6 +146,14 @@ const calculator = defineCalculator({
 
 const stepLabels = calculator.steps.map(s => s.shortTitle || s.title);
 const firstStep = calculator.steps[0];
+
+// The specific-number promise ("47 seconds") under the H1 — a concrete figure
+// is more credible than "about a minute". The question count is derived from
+// the calculator itself so the two can never drift apart.
+const promiseSeconds = config.forms.quotePromiseSeconds;
+const promiseLine = promiseSeconds
+  ? t('quote.promise', { seconds: promiseSeconds, count: calculator.steps.length })
+  : null;
 
 // The step machine keeps a counter in step only when it is given the translated
 // template; passing the literal braces through t() yields exactly that.
@@ -199,6 +219,14 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
     <header class="text-center mb-8">
       <h1 class="text-3xl sm:text-4xl font-extrabold text-[var(--color-dark)]">{t('quote.heading')}</h1>
       <p class="mt-3 text-lg text-gray-600">{t('quote.subheading')}</p>
+      {promiseLine && (
+        <p class="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[var(--color-primary-50,#eff6ff)] px-4 py-1.5 text-sm font-medium text-[var(--color-primary-700,var(--color-primary-600))]">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+            <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd" />
+          </svg>
+          {promiseLine}
+        </p>
+      )}
     </header>
 
     <div id="quote-funnel" class="bg-white rounded-2xl shadow-lg border border-gray-200 p-5 sm:p-8">
@@ -286,9 +314,23 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
                   value={option.value}
                   label={option.label}
                   icon={option.icon}
+                  eager={true}
                 />
               ))}
             </div>
+
+            <!-- Escape hatch: the visitor who cannot answer question ONE is
+                 the one who bounces — catch them with a human alternative
+                 instead of losing them (painless "Not sure? Get a callback"). -->
+            <p class="mt-5 text-center">
+              <a
+                href="/contact/"
+                data-cta="quote-escape-callback"
+                class="text-sm text-gray-500 underline hover:text-[var(--color-primary-600)] rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-500)]"
+              >
+                {t('quote.escapeHatch')}
+              </a>
+            </p>
           </div>
 
           <!-- STEP 2 — size -->
@@ -348,10 +390,32 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
             )}
           </div>
 
+          <!-- Per-step social proof: one line matched to the objection the
+               CURRENT question raises; the machine swaps it on step change. -->
+          <p
+            data-step-social-proof
+            class="mt-6 text-center text-sm text-gray-500"
+            hidden={!firstStep.socialProof}
+          >
+            {firstStep.socialProof}
+          </p>
+
+          <div class="mt-4 text-center" data-quote-js-only>
+            <button
+              type="button"
+              data-skip-step
+              hidden
+              class="text-sm text-gray-500 hover:text-gray-700 underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-500)]"
+            >
+              {t('calculator.nav.skip')}
+            </button>
+          </div>
+
           <!-- Navigation. Rendered unconditionally — the machine decides which
                control is visible on which step; a button that only exists in
-               the markup for step 2 can never be shown on step 2. -->
-          <nav class="mt-8 flex items-center justify-between gap-4" data-quote-js-only>
+               the markup for step 2 can never be shown on step 2.
+               `quote-nav` makes it a sticky thumb-height bar on mobile. -->
+          <nav class="quote-nav mt-8 flex items-center justify-between gap-4" data-quote-js-only>
             <button
               type="button"
               data-prev-step
@@ -375,21 +439,24 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
               </svg>
             </button>
           </nav>
-
-          <div class="mt-4 text-center" data-quote-js-only>
-            <button
-              type="button"
-              data-skip-step
-              hidden
-              class="text-sm text-gray-500 hover:text-gray-700 underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary-500)]"
-            >
-              {t('calculator.nav.skip')}
-            </button>
-          </div>
         </div>
       </form>
 
       <p class="mt-6 text-center text-sm text-gray-500">{config.cta.riskReversal}</p>
+
+      <!-- The always-there human alternative: some visitors reach step 3 and
+           decide they would rather just talk. Never make them hunt for the
+           number. -->
+      <p class="mt-2 text-center text-sm text-gray-500">
+        {t('quote.callRow')}
+        <a
+          href={`tel:${config.contact.phone}`}
+          data-cta="quote-call-row"
+          class="font-semibold text-[var(--color-primary-600)] underline whitespace-nowrap"
+        >
+          {config.contact.phoneDisplay}
+        </a>
+      </p>
     </div>
 
     <!-- The quote itself, inserted from the template below once the server has
@@ -431,8 +498,41 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
   {/* Toast host — the "welcome back" resume notice renders through this. */}
   <Toast closeLabel={t('a11y.closePopup')} />
 
+  {/* The funnel's own exit-intent: fires once, desktop, mid-funnel only —
+      captures name+phone (request_type=exit-callback) from abandoners the
+      generic overlays deliberately never see on this page. */}
+  <ExitPrompt />
+
   <Footer slot="footer" />
 </BaseLayout>
+
+<style>
+  @media (max-width: 640px) {
+    /* Thumb-height primary action: the step controls scroll, the Next/Back
+       bar stays reachable, and the home-indicator inset is respected. */
+    .quote-nav {
+      position: sticky;
+      bottom: 0;
+      z-index: 20;
+      margin-left: -1.25rem;
+      margin-right: -1.25rem;
+      margin-top: 1.5rem;
+      padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(4px);
+      border-top: 1px solid #e5e7eb;
+    }
+
+    /* iOS zooms the viewport on focus for any input under 16px. Tailwind's
+       default is 16px, but one utility class on a future field would undo it
+       silently — this floor makes the guarantee explicit. */
+    #quote-funnel :global(input:not([type='hidden'])),
+    #quote-funnel :global(select),
+    #quote-funnel :global(textarea) {
+      font-size: max(1rem, 16px);
+    }
+  }
+</style>
 
 <script>
   import {
@@ -440,7 +540,9 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
     isLastStep,
     navigateToNextStep,
     getAnswers,
+    setAnswer,
     getCurrentStep,
+    setCurrentStep,
     getQuoteId,
     clearState,
     destroyNavigation,
@@ -475,6 +577,54 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
     } catch {
       return null;
     }
+  }
+
+  /** Mirrors the step machine's visibleWhen rule for the seeding jump. */
+  function stepActiveFor(step: CalculatorStep, answers: Record<string, unknown>): boolean {
+    const cond = step.visibleWhen;
+    if (!cond) return true;
+    const answer = answers[cond.step];
+    const values = (
+      answer === undefined || answer === null || answer === ''
+        ? []
+        : Array.isArray(answer) ? answer : [answer]
+    ).map(String);
+    if (values.length === 0) return true;
+    if (cond.in && !values.some(v => cond.in!.includes(v))) return false;
+    if (cond.notIn && values.some(v => cond.notIn!.includes(v))) return false;
+    return true;
+  }
+
+  /**
+   * Deep-link seeding: a homepage teaser (or an ad) may land here with
+   * `?service=house`. Whitelisted strictly — only real step ids, only values
+   * that exist as options — then the funnel opens at the first UNANSWERED
+   * question, so the visitor continues instead of repeating themselves.
+   * Returns the seeded param names so init() can strip them from the URL
+   * (leaving utm_* and friends untouched for attribution capture).
+   */
+  function seedFromQuery(calcConfig: CalculatorConfig): string[] {
+    const params = new URLSearchParams(window.location.search);
+    const seeded: string[] = [];
+
+    for (const step of calcConfig.steps) {
+      const raw = params.get(step.id);
+      if (!raw) continue;
+      if (step.type !== 'single-select' && step.type !== 'dropdown') continue;
+      if (!step.options.some(o => o.value === raw)) continue;
+      setAnswer(calcConfig.id, step.id, raw);
+      seeded.push(step.id);
+    }
+
+    if (seeded.length > 0) {
+      const answers = getAnswers(calcConfig.id);
+      const firstOpen = calcConfig.steps.findIndex(
+        step => answers[step.id] === undefined && stepActiveFor(step, answers),
+      );
+      setCurrentStep(calcConfig.id, firstOpen === -1 ? calcConfig.steps.length - 1 : firstOpen);
+    }
+
+    return seeded;
   }
 
   /** Option labels, not raw values — this text is read by a human in the CRM. */
@@ -590,9 +740,49 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
       });
     }
 
+    // Attached BEFORE initCalculator: the machine dispatches step-change for
+    // the initial step too, and that first event must already find us.
+    const proofEl = document.querySelector<HTMLElement>('[data-step-social-proof]');
+    if (proofEl) {
+      window.addEventListener('calculator:step-change', event => {
+        const detail = (event as CustomEvent).detail as { stepIndex?: number } | undefined;
+        const line =
+          detail?.stepIndex !== undefined
+            ? calcConfig.steps[detail.stepIndex]?.socialProof
+            : undefined;
+        proofEl.textContent = line ?? '';
+        proofEl.hidden = !line;
+      });
+    }
+
+    const seededKeys = seedFromQuery(calcConfig);
+
     initCalculator({ config: calcConfig, root });
     populateHiddenFields(form);
     initFormAbandonTracking(form);
+
+    // Only after populateHiddenFields has read utm_*/gclid & co: the seeded
+    // step params are dropped from the URL so a refresh cannot overwrite an
+    // answer the visitor has since changed.
+    if (seededKeys.length > 0) {
+      try {
+        const url = new URL(window.location.href);
+        seededKeys.forEach(key => url.searchParams.delete(key));
+        history.replaceState(history.state, '', url);
+      } catch {
+        // Losing the cleanup only risks a re-seed on refresh — never block init.
+      }
+    }
+
+    // Measured like every other tel:/callback intent on the site.
+    const callRow = document.querySelector<HTMLAnchorElement>('[data-cta="quote-call-row"]');
+    callRow?.addEventListener('click', () => {
+      trackPhoneClick(callRow.getAttribute('href')?.replace('tel:', '') || '');
+    });
+    const escapeLink = document.querySelector<HTMLAnchorElement>('[data-cta="quote-escape-callback"]');
+    escapeLink?.addEventListener('click', () => {
+      trackCallbackClick(escapeLink.getAttribute('href') || '/contact/');
+    });
 
     // state.ts restores a mid-funnel visit silently for 7 days; without this
     // line the returning visitor stares at pre-filled controls with no idea
@@ -760,6 +950,7 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
     host.hidden = false;
     if (funnel) funnel.hidden = true;
 
+    animatePriceReveal(host, price);
     wireResultCtas(host, quoteRef, price);
 
     host.focus({ preventScroll: true });
@@ -767,6 +958,36 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
       block: 'start',
     });
+  }
+
+  /**
+   * Count the headline price up over ~600ms — the reveal is the peak moment
+   * of the funnel and deserves a beat. The final frame writes the EXACT
+   * engine-formatted string, so rounding during the animation can never leave
+   * a different number on screen. Reduced-motion visitors get the final value
+   * straight away (fillSlots already wrote it).
+   */
+  function animatePriceReveal(host: HTMLElement, price: PriceResult): void {
+    const el = host.querySelector<HTMLElement>('[data-quote-price]');
+    if (!el) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!Number.isFinite(price.total) || price.total <= 0) return;
+
+    const DURATION_MS = 600;
+    const start = performance.now();
+    const locale = readCalculatorConfig()?.locale;
+
+    const tick = (now: number) => {
+      const progress = Math.min((now - start) / DURATION_MS, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      if (progress < 1) {
+        el.textContent = formatPrice(Math.round(price.total * eased), price.currency, locale);
+        requestAnimationFrame(tick);
+      } else {
+        el.textContent = price.formatted;
+      }
+    };
+    requestAnimationFrame(tick);
   }
 
   /**

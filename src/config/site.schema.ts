@@ -222,6 +222,10 @@ export const siteConfigSchema = z.object({
     // The single source for every response-time promise on the site.
     // UI, FAQ and email copy interpolate it as {sla} — never hardcode a duration.
     responseSla:        z.string().default('within 2 working hours'),
+    // How long the quote funnel takes, in seconds — a SPECIFIC number ("47
+    // seconds") converts better than "about a minute". Rendered wherever the
+    // funnel is promised (quote page chip, homepage teaser); omit to hide.
+    quotePromiseSeconds: z.number().int().positive().max(600).optional(),
     // B2C sites quote VAT-inclusive; flip to false only for B2B pricing.
     vatInclusive:       z.boolean().default(true),
     successMessage:     z.string().default('Thank you! We\'ll be in touch shortly.'),

@@ -11,6 +11,7 @@ import UspStrip from '../components/sections/UspStrip.astro';
 import ProblemSolution from '../components/sections/ProblemSolution.astro';
 import CheckeredBenefits from '../components/sections/CheckeredBenefits.astro';
 import HowItWorks from '../components/sections/HowItWorks.astro';
+import CalcTeaser from '../components/sections/CalcTeaser.astro';
 import Testimonials from '../components/sections/Testimonials.astro';
 import ServicesRoster from '../components/sections/ServicesRoster.astro';
 import FAQ from '../components/sections/FAQ.astro';
@@ -58,6 +59,20 @@ const schema = homepageSchema(config);
   <ProblemSolution />
   <CheckeredBenefits items={benefitItems} />
   <HowItWorks />
+  {/* The funnel's first question, embedded — answering it deep-links into
+      /quote/ with the choice pre-filled, a far lower barrier than a button.
+      Values MUST match the quote page's `service` step options. */}
+  <CalcTeaser
+    question="What can we move for you?"
+    subtitle="Pick one and your instant quote is already underway."
+    paramKey="service"
+    options={[
+      { value: 'house',       label: 'House move',           icon: '🏠' },
+      { value: 'office',      label: 'Office move',          icon: '🏢' },
+      { value: 'man-and-van', label: 'Man & van',            icon: '🚐' },
+      { value: 'single-item', label: 'Single item or piano', icon: '🎹' },
+    ]}
+  />
   <Testimonials columns={2} />
   <ServicesRoster />
   <FAQ faqs={homepageFaqs} />

@@ -105,15 +105,13 @@ const percentage = Math.round((current / total) * 100);
               aria-current={isCurrent ? 'step' : undefined}
               aria-label={t('calculator.progress.goToStep', { step: stepNum })}
             >
-              {showNumbers ? (
-                stepNum
-              ) : isCompleted ? (
-                <svg class="step-check" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                </svg>
-              ) : (
-                stepNum
-              )}
+              {/* Both are always in the DOM; CSS shows the check on completed
+                  circles. The machine renumbers .step-num live when branching
+                  hides steps, so the strip never reads 1·2·4. */}
+              <span class="step-num">{showNumbers ? stepNum : ''}</span>
+              <svg class="step-check" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+              </svg>
             </button>
 
             {labels?.[i] && (
@@ -230,9 +228,10 @@ const percentage = Math.round((current / total) * 100);
     flex-shrink: 0;
   }
 
+  /* 44px minimum — a progress circle is a tap target on mobile. */
   .step-circle {
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 2.75rem;
+    height: 2.75rem;
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -241,6 +240,21 @@ const percentage = Math.round((current / total) * 100);
     font-weight: 600;
     transition: all 0.2s ease;
     text-decoration: none;
+  }
+
+  /* Completed = check, everything else = number. The .step-num/.step-check
+     pair is always rendered; this switch is what renderProgress() drives via
+     the step-completed class. */
+  .step-circle .step-check {
+    display: none;
+  }
+
+  .step-circle.step-completed .step-num {
+    display: none;
+  }
+
+  .step-circle.step-completed .step-check {
+    display: block;
   }
 
   button.step-circle {
@@ -266,9 +280,13 @@ const percentage = Math.round((current / total) * 100);
     color: white;
   }
 
-  button.step-circle:not([aria-disabled='true']):hover {
-    filter: brightness(1.1);
-    transform: scale(1.05);
+  /* Hover only where hover exists — on iOS the first tap otherwise gets
+     swallowed "consuming" the hover state instead of clicking. */
+  @media (hover: hover) {
+    button.step-circle:not([aria-disabled='true']):hover {
+      filter: brightness(1.1);
+      transform: scale(1.05);
+    }
   }
 
   /* Reachability is decided live by renderProgress(), which sets aria-disabled

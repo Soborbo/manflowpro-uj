@@ -26,6 +26,12 @@ export interface Props {
   disabled?: boolean;
   /** Auto-advance delay in ms (default: 200) */
   autoAdvanceDelay?: number;
+  /**
+   * Load the image immediately instead of lazily. Pass on the FIRST step's
+   * cards: the funnel opens on them, so they must paint with the page; later
+   * steps stay lazy and are warmed by the machine one step ahead.
+   */
+  eager?: boolean;
 }
 
 const {
@@ -38,6 +44,7 @@ const {
   checked = false,
   disabled = false,
   autoAdvanceDelay = 200,
+  eager = false,
 } = Astro.props;
 
 // src/assets master → responsive Picture; no master → raw public <img>.
@@ -79,6 +86,7 @@ const optionSizes = '(min-width: 768px) 328px, 50vw';
           pattern="QUARTER"
           sizes={optionSizes}
           noAspectRatio={true}
+          aboveFold={eager}
           class="w-full h-full"
         />
       ) : (
@@ -86,7 +94,7 @@ const optionSizes = '(min-width: 768px) 328px, 50vw';
           src={image}
           alt=""
           class="w-full h-full object-cover"
-          loading="lazy"
+          loading={eager ? 'eager' : 'lazy'}
         />
       )}
     </div>
