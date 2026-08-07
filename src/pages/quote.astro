@@ -125,6 +125,9 @@ const calculator = defineCalculator({
       // not promise distance-based precision it cannot deliver.
       description: 'The postcode helps us confirm availability and your fixed price.',
       showCity: true,
+      // Enforced by the step machine, not the `required` attribute — a
+      // required control in a hidden panel blocks the final submit.
+      required: true,
       socialProof: '★ Covering Bristol, Bath and the whole South West',
     },
     {
@@ -147,14 +150,6 @@ const calculator = defineCalculator({
 
 const stepLabels = calculator.steps.map(s => s.shortTitle || s.title);
 const firstStep = calculator.steps[0];
-
-// The specific-number promise ("47 seconds") under the H1 — a concrete figure
-// is more credible than "about a minute". The question count is derived from
-// the calculator itself so the two can never drift apart.
-const promiseSeconds = config.forms.quotePromiseSeconds;
-const promiseLine = promiseSeconds
-  ? t('quote.promise', { seconds: promiseSeconds, count: calculator.steps.length })
-  : null;
 
 // The step machine keeps a counter in step only when it is given the translated
 // template; passing the literal braces through t() yields exactly that.
@@ -217,21 +212,12 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
   <Breadcrumbs crumbs={crumbs} class="max-w-3xl" />
 
   <section class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 lg:pb-14 pt-4">
-    {/* Deliberately lean: the H1 plus a one-line promise, nothing else. Every
-        extra line of preamble pushes the first question — and the Continue
-        button — below the fold on a phone, which is where the funnel is
-        abandoned. The longer pitch lives in the meta description and in the
-        <noscript> fallback. */}
+    {/* The H1 and nothing else. Every line of preamble pushes the first
+        question — and the Continue button — below the fold on a phone, which
+        is where the funnel is abandoned. The pitch lives in the meta
+        description and in the <noscript> fallback. */}
     <header class="text-center mb-5">
       <h1 class="text-2xl sm:text-3xl font-extrabold text-[var(--color-dark)]">{t('quote.heading')}</h1>
-      {promiseLine && (
-        <p class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[var(--color-primary-50,#eff6ff)] px-4 py-1.5 text-sm font-medium text-[var(--color-primary-700,var(--color-primary-600))]">
-          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-            <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd" />
-          </svg>
-          {promiseLine}
-        </p>
-      )}
     </header>
 
     <div id="quote-funnel" class="bg-white rounded-2xl shadow-lg border border-gray-200 p-5 sm:p-8">
@@ -361,12 +347,13 @@ const crumbs = trail.page(t('quote.heading'), quoteSlug);
             />
           </div>
 
-          <!-- STEP 5 — collection address. Deliberately NOT `required`: a
-               required control inside a hidden panel blocks native submit
-               validation on the final step, and the postcode is a nice-to-have
-               rather than something worth losing a lead over. -->
+          <!-- STEP 5 — collection address. `required` here marks the field and
+               wires the step machine's gate; it deliberately does NOT emit the
+               native `required` attribute, which on a hidden panel makes the
+               browser refuse the final submit with an unfocusable-control
+               error. See AddressInput. -->
           <div data-step-panel="from_address" hidden>
-            <AddressInput idPrefix="from" />
+            <AddressInput idPrefix="from" required={true} />
           </div>
 
           <!-- STEP 6 — contact. Field names match the /api/contact schema. -->

@@ -53,6 +53,9 @@ export interface NavigationStep {
   id: string;
   /** May be skipped without an answer */
   optional?: boolean;
+  /** Cannot be left until it HAS an answer (enforced by the machine, not by
+   *  the `required` attribute — see AddressInput for why that breaks submit) */
+  required?: boolean;
   /** Written into [data-step-title] when the shell renders one header */
   title?: string;
   /** Written into [data-step-description] */
@@ -486,10 +489,60 @@ function bindDelegatedControls(): void {
 // =============================================================================
 
 /**
+ * Whether a `required` step has been answered. A control inside a hidden
+ * panel cannot carry the native `required` attribute (the browser refuses to
+ * submit a form holding an invalid control it cannot focus), so the gate lives
+ * here — at the only door out of the step.
+ */
+function isStepSatisfied(index: number): boolean {
+  if (!config) return true;
+  const step = steps[index];
+  if (!step?.required) return true;
+
+  const value = getAnswers(config.calculatorId)[step.id];
+  if (value === undefined || value === null || value === '') return false;
+  if (Array.isArray(value) && value.length === 0) return false;
+  // An address answer is an object; an empty one is not an answer.
+  if (typeof value === 'object' && Object.keys(value as object).length === 0) return false;
+  return true;
+}
+
+/** Show the panel's own error line and put the cursor where the gap is. */
+function reportStepInvalid(index: number): void {
+  const panel = scope().querySelector<HTMLElement>(
+    `[data-step-panel="${CSS.escape(stepIdAt(index))}"]`,
+  );
+  if (!panel) return;
+
+  const error = panel.querySelector<HTMLElement>('[data-step-error]');
+  if (error) setVisible(error, true);
+
+  panel
+    .querySelector<HTMLElement>('input:not([type="hidden"]), textarea, select')
+    ?.focus({ preventScroll: false });
+}
+
+/** Hide a previously shown error once the step is answered. */
+function clearStepError(index: number): void {
+  const panel = scope().querySelector<HTMLElement>(
+    `[data-step-panel="${CSS.escape(stepIdAt(index))}"]`,
+  );
+  const error = panel?.querySelector<HTMLElement>('[data-step-error]');
+  if (error) setVisible(error, false);
+}
+
+/**
  * Navigate to the next step that exists on the current path.
  */
 export function navigateToNextStep(): void {
   if (!config) return;
+
+  if (!isStepSatisfied(currentIndex)) {
+    reportStepInvalid(currentIndex);
+    return;
+  }
+  clearStepError(currentIndex);
+
   const target = nextActive(currentIndex);
   if (target === -1) return;
   navigateToStep(target, { complete: true });
@@ -739,6 +792,10 @@ function renderProgress(index: number): void {
     const isCurrent = stepIdx === index;
     const isCompleted = displayNumber < position;
     item.classList.toggle('is-current', isCurrent);
+    item.classList.toggle('is-complete', isCompleted);
+    // The connector reaches BACK to the previous circle, so the first visible
+    // item must not draw one. Branching moves which item that is.
+    item.classList.toggle('is-first', displayNumber === 1);
 
     const circle = item.querySelector<HTMLElement>('.step-circle');
     if (!circle) return;
@@ -1279,6 +1336,12 @@ export function canNavigateToStep(targetStep: number): boolean {
  */
 export function navigateViaProgressBar(targetStep: number): void {
   if (!canNavigateToStep(targetStep)) return;
+  // Jumping FORWARD past an unanswered required step is the same door as
+  // Continue — going back to fix something is always allowed.
+  if (targetStep > currentIndex && !isStepSatisfied(currentIndex)) {
+    reportStepInvalid(currentIndex);
+    return;
+  }
   navigateToStep(targetStep);
 }
 

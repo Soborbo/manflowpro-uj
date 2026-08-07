@@ -10,9 +10,14 @@
  *   ui.finish();                            // or await ui.done for the floor
  *
  * `answered` settles at the EARLIEST moment the answer is final — an option
- * click, a skip, the cap, or the tab being hidden. That last one matters: a
- * visitor who switches away mid-wait used to lose the lead entirely, because
- * the submit was parked behind an 8-second animation.
+ * click, the cap elapsing, Escape, or the tab being hidden. That last one
+ * matters: a visitor who switches away mid-wait used to lose the lead
+ * entirely, because the submit was parked behind an 8-second animation.
+ *
+ * There is deliberately NO skip button. The wait is happening anyway, so a
+ * skip buys the visitor nothing and only advertises that the question can be
+ * dodged; leaving it unanswered has exactly the same effect when the cap
+ * elapses, which is what `optionalNote` promises.
  *
  * Timing is computed from wall-clock deltas with a setTimeout backstop, not
  * from requestAnimationFrame, which browsers freeze in background tabs — a
@@ -44,7 +49,6 @@ export interface InterstitialOptions {
   options?: Array<{ value: string; label: string }>;
   optionalNote?: string;
   thanksNote?: string;
-  skipLabel?: string;
   /** Form whose hidden `heard_about` field receives the answer. */
   form?: HTMLFormElement | null;
   /** Fired the instant the answer is final. */
@@ -88,7 +92,6 @@ function defaults(): Strings {
     options: tArray<{ value: string; label: string }>('interstitial.options'),
     optionalNote: t('interstitial.optionalNote'),
     thanksNote: t('interstitial.thanksNote'),
-    skipLabel: t('interstitial.skip'),
   };
 }
 
@@ -104,7 +107,6 @@ const OVERLAY_HTML = `
     <p data-ql-msg aria-hidden="true" style="min-height:1.5rem;color:#6b7280;font-size:.95rem;margin:0 0 1.5rem;"></p>
     <p data-ql-question style="font-weight:700;margin:0 0 .75rem;"></p>
     <div data-ql-grid role="group" style="display:grid;grid-template-columns:repeat(2,1fr);gap:.5rem;margin:0 0 .75rem;"></div>
-    <button type="button" data-ql-skip style="background:none;border:0;padding:.25rem .5rem;color:#6b7280;font-size:.85rem;text-decoration:underline;cursor:pointer;"></button>
     <p data-ql-note style="color:#9ca3af;font-size:.85rem;margin:.5rem 0 0;"></p>
     <p data-ql-status role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;"></p>
   </div>
@@ -159,7 +161,6 @@ export function startLoadingInterstitial(opts: InterstitialOptions = {}): Inters
   const status = pick<HTMLElement>('[data-ql-status]');
   const heading = pick<HTMLElement>('[data-ql-heading]');
   const question = pick<HTMLElement>('[data-ql-question]');
-  const skipButton = pick<HTMLButtonElement>('[data-ql-skip]');
 
   // textContent, not interpolation: a translated string containing markup must
   // never become markup.
@@ -168,7 +169,6 @@ export function startLoadingInterstitial(opts: InterstitialOptions = {}): Inters
   question.id = questionId;
   question.textContent = cfg.question;
   note.textContent = cfg.optionalNote;
-  skipButton.textContent = cfg.skipLabel;
   track.setAttribute('aria-label', cfg.heading);
   grid.setAttribute('aria-labelledby', questionId);
 
@@ -195,8 +195,6 @@ export function startLoadingInterstitial(opts: InterstitialOptions = {}): Inters
     grid.querySelectorAll('button').forEach((b) => {
       (b as HTMLButtonElement).disabled = true;
     });
-    skipButton.disabled = true;
-    skipButton.style.visibility = 'hidden';
 
     if (value) {
       note.textContent = cfg.thanksNote;
@@ -232,7 +230,6 @@ export function startLoadingInterstitial(opts: InterstitialOptions = {}): Inters
     grid.appendChild(btn);
   }
 
-  skipButton.addEventListener('click', () => settleAnswer(null));
 
   // ── a11y: modal focus ──────────────────────────────────────────────────────
 
@@ -376,7 +373,6 @@ export function startLoadingInterstitial(opts: InterstitialOptions = {}): Inters
   if (opts.askQuestion === false) {
     question.style.display = 'none';
     grid.style.display = 'none';
-    skipButton.style.display = 'none';
     note.style.display = 'none';
     answerSettled = true;
     answer = opts.form?.querySelector<HTMLInputElement>('[name="heard_about"]')?.value || null;

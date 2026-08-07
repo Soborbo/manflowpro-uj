@@ -41,7 +41,10 @@ const {
   postcode,
   city,
   label,
-  postcodeLabel = t('form.postcode'),
+  // NOT t('form.postcode') — that one reads "Postcode (optional)" for the site
+  // contact form, where it genuinely is. In the funnel it is required, and
+  // "Postcode (optional) *" is a contradiction.
+  postcodeLabel = t('calculator.address.postcode'),
   cityLabel = t('calculator.address.city'),
   streetLabel = t('calculator.address.street'),
   required = false,
@@ -69,14 +72,21 @@ const isHungarian = config.locale.startsWith('hu');
     <div>
       <label for={`${idPrefix}_postcode`} class="block text-sm text-gray-600 mb-1">
         {postcodeLabel}
+        {required && <span class="text-red-500 ml-0.5" aria-hidden="true">*</span>}
       </label>
       <div class="relative">
+        {/* aria-required, NOT the native `required` attribute: every step panel
+            but the current one is display:none, and the browser refuses to
+            submit a form containing an invalid control it cannot focus
+            ("not focusable") — which would silently kill the lead on the LAST
+            step. The step machine enforces it instead, before you can leave
+            this step at all (see `required` on the step config). */}
         <input
           type="text"
           id={`${idPrefix}_postcode`}
           name="postcode"
           value={postcode}
-          required={required}
+          aria-required={required ? 'true' : undefined}
           pattern={isHungarian ? '[0-9]{4}' : undefined}
           maxlength={isHungarian ? 4 : 10}
           inputmode={isHungarian ? 'numeric' : 'text'}
@@ -110,13 +120,22 @@ const isHungarian = config.locale.startsWith('hu');
         id={`${idPrefix}_city`}
         name="city"
         value={city}
-        required={required}
         autocomplete="address-level2"
         data-city
         class="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--color-primary-500)] focus:border-[var(--color-primary-500)]"
       />
     </div>
   </div>
+
+  {/* Revealed by the step machine when a required step is left unanswered. */}
+  <p
+    data-step-error
+    hidden
+    role="alert"
+    class="mt-2 text-sm text-red-600"
+  >
+    {t('calculator.address.postcodeRequired')}
+  </p>
 
   {showStreet && (
     <div class="mt-4">
@@ -135,7 +154,7 @@ const isHungarian = config.locale.startsWith('hu');
 </fieldset>
 
 <script>
-  import { lookupCity } from '../../../lib/forms/postcode-lookup';
+  import { lookupCity, isLookupReady } from '../../../lib/forms/postcode-lookup';
 
   function initAddressInputs(): void {
     document.querySelectorAll<HTMLFieldSetElement>('[data-address-input]').forEach((container) => {
@@ -172,6 +191,16 @@ const isHungarian = config.locale.startsWith('hu');
         cityInput.dataset.autofilled = 'true';
         cityInput.dispatchEvent(new Event('change', { bubbles: true }));
       };
+
+      // Fill AS THEY TYPE once the postcode is complete. Firing only on blur
+      // meant the next tap (Continue) hid the panel before the town landed —
+      // the visitor never saw it arrive and read the field as broken.
+      let timer: number | undefined;
+      postcodeInput.addEventListener('input', () => {
+        window.clearTimeout(timer);
+        if (!isLookupReady(postcodeInput.value, locale)) return;
+        timer = window.setTimeout(fillCity, 350);
+      });
 
       postcodeInput.addEventListener('blur', fillCity);
       postcodeInput.addEventListener('change', fillCity);

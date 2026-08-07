@@ -65,14 +65,8 @@ const percentage = Math.round((current / total) * 100);
   data-center-current={centerCurrent}
   data-current-step={current}
 >
-  {/* Progress bar — decorative; the step counter below states progress in text */}
-  <div class="progress-bar-container" aria-hidden="true">
-    <div class="progress-bar-track">
-      <div class="progress-bar-fill" style={`width: ${percentage}%`} />
-    </div>
-  </div>
-
-  {/* Step indicators - scrollable if needed */}
+  {/* The connector line between the circles IS the progress bar — a separate
+      track above it said the same thing twice and cost a row of height. */}
   <div class="steps-container">
     <div class="steps-wrapper">
       {Array.from({ length: total }, (_, i) => {
@@ -86,7 +80,17 @@ const percentage = Math.round((current / total) * 100);
 
         return (
           <div
-            class:list={['step-item', { 'is-current': isCurrent }]}
+            class:list={[
+              'step-item',
+              {
+                'is-current': isCurrent,
+                'is-complete': isCompleted,
+                // No incoming connector on the first circle. Branching can
+                // hide steps, so which item is first is re-decided live by
+                // renderProgress() — this is only the server's best guess.
+                'is-first': stepNum === 1,
+              },
+            ]}
             data-step={stepNum}
           >
             <button
@@ -133,8 +137,10 @@ const percentage = Math.round((current / total) * 100);
     </div>
   </div>
 
-  {/* Step counter */}
-  <p class="step-counter">
+  {/* Screen-reader only: the connected circles carry this visually, but a
+      non-sighted visitor still needs "Step 2 of 5" stated. The step machine
+      keeps the text in step through [data-template]. */}
+  <p class="step-counter sr-only" role="status">
     {t('calculator.progress.stepOf', { current, total })}
   </p>
 </nav>
@@ -172,74 +178,78 @@ const percentage = Math.round((current / total) * 100);
     width: 100%;
   }
 
-  .progress-bar-container {
-    margin-bottom: 1rem;
-  }
-
-  .progress-bar-track {
-    height: 0.5rem;
-    background: #e5e7eb;
-    border-radius: 9999px;
-    overflow: hidden;
-  }
-
-  .progress-bar-fill {
-    height: 100%;
-    background: var(--brand-color);
-    transition: width 0.3s ease-out;
-  }
-
-  /* Steps container - scrollable on mobile */
+  /* Steps strip. No scrolling: the items shrink to fit instead, so the strip
+     never overflows and the whole row stays on one line on a phone. */
   .steps-container {
-    overflow-x: auto;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-    padding: 0.5rem 0;
-  }
-
-  /* Small phones: bar + "Step 1 of 6" carry the same information — the circle
-     strip was a third telling that pushed the first question below the fold. */
-  @media (max-width: 639px) {
-    .steps-container {
-      display: none;
-    }
-
-    .step-counter {
-      margin-top: 0.25rem;
-    }
-  }
-
-  .steps-container::-webkit-scrollbar {
-    display: none;
+    padding: 0.25rem 0;
   }
 
   .steps-wrapper {
     display: flex;
-    justify-content: space-between;
-    gap: 0.5rem;
-    min-width: max-content;
+    align-items: flex-start;
   }
 
   .step-item {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 0.25rem;
-    flex-shrink: 0;
   }
 
-  /* 44px minimum — a progress circle is a tap target on mobile. */
+  /* The connector: each circle reaches back to the previous one, so the line
+     between them IS the progress track. Sits behind the circles. */
+  .step-item::before {
+    content: '';
+    position: absolute;
+    top: calc(var(--circle-size) / 2 - 1px);
+    right: 50%;
+    left: -50%;
+    height: 2px;
+    background: #e5e7eb;
+    z-index: 0;
+  }
+
+  /* Branching hides steps, so which item is first is decided live by
+     renderProgress(); a leading connector into empty space is the giveaway. */
+  .step-item.is-first::before {
+    display: none;
+  }
+
+  /* Filled once the visitor has passed through this circle. */
+  .step-item.is-complete::before,
+  .step-item.is-current::before {
+    background: var(--brand-color);
+  }
+
+  .calculator-progress {
+    --circle-size: 1.625rem;
+  }
+
   .step-circle {
-    width: 2.75rem;
-    height: 2.75rem;
+    position: relative;
+    z-index: 1;
+    width: var(--circle-size);
+    height: var(--circle-size);
+    flex-shrink: 0;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.875rem;
-    font-weight: 600;
+    font-size: 0.6875rem;
+    font-weight: 700;
     transition: all 0.2s ease;
     text-decoration: none;
+  }
+
+  /* The circle is deliberately small to save vertical space, so the TAP
+     target is extended past it invisibly rather than shrunk with it. */
+  button.step-circle::after {
+    content: '';
+    position: absolute;
+    inset: -0.5rem;
   }
 
   /* Completed = check, everything else = number. The .step-num/.step-check
@@ -272,7 +282,7 @@ const percentage = Math.round((current / total) * 100);
   .step-current {
     background: var(--brand-color);
     color: white;
-    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand-color) 22%, transparent);
   }
 
   .step-completed {
@@ -285,7 +295,6 @@ const percentage = Math.round((current / total) * 100);
   @media (hover: hover) {
     button.step-circle:not([aria-disabled='true']):hover {
       filter: brightness(1.1);
-      transform: scale(1.05);
     }
   }
 
@@ -302,15 +311,16 @@ const percentage = Math.round((current / total) * 100);
   }
 
   .step-check {
-    width: 1rem;
-    height: 1rem;
+    width: 0.75rem;
+    height: 0.75rem;
   }
 
   .step-label {
-    font-size: 0.75rem;
-    color: #6b7280;
+    max-width: 100%;
+    font-size: 0.625rem;
+    line-height: 1.2;
+    color: #9ca3af;
     text-align: center;
-    max-width: 80px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -318,34 +328,36 @@ const percentage = Math.round((current / total) * 100);
 
   .step-label-current {
     color: var(--brand-color);
-    font-weight: 500;
+    font-weight: 600;
   }
 
   .step-label-completed {
-    color: #374151;
-  }
-
-  .step-counter {
-    margin-top: 1rem;
-    text-align: center;
-    font-size: 0.875rem;
     color: #6b7280;
   }
 
-  /* Desktop: larger circles */
-  @media (min-width: 768px) {
-    .step-circle {
-      width: 3rem;
-      height: 3rem;
-      font-size: 1rem;
+  @media (min-width: 640px) {
+    .calculator-progress {
+      --circle-size: 2rem;
     }
 
-    .step-label {
+    .step-circle {
       font-size: 0.8125rem;
     }
 
-    .steps-wrapper {
-      gap: 1rem;
+    .step-check {
+      width: 0.875rem;
+      height: 0.875rem;
+    }
+
+    .step-label {
+      font-size: 0.75rem;
     }
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .step-circle {
+      transition: none;
+    }
+  }
+
 </style>

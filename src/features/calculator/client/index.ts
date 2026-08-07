@@ -141,6 +141,7 @@ export function initCalculator(options: InitOptions): void {
     steps: config.steps.map((s) => ({
       id: s.id,
       optional: s.optional,
+      required: s.required,
       title: s.title,
       description: s.description ?? s.subtitle,
       visibleWhen: s.visibleWhen,

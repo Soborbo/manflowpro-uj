@@ -29,6 +29,17 @@ async function lookupHu(postcode: string): Promise<string | null> {
   return map?.[zip] ?? null;
 }
 
+/**
+ * postcodes.io returns ADMINISTRATIVE names, and a good few of them read
+ * "Bristol, City of" / "Herefordshire, County of" / "Kingston upon Hull, City
+ * of". A form asking for a town wants "Bristol". (There is no `post_town`
+ * field in the response — an earlier version preferred one and so always fell
+ * through to the raw administrative name.)
+ */
+function tidyTown(name: string): string {
+  return name.replace(/,\s*(?:City|County|Borough|District)\s+of\s*$/i, '').trim();
+}
+
 async function lookupGb(postcode: string): Promise<string | null> {
   const cleaned = postcode.trim().toUpperCase().replace(/\s+/g, '');
   if (!/^[A-Z]{1,2}\d[A-Z\d]?(\d[A-Z]{2})?$/.test(cleaned)) return null;
@@ -39,10 +50,12 @@ async function lookupGb(postcode: string): Promise<string | null> {
   try {
     const res = await fetch(`https://api.postcodes.io/${path}`);
     if (!res.ok) return null;
-    const body = (await res.json()) as { result?: { post_town?: string; admin_district?: string[] | string } };
-    const town = body.result?.post_town
-      || (Array.isArray(body.result?.admin_district) ? body.result?.admin_district[0] : body.result?.admin_district);
-    return town || null;
+    const body = (await res.json()) as {
+      result?: { admin_district?: string[] | string; parish?: string; region?: string };
+    };
+    const district = body.result?.admin_district;
+    const town = Array.isArray(district) ? district[0] : district;
+    return town ? tidyTown(town) : null;
   } catch {
     return null;
   }
@@ -50,6 +63,23 @@ async function lookupGb(postcode: string): Promise<string | null> {
 
 export async function lookupCity(postcode: string, locale: string): Promise<string | null> {
   return locale.startsWith('hu') ? lookupHu(postcode) : lookupGb(postcode);
+}
+
+/**
+ * Is this postcode complete enough to look up YET?
+ *
+ * Firing only on blur means a visitor who types the postcode and goes straight
+ * for Continue never sees the town appear — the panel is gone before the
+ * request lands. Callers debounce on `input` and use this to avoid a request
+ * per keystroke.
+ */
+export function isLookupReady(postcode: string, locale: string): boolean {
+  if (locale.startsWith('hu')) return /^\d{4}$/.test(postcode.trim());
+  const cleaned = postcode.trim().toUpperCase().replace(/\s+/g, '');
+  // Full postcode only — an outward code alone ("BS1") is a prefix of a longer
+  // one the visitor is still typing, so looking it up mid-entry would fill the
+  // wrong town and then have to correct itself.
+  return /^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/.test(cleaned);
 }
 
 /**
@@ -61,7 +91,12 @@ export function initPostcodeAutofill(form: HTMLFormElement, locale: string): voi
   const cityInput = form.querySelector<HTMLInputElement>('[name="city"]');
   if (!postcodeInput || !cityInput) return;
 
-  postcodeInput.addEventListener('blur', async () => {
+  // A city the visitor edited is theirs; stop claiming it.
+  cityInput.addEventListener('input', () => {
+    delete cityInput.dataset.autofilled;
+  });
+
+  const fill = async () => {
     const value = postcodeInput.value.trim();
     if (!value) return;
     if (cityInput.value && cityInput.dataset.autofilled !== 'true') return;
@@ -71,5 +106,16 @@ export function initPostcodeAutofill(form: HTMLFormElement, locale: string): voi
       cityInput.dataset.autofilled = 'true';
       cityInput.dispatchEvent(new Event('change', { bubbles: true }));
     }
+  };
+
+  // Fill AS THEY TYPE once the postcode is complete, not just on blur: on a
+  // phone the next tap is usually the submit/continue button, and a fill the
+  // visitor never saw reads as a broken field.
+  let timer: number | undefined;
+  postcodeInput.addEventListener('input', () => {
+    window.clearTimeout(timer);
+    if (!isLookupReady(postcodeInput.value, locale)) return;
+    timer = window.setTimeout(fill, 350);
   });
+  postcodeInput.addEventListener('blur', fill);
 }

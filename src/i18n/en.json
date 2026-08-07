@@ -225,8 +225,10 @@
     },
     "resumeToast": "Welcome back — we saved your answers, carry on where you left off.",
     "address": {
+      "postcode": "Postcode",
       "city": "Town or city",
-      "street": "Street and number"
+      "street": "Street and number",
+      "postcodeRequired": "Please enter your postcode so we can price the move."
     },
     "date": {
       "prevMonth": "Previous month",
@@ -488,8 +490,7 @@
       }
     ],
     "optionalNote": "Completely optional — your quote is on its way regardless.",
-    "thanksNote": "Thanks! That really helps us.",
-    "skip": "Skip this question"
+    "thanksNote": "Thanks! That really helps us."
   },
   "emails": {
     "confirmSubject": "We got your request — {companyName}",
