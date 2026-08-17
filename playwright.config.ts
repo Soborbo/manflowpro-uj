@@ -1,6 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4321;
+// Overridable: 4321 is Astro's default, so on a machine running another Astro
+// project the preview server silently lands on a different port and every test
+// 404s against this one. CI leaves it unset.
+const PORT = Number(process.env.E2E_PORT ?? 4321);
 
 /**
  * End-to-end specs live in e2e/ and are deliberately outside the vitest glob

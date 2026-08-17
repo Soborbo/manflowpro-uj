@@ -84,7 +84,12 @@ async function advanceToContact(page: Page) {
         date.value = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
         date.dispatchEvent(new Event('change', { bubbles: true }));
       } else if (text) {
-        text.value = 'BS1 4DJ';
+        // Hungarian: AddressInput puts pattern="[0-9]{4}" on the postcode
+        // field for hu locales. A GB postcode fails that pattern, and because
+        // the field lives on a step panel that is display:none by then, the
+        // browser blocks the whole submit with "invalid form control ... is not
+        // focusable" — no POST, no conversion, and nothing visibly wrong.
+        text.value = '1135';
         text.dispatchEvent(new Event('input', { bubbles: true }));
         text.dispatchEvent(new Event('change', { bubbles: true }));
       }
@@ -124,7 +129,9 @@ async function fillContactAndSubmit(page: Page) {
     };
     set('[name=name]', 'E2E Person');
     set('[name=email]', 'e2e.person@example.com');
-    set('[name=phone]', '07700 900123');
+    // Hungarian: client-validate picks its phone rule off config.locale, so a
+    // GB number never passes validation here and the form never submits.
+    set('[name=phone]', '06 30 123 4567');
     const consent = p.querySelector<HTMLInputElement>('[name=consent]');
     if (consent && !consent.checked) consent.click();
     p.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
