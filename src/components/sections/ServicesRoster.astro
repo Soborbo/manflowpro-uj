@@ -9,7 +9,7 @@ import { assetImage } from '../../lib/asset-images';
 <SectionWrapper id="services" background="white">
   <h2 class="text-2xl sm:text-3xl font-bold text-[var(--color-dark)] text-center mb-12">{t('servicesRoster.heading')}</h2>
 
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
     {config.services.map(service => {
       // src/assets master → responsive Picture; no master → raw public <img>.
       const master = assetImage(`/images/services/${service.slug}.jpg`);
@@ -22,14 +22,14 @@ import { assetImage } from '../../lib/asset-images';
           {master ? (
             <CardImage
               src={master}
-              alt={`${service.name} in ${config.address.city}`}
+              alt={`${service.name} — ${config.name}, ${config.address.city}`}
               aspectRatio="16/10"
               class="w-full h-full"
             />
           ) : (
             <img
               src={`/images/services/${service.slug}.jpg`}
-              alt={`${service.name} in ${config.address.city}`}
+              alt={`${service.name} — ${config.name}, ${config.address.city}`}
               loading="lazy"
               class="w-full h-full object-cover"
             />

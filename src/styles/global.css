@@ -118,6 +118,15 @@
      because a shadow is invisible against a near-black ground. */
   --edge: color-mix(in oklab, var(--color-dark) 14%, transparent);
 
+  /* Footer ground — the band the page ends on. The template's light-mode design
+     ends on near-black, which it reached by reusing --color-dark; that only
+     works while "dark" is a background colour. In a dark-mode design --color-dark
+     is the TEXT colour, so reusing it paints a near-white footer under white
+     headings and a white logo. There is no inverse to flip to on an ink page, so
+     the footer ends on the alternating ground instead. Set this back to
+     var(--color-dark) if this clone is ever taken back to a light palette. */
+  --surface-footer: var(--color-light);
+
   /* Typography — BaseLayout supplies the family NAME; the system stack is here
      so an un-injected build never renders a family the font <link> did load. */
   --font-heading: var(--brand-font-heading, ui-sans-serif), system-ui, sans-serif;

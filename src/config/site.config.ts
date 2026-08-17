@@ -103,8 +103,11 @@ export const config: SiteConfigInput = {
       body: 'A Reitter Ferenc utcában ingyenes utcai parkolás áll rendelkezésre a szalon előtt. Ha megtelt, a párhuzamos utcákban általában találsz helyet egy percnyi sétára.',
     },
     {
+      // TODO(client): the actual bus/tram numbers. Kept out of the body text on
+      // purpose — everything in `body` renders to the visitor, so a TODO marker
+      // written here is published, not filed.
       title: 'Tömegközlekedéssel',
-      body: 'A XIII. kerületi Reitter Ferenc utca a Lehel tér és az Árpád híd felől is könnyen megközelíthető. TODO(client): a pontos járatszámok egyeztetést igényelnek.',
+      body: 'A szalon a XIII. kerületben van, a Lehel tér és az Árpád híd közötti szakaszon — mindkét irányból pár perc séta a megállóktól.',
     },
   ],
 

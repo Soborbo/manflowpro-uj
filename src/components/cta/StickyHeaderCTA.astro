@@ -1,5 +1,5 @@
 ---
-import { config } from '../../config';
+import { config, bookingHref } from '../../config';
 import Button from '../ui/Button.astro';
 ---
 
@@ -28,7 +28,7 @@ import Button from '../ui/Button.astro';
         <a href={`mailto:${config.contact.email}`} class="hidden md:block text-sm text-gray-600 hover:text-[var(--color-primary-600)]">
           {config.contact.email}
         </a>
-        <Button href={config.forms.quotePath} variant="primary" size="sm" dataCta="sticky-header-cta">
+        <Button href={bookingHref} variant="primary" size="sm" dataCta="sticky-header-cta">
           {config.cta.primary}
         </Button>
       </div>

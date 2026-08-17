@@ -1,5 +1,5 @@
 ---
-import { config } from '../../config';
+import { config, bookingHref } from '../../config';
 import { t } from '../../i18n/utils';
 import Button from '../ui/Button.astro';
 import UspStrip from '../sections/UspStrip.astro';
@@ -54,7 +54,7 @@ const heroMaster = assetImage(heroImage);
           {heading || `Removals in ${name}`}
         </h1>
         {heroSubtitle && <p class="text-lg text-gray-600 mb-4">{heroSubtitle}</p>}
-        <Button href={config.forms.quotePath} variant="primary" size="lg" dataCta="area-hero-cta">{config.cta.primary}</Button>
+        <Button href={bookingHref} variant="primary" size="lg" dataCta="area-hero-cta">{config.cta.primary}</Button>
         <p class="text-sm text-gray-500 mt-2">{config.cta.riskReversal}</p>
       </div>
       <div>
@@ -105,7 +105,7 @@ const heroMaster = assetImage(heroImage);
         <h2 class="text-xl font-bold text-[var(--color-dark)] mb-2">{t('sidebar.needQuote', { area: name })}</h2>
         <p class="text-gray-600 mb-5">{t('areas.ctaDescription', { area: name })}</p>
         <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-          <Button href={config.forms.quotePath} variant="primary" size="lg" dataCta="area-mid-cta">{config.cta.primary}</Button>
+          <Button href={bookingHref} variant="primary" size="lg" dataCta="area-mid-cta">{config.cta.primary}</Button>
           <a href={`tel:${config.contact.phone}`} class="text-sm font-medium text-[var(--color-primary-600)] hover:underline">
             {config.cta.secondary}: {config.contact.phoneDisplay}
           </a>
@@ -168,7 +168,7 @@ const heroMaster = assetImage(heroImage);
 <section class="bg-[var(--color-primary-600)] text-white py-12">
   <div class="max-w-2xl mx-auto px-4 text-center">
     <h2 class="text-2xl font-bold mb-3">{t('areas.ctaHeading', { area: name })}</h2>
-    <Button href={config.forms.quotePath} variant="secondary" size="lg" dataCta="area-final-cta" class="bg-[var(--surface-card)] text-[var(--color-primary-600)]">{config.cta.primary}</Button>
+    <Button href={bookingHref} variant="secondary" size="lg" dataCta="area-final-cta" class="bg-white text-[var(--color-primary-600)]">{config.cta.primary}</Button>
     <p class="text-sm text-white/70 mt-3">
       <a href="/areas/" class="underline hover:text-white">{t('areas.heading')}</a>
     </p>

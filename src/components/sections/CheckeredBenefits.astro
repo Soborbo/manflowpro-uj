@@ -3,7 +3,7 @@ import SectionWrapper from '../ui/SectionWrapper.astro';
 import Button from '../ui/Button.astro';
 import Picture from '../images/Picture.astro';
 import { assetImage } from '../../lib/asset-images';
-import { config } from '../../config';
+import { config, bookingHref } from '../../config';
 
 interface BenefitItem {
   title: string;
@@ -72,7 +72,7 @@ const { heading, items } = Astro.props;
                   odd item count can't end the section CTA-less. */}
               {((i + 1) % 2 === 0 || i === items.length - 1) && (
                 <div class="mt-6">
-                  <Button href={config.forms.quotePath} variant="primary" size="md" dataCta="checkered-cta">
+                  <Button href={bookingHref} variant="primary" size="md" dataCta="checkered-cta">
                     {config.cta.primary}
                   </Button>
                 </div>

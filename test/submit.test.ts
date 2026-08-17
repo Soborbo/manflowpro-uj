@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { handleFormSubmission } from '../src/lib/forms/submit';
+import { t } from '../src/i18n/utils';
 
 type SubmitEnv = Parameters<typeof handleFormSubmission>[1];
 
@@ -196,7 +197,10 @@ describe('validation', () => {
 
     const result = await handleFormSubmission(fd, envOf(kv), req());
     expect(result).toMatchObject({ success: false, code: 'FORM-ZOD-003' });
-    expect(result.error).toBe('Please enter your name');
+    // Resolved through t(), not hardcoded English: the point of the test is
+    // that a File part is treated as a MISSING field, and that assertion should
+    // not break every time the site's locale changes.
+    expect(result.error).toBe(t('form.errors.nameRequired'));
   });
 });
 

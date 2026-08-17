@@ -1,5 +1,5 @@
 ---
-import { config } from '../../config';
+import { config, bookingHref } from '../../config';
 import SectionWrapper from '../ui/SectionWrapper.astro';
 import Button from '../ui/Button.astro';
 import { t } from '../../i18n/utils';
@@ -60,7 +60,7 @@ const priced = rows ?? [];
        hand the visitor straight to the funnel that turns a "from" price into
        their price. -->
   <div class="text-center mt-8">
-    <Button href={config.forms.quotePath} variant="primary" size="lg" dataCta="pricing-cta">
+    <Button href={bookingHref} variant="primary" size="lg" dataCta="pricing-cta">
       {config.cta.primary}
     </Button>
     <p class="text-sm text-gray-500 mt-3">{config.cta.riskReversal}</p>

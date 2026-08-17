@@ -97,13 +97,41 @@
     "yes": "Yes",
     "no": "No",
     "rows": [
-      { "feature": "What you are quoted",        "us": "Fixed price in writing, VAT included", "them": "Hourly rate — final cost unknown" },
-      { "feature": "Goods-in-transit insurance", "us": "yes",                                   "them": "Often none, or £0 excess claims refused" },
-      { "feature": "Trade accreditation",        "us": "BAR member, Which? Trusted Trader",     "them": "no" },
-      { "feature": "Who turns up",               "us": "Our own trained, DBS-checked crew",     "them": "Whoever is free that morning" },
-      { "feature": "Furniture protection",       "us": "Blankets and wrap on every item",       "them": "Charged as an extra, or skipped" },
-      { "feature": "If something gets damaged",  "us": "Covered and settled by us",             "them": "Usually your problem" },
-      { "feature": "Changing your date",         "us": "Free up to 48 hours before",            "them": "Deposit normally lost" }
+      {
+        "feature": "What you are quoted",
+        "us": "Fixed price in writing, VAT included",
+        "them": "Hourly rate — final cost unknown"
+      },
+      {
+        "feature": "Goods-in-transit insurance",
+        "us": "yes",
+        "them": "Often none, or £0 excess claims refused"
+      },
+      {
+        "feature": "Trade accreditation",
+        "us": "BAR member, Which? Trusted Trader",
+        "them": "no"
+      },
+      {
+        "feature": "Who turns up",
+        "us": "Our own trained, DBS-checked crew",
+        "them": "Whoever is free that morning"
+      },
+      {
+        "feature": "Furniture protection",
+        "us": "Blankets and wrap on every item",
+        "them": "Charged as an extra, or skipped"
+      },
+      {
+        "feature": "If something gets damaged",
+        "us": "Covered and settled by us",
+        "them": "Usually your problem"
+      },
+      {
+        "feature": "Changing your date",
+        "us": "Free up to 48 hours before",
+        "them": "Deposit normally lost"
+      }
     ]
   },
   "concerns": {
@@ -138,9 +166,18 @@
       "That is also why we stayed small enough that you can get me on the phone. If your move goes sideways, you are not filing a ticket — you are calling the person whose name is on the side of the van."
     ],
     "stats": [
-      { "value": "1978", "label": "Family-run since" },
-      { "value": "12,000+", "label": "Moves completed" },
-      { "value": "4.9★", "label": "Average rating" }
+      {
+        "value": "1978",
+        "label": "Family-run since"
+      },
+      {
+        "value": "12,000+",
+        "label": "Moves completed"
+      },
+      {
+        "value": "4.9★",
+        "label": "Average rating"
+      }
     ]
   },
   "faq": {
@@ -518,5 +555,14 @@
       "highValue": "HIGH-VALUE LEAD",
       "regular": "New lead"
     }
+  },
+  "days": {
+    "Monday": "Monday",
+    "Tuesday": "Tuesday",
+    "Wednesday": "Wednesday",
+    "Thursday": "Thursday",
+    "Friday": "Friday",
+    "Saturday": "Saturday",
+    "Sunday": "Sunday"
   }
 }

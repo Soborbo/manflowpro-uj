@@ -1,6 +1,6 @@
 ---
 import { t, tArray } from '../../i18n/utils';
-import { config } from '../../config';
+import { config, bookingHref } from '../../config';
 import SectionWrapper from '../ui/SectionWrapper.astro';
 import Button from '../ui/Button.astro';
 
@@ -31,7 +31,7 @@ const {
     <div class="grid grid-cols-4 gap-6 relative">
       {steps.map((step, i) => (
         <div class="text-center">
-          <div class="w-16 h-16 rounded-full bg-[var(--surface-card)] text-[var(--color-primary-600)] flex items-center justify-center text-xl font-bold mx-auto mb-4 relative z-10">
+          <div class="w-16 h-16 rounded-full bg-white text-[var(--color-primary-600)] flex items-center justify-center text-xl font-bold mx-auto mb-4 relative z-10">
             {i + 1}
           </div>
           <h3 class="font-semibold mb-2">{step.title}</h3>
@@ -46,7 +46,7 @@ const {
     <div class="flex gap-4" style={`width: ${steps.length * 80}%`}>
       {steps.map((step, i) => (
         <div class="snap-start flex-shrink-0 bg-white/10 rounded-xl p-6 backdrop-blur-sm" style="width: calc(85vw - 2rem)">
-          <div class="w-12 h-12 rounded-full bg-[var(--surface-card)] text-[var(--color-primary-600)] flex items-center justify-center text-lg font-bold mb-3">
+          <div class="w-12 h-12 rounded-full bg-white text-[var(--color-primary-600)] flex items-center justify-center text-lg font-bold mb-3">
             {i + 1}
           </div>
           <h3 class="font-semibold mb-2">{step.title}</h3>
@@ -57,7 +57,7 @@ const {
   </div>
 
   <div class="text-center mt-10">
-    <Button href={config.forms.quotePath} variant="secondary" size="lg" dataCta="how-it-works-cta" class="bg-[var(--surface-card)] text-[var(--color-primary-600)] hover:bg-gray-100">
+    <Button href={bookingHref} variant="secondary" size="lg" dataCta="how-it-works-cta" class="bg-white text-[var(--color-primary-600)] hover:bg-white/90">
       {config.cta.primary}
     </Button>
   </div>

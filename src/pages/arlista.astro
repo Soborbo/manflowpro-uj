@@ -19,7 +19,6 @@ import UspStrip from '../components/sections/UspStrip.astro';
 import ComparisonTable from '../components/sections/ComparisonTable.astro';
 import PriceTables from '../components/sections/PriceTables.astro';
 import HowItWorks from '../components/sections/HowItWorks.astro';
-import FinalCTA from '../components/sections/FinalCTA.astro';
 import { trail } from '../config/jsonld';
 
 export const prerender = true;
@@ -49,8 +48,10 @@ const crumbs = trail.page('Árlista', 'arlista');
   <PriceTables table="wax" id="wax" background="light" />
   <PriceTables table="cosmetic" id="kozmetika" background="white" />
 
+  {/* No FinalCTA after this one: both sections render on the wine ground and
+      close with the same booking button, so stacking them merged into a single
+      oversized red block with the CTA repeated twice inside it. */}
   <HowItWorks />
-  <FinalCTA />
 
   <Footer slot="footer" />
 

@@ -1,12 +1,12 @@
 ---
-import { config } from '../../config';
+import { config, bookingHref } from '../../config';
 import { t } from '../../i18n/utils';
 
 const quickLinks = [
   { href: '/', label: t('nav.home') },
   { href: '/about/', label: t('nav.about') },
   { href: '/services/', label: t('nav.services') },
-  { href: config.forms.quotePath, label: t('nav.quote') },
+  { href: bookingHref, label: t('nav.quote') },
   { href: '/contact/', label: t('nav.contact') },
   { href: '/blog/', label: t('nav.blog') },
 ];
@@ -18,7 +18,7 @@ const socialIcons: Record<string, string> = {
 };
 ---
 
-<footer class="bg-[var(--color-dark)] text-gray-300">
+<footer class="bg-[var(--surface-footer)] text-gray-600">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
 

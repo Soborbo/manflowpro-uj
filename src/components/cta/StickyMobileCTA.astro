@@ -1,5 +1,5 @@
 ---
-import { config, isConfigured } from '../../config';
+import { config, isConfigured, bookingHref } from '../../config';
 import { t } from '../../i18n/utils';
 
 // WhatsApp converts the mobile segment that will neither call nor type into a
@@ -41,7 +41,7 @@ const whatsappHref = isConfigured(config.contact.whatsapp)
       </a>
     )}
     <a
-      href={config.forms.quotePath}
+      href={bookingHref}
       class="flex-1 flex items-center justify-center gap-2 py-3 rounded-lg bg-[var(--color-primary-600)] text-white font-semibold text-sm"
       data-cta="mobile-calculator"
     >

@@ -162,6 +162,92 @@
   "ctaCard": {
     "message": "Nem tudod, mire van szükséged? Írj vagy hívj minket — segítünk."
   },
+  "days": {
+    "Monday": "Hétfő",
+    "Tuesday": "Kedd",
+    "Wednesday": "Szerda",
+    "Thursday": "Csütörtök",
+    "Friday": "Péntek",
+    "Saturday": "Szombat",
+    "Sunday": "Vasárnap"
+  },
+  "contact": {
+    "title": "Kapcsolat",
+    "metaDescription": "Kérdésed van? Hívj minket a {phone} számon, vagy kérj visszahívást — {sla} válaszolunk, kötelezettség nélkül.",
+    "heading": "Lépj velünk kapcsolatba",
+    "subtitle": "Általában {sla} válaszolunk.",
+    "infoHeading": "Elérhetőségeink",
+    "hoursHeading": "Nyitvatartás",
+    "gettingHereHeading": "Hogyan találsz meg minket?",
+    "directionsLink": "Útvonal megnyitása a Google Térképen"
+  },
+  "form": {
+    "name": "Neved",
+    "email": "E-mail cím",
+    "phone": "Telefonszám",
+    "postcode": "Irányítószám (nem kötelező)",
+    "message": "Üzenet (nem kötelező)",
+    "addDetails": "Irányítószám vagy üzenet hozzáadása (nem kötelező)",
+    "submit": "Visszahívást kérek",
+    "submitting": "Küldés…",
+    "errors": {
+      "nameRequired": "Kérjük, add meg a neved",
+      "emailInvalid": "Kérjük, adj meg egy érvényes e-mail címet",
+      "phoneInvalid": "Kérjük, adj meg egy érvényes telefonszámot",
+      "postcodeInvalid": "Kérjük, adj meg egy érvényes irányítószámot",
+      "consentRequired": "Az adatkezelési tájékoztató elfogadása szükséges a folytatáshoz",
+      "securityCheck": "A biztonsági ellenőrzés nem sikerült — kérjük, próbáld újra",
+      "rateLimited": "Túl sok kérés. Kérjük, próbáld újra később."
+    }
+  },
+  "thankYou": {
+    "title": "Köszönjük",
+    "metaDescription": "Megkaptuk a megkeresésedet.",
+    "heading": "Köszönjük!",
+    "message": "Megkaptuk a visszahívási kérésedet.",
+    "responseTime": "{sla} jelentkezünk.",
+    "whatNextHeading": "Mi történik ezután?",
+    "steps": [
+      "{sla} felhívunk, és átbeszéljük, mire van szükséged",
+      "Ingyenes konzultáción felmérjük a bőr- és szőrtípusodat",
+      "Megkapod a személyre szabott kezelési tervet és az árat"
+    ],
+    "saveNumber": "Mentsd el a számunkat — {phone} — hogy tudd, mi hívunk.",
+    "nextSteps": "Nézd meg a szolgáltatásainkat"
+  },
+  "notFound": {
+    "heading": "Az oldal nem található",
+    "metaDescription": "A keresett oldal nem létezik.",
+    "message": "Sajnáljuk, a keresett oldalt nem találjuk.",
+    "cta": "Vissza a főoldalra",
+    "tryThese": "Vagy próbáld ezeket:"
+  },
+  "quote": {
+    "title": "Nézd meg az árlistát",
+    "description": "Minden kezelés ára területenként és alkalomszám szerint, egy oldalon. Fix árak, rejtett költségek nélkül.",
+    "heading": "Árlista",
+    "subheading": "Lézeres szőrtelenítés, wax és kozmetikai kezelések teljes árlistája."
+  },
+  "whatsapp": {
+    "prefill": "Szia! Szeretnék időpontot foglalni."
+  },
+  "sidebar": {
+    "needHelp": "Segítsünk kiválasztani a kezelést?",
+    "needQuote": "Kérdésed van?"
+  },
+  "toc": {
+    "heading": "Tartalom"
+  },
+  "author": {
+    "heading": "A szerzőről",
+    "articlesHeading": "Cikkek",
+    "expertiseHeading": "Szakterületek",
+    "metaDescription": "{name} — {role}, {companyName}.",
+    "profileLink": "Profil",
+    "noPosts": "{name} cikkei itt fognak megjelenni.",
+    "ctaHeading": "Kérdésed van? Írj nekünk",
+    "ctaDescription": "Szívesen segítünk. Kérj visszahívást, és jelentkezünk."
+  },
   "a11y": {
     "skipToContent": "Ugrás a tartalomra",
     "breadcrumb": "Morzsamenü",

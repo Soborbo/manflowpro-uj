@@ -1,5 +1,5 @@
 ---
-import { config } from '../../config';
+import { config, bookingHref } from '../../config';
 import { t } from '../../i18n/utils';
 import Button from '../ui/Button.astro';
 
@@ -40,7 +40,7 @@ const navLinks = [
       <a href={`tel:${config.contact.phone}`} class="text-sm font-medium text-gray-600 hover:text-[var(--color-primary-600)]">
         {config.contact.phoneDisplay}
       </a>
-      <Button href={config.forms.quotePath} variant="primary" size="sm" dataCta="header-cta">
+      <Button href={bookingHref} variant="primary" size="sm" dataCta="header-cta">
         {config.cta.primary}
       </Button>
     </div>
@@ -107,7 +107,7 @@ const navLinks = [
       </a>
     ))}
     <div class="pt-4 space-y-3">
-      <Button href={config.forms.quotePath} variant="primary" size="lg" fullWidth dataCta="mobile-menu-cta">
+      <Button href={bookingHref} variant="primary" size="lg" fullWidth dataCta="mobile-menu-cta">
         {config.cta.primary}
       </Button>
       <Button href={`tel:${config.contact.phone}`} variant="outline" size="lg" fullWidth dataCta="mobile-menu-call">
