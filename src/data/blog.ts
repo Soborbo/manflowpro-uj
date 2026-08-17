@@ -41,37 +41,9 @@ export interface BlogPost {
 }
 
 export const posts: BlogPost[] = [
-  {
-    slug: 'home-removals-guide',
-    title: 'home removals guide for bristol & bath',
-    visualTitle: 'The Complete Home Removals Guide',
-    description: 'Everything you need to know about moving house in the Bristol area.',
-    heroImage: '/images/blog/home-removals-guide.jpg',
-    heroAlt: 'Painless Removals team during a home removal',
-    authorSlug: 'jay-sheridan',
-    publishDate: '2024-01-15',
-    lastModified: '2024-12-10',
-    readingTime: 8,
-    faqs: [
-      { question: 'When is the best time to move house?', answer: 'Mid-week moves (Tuesday to Thursday) are generally cheaper and easier to book. Avoid end-of-month if possible.' },
-      { question: 'How long does a house move take?', answer: 'A typical 3-bedroom house takes 6-8 hours. We will give you a more accurate estimate when we quote.' },
-    ],
-    crossLinks: [
-      { title: 'Our Services', href: '/services/', description: 'See the full range of removal services we offer.' },
-      { title: 'Areas We Cover', href: '/areas/', description: 'Check if we cover your area.' },
-    ],
-    content: `<h2 id="planning">Planning Your Move</h2>
-<p>Moving house is one of the most stressful things you can do. But with a bit of planning, it doesn't have to be. We have helped over 10,000 families move across Bristol and the South West, and here is what we have learned.</p>
-<p>Start planning at least 4 weeks before your move date. The earlier you book your removal company, the more likely you are to get your preferred date.</p>
-
-<h2 id="packing">Packing Tips</h2>
-<p>Start with the rooms you use least. Guest bedrooms, lofts, and garages are good places to begin. Leave the kitchen and bathroom until last — you will need those right up to moving day.</p>
-<p>Label every box on the top AND the side. When boxes are stacked, you can only see the sides, so labels on top alone are not much use.</p>
-
-<h2 id="moving-day">Moving Day</h2>
-<p>On the day itself, have a bag packed with essentials: phone charger, kettle, tea, toilet paper, and a change of clothes. You will thank yourself later.</p>
-<p>Leave the heavy lifting to the professionals. Our crew knows how to handle everything from pianos to fish tanks, and our insurance covers every item.</p>`,
-  },
+  // Empty for MANFLOW: the demo post was a Bristol removals guide bylined to
+  // an author who no longer exists in config.people, which failed the build.
+  // The blog routes stay wired and render an empty index until real posts land.
 ];
 
 /** Newest first — the order the index and author pages list them in. */

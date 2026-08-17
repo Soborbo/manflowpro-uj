@@ -27,7 +27,7 @@ const areas = [...config.areas].sort(
     {areas.map(area => (
       <a
         href={`/areas/${area.slug}/`}
-        class="block bg-white rounded-lg p-4 text-center border border-gray-100 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
+        class="block bg-[var(--surface-card)] rounded-lg p-4 text-center border border-gray-100 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
       >
         <span class="font-semibold text-[var(--color-dark)]">{area.name}</span>
         {area.county && area.county !== area.name && (

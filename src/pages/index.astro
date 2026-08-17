@@ -5,26 +5,18 @@ import Footer from '../components/navigation/Footer.astro';
 import StickyHeaderCTA from '../components/cta/StickyHeaderCTA.astro';
 import StickyMobileCTA from '../components/cta/StickyMobileCTA.astro';
 import CTACard from '../components/cta/CTACard.astro';
-import ExitIntentPopup from '../components/cta/ExitIntentPopup.astro';
 import Hero from '../components/sections/Hero.astro';
 import UspStrip from '../components/sections/UspStrip.astro';
 import ProblemSolution from '../components/sections/ProblemSolution.astro';
-import CheckeredBenefits from '../components/sections/CheckeredBenefits.astro';
-import HowItWorks from '../components/sections/HowItWorks.astro';
-import CalcTeaser from '../components/sections/CalcTeaser.astro';
-import Testimonials from '../components/sections/Testimonials.astro';
-import WhyChooseUs from '../components/sections/WhyChooseUs.astro';
-import ComparisonTable from '../components/sections/ComparisonTable.astro';
 import ServicesRoster from '../components/sections/ServicesRoster.astro';
-import CommonConcerns from '../components/sections/CommonConcerns.astro';
-import type { Concern } from '../components/sections/CommonConcerns.astro';
+import BeforeAfter from '../components/sections/BeforeAfter.astro';
+import HowItWorks from '../components/sections/HowItWorks.astro';
+import ComparisonTable from '../components/sections/ComparisonTable.astro';
+import Testimonials from '../components/sections/Testimonials.astro';
 import AboutTeaser from '../components/sections/AboutTeaser.astro';
 import FAQ from '../components/sections/FAQ.astro';
-import CaseStudy from '../components/sections/CaseStudy.astro';
-import Credentials from '../components/sections/Credentials.astro';
 import FinalCTA from '../components/sections/FinalCTA.astro';
 import { config } from '../config';
-import { tArray } from '../i18n/utils';
 import { homepageSchema, faqSchema } from '../config/jsonld';
 
 // @astrojs/sitemap can only emit PRERENDERED routes, and this project is
@@ -33,32 +25,16 @@ import { homepageSchema, faqSchema } from '../config/jsonld';
 export const prerender = true;
 
 const homepageFaqs = [
-  { question: 'How much do house removals cost in Bristol?', answer: 'Our house removals in Bristol typically start from around £350 for a one-bedroom flat. We provide fixed-price quotes with no hidden fees, so the price we quote is the price you pay.' },
-  { question: 'Are you insured for house removals?', answer: 'Yes, we carry full goods-in-transit and public liability insurance. Every item we handle is covered from the moment we pick it up to when it reaches your new home.' },
-  { question: 'How far in advance should I book?', answer: 'We recommend booking 2-4 weeks ahead, especially for weekend moves. That said, we often have same-week availability, so it is always worth asking.' },
-  { question: 'Do you provide packing materials?', answer: 'Yes, we can supply boxes, bubble wrap, tape, and wardrobe boxes. We also offer a full professional packing service if you prefer to leave it to us.' },
-  { question: 'What areas do you cover?', answer: 'We cover Bristol, Bath, Weston-super-Mare, and the wider South West. For moves further afield, get in touch and we will work something out.' },
+  { question: 'Hány alkalom szükséges a lézeres szőrtelenítéshez?', answer: 'A legtöbb testrészen 6–8 kezelés szükséges a tartós eredményhez, bőrtípustól és szőrzettől függően. A pontos alkalomtervet az ingyenes konzultáción állítjuk fel.' },
+  { question: 'Fájdalmas a kezelés?', answer: 'A modern dióda lézer hűtött fejjel dolgozik, a legtöbb vendég enyhe, elviselhető érzésről számol be.' },
+  { question: 'Mennyibe kerül?', answer: 'Minden ár szerepel az árlistánkban, területenként és alkalomszám szerint. Nincs rejtett felár, és a végösszeg a konzultáción véglegesedik.' },
+  { question: 'Hol találom a szalont?', answer: '1135 Budapest, Reitter Ferenc utca 90. — a XIII. kerületben, ingyenes utcai parkolással.' },
 ];
-
-const benefitItems = [
-  { title: 'Family-Run Since 1978', description: 'Three generations of our family have been helping people move across Bristol. We are not a franchise or a faceless corporation. When you call, you talk to us.', image: '/images/benefits/family-run.jpg', imageAlt: 'The Sheridan family at Painless Removals depot in Bristol' },
-  { title: 'Fixed Prices, Always', description: 'The quote we give you is the price you pay. No fuel surcharges, no stair fees, no surprises on the day. We have built our reputation on honest pricing.', image: '/images/benefits/fixed-prices.jpg', imageAlt: 'Painless Removals van loaded and ready for a Bristol house move' },
-  { title: 'Your Stuff, Our Priority', description: 'We wrap everything properly, use furniture blankets on every piece, and take the time to do it right. If something does get damaged, our insurance covers it.', image: '/images/benefits/careful-handling.jpg', imageAlt: 'Removal team carefully wrapping furniture for transport' },
-];
-
-// Read once here so the SAME array feeds the rendered section and the JSON-LD
-// (invariant 11). Letting <CommonConcerns /> default to i18n and building the
-// schema from a second read is how the two silently drift apart.
-const concerns = tArray<Concern>('concerns.items');
 
 const schema = homepageSchema(config);
-// ONE FAQPage per page: the concern cards are questions with answers just as
-// much as the accordion is, and two FAQPage nodes on one URL is the classic
-// way to get neither of them used.
-(schema['@graph'] as unknown[]).push(faqSchema([
-  ...homepageFaqs,
-  ...concerns.map(c => ({ question: c.concern, answer: c.answer })),
-]));
+// ONE FAQPage per page — two FAQPage nodes on one URL is the classic way to get
+// neither of them used.
+(schema['@graph'] as unknown[]).push(faqSchema(homepageFaqs));
 ---
 
 <BaseLayout
@@ -73,63 +49,42 @@ const schema = homepageSchema(config);
   <Header slot="header" />
 
   {/*
-    Canonical landing-page order (astro-ux sections.md). Each section is
-    self-gating on its own data, so removing one from a client site is a
-    matter of emptying its i18n array — not of editing this file.
-      1 Hero · 2 USP strip · 3 Problem-solution · 4 Benefits · 5 How it works
-      6 Social proof · 7 Calculator · 8 Why us · 9 Comparison · 10 Trust logos
-      11 Concerns · 12 About · 13 FAQ · 14 Showcase · 15 Final CTA · 16 Footer
+    The wireframe's homepage order, which is the template's canonical order with
+    the removals-specific sections dropped rather than re-themed:
+      1 Hero · 2 Trust bar · 3 Manifesto · 4 Services · 5 Results
+      6 Comparison · 7 Proof · 8 About · 9 FAQ · 10 Closing CTA
 
-    ONE deliberate deviation: the services roster sits at 3.5, not down with
-    the trust sections. That order assumes a SINGLE-offer landing page. This
-    is a multi-service business, so "do you even do my thing?" is the first
-    question a visitor has, and it qualifies them — someone who wants a piano
-    moved should reach the piano page, not bounce five screens before it.
-    It is also the homepage's main internal-linking hub, which is wasted
-    two-thirds of the way down.
+    The quote calculator is deliberately absent. This business books through an
+    external platform, so there is no price to calculate — the "instant
+    estimate" the brief asks for is the price list, and that is what the CTA
+    below the roster points at.
   */}
   <Hero />
   <UspStrip />
-  <ProblemSolution />
-  <ServicesRoster />
-  <CheckeredBenefits items={benefitItems} />
-  <HowItWorks />
-  {/* Proof BEFORE the ask: the calculator converts markedly better once the
-      visitor has read someone else vouching for you. */}
-  <Testimonials columns={2} />
-  {/* The funnel's first question, embedded — answering it deep-links into
-      /quote/ with the choice pre-filled, a far lower barrier than a button.
-      Values MUST match the quote page's `service` step options. */}
-  <CalcTeaser
-    question="What can we move for you?"
-    subtitle="Pick one and your instant quote is already underway."
-    paramKey="service"
-    options={[
-      { value: 'house',       label: 'House move',           icon: '🏠' },
-      { value: 'office',      label: 'Office move',          icon: '🏢' },
-      { value: 'man-and-van', label: 'Man & van',            icon: '🚐' },
-      { value: 'single-item', label: 'Single item or piano', icon: '🎹' },
-    ]}
+
+  <ProblemSolution
+    heading="A tökéletes első benyomásért."
+    problem="Tárgyaláson, randin, az élet minden területén számít az első benyomás. A legtöbb férfi tudja ezt — csak nem tudja, hol kezdje, és nem akar egy női szalonban ülve várni."
+    solution="A MANFLOW kifejezetten férfiaknak épült: férfibőrre hangolt kezelésekkel, férfitempóban. Nincs felesleges lépés, nincs magyarázkodás."
+    howWeDoIt="Lézeres szőrtelenítés, wax, kozmetika és barber egy helyen, egy időpontban. Ugyanaz a technológia és ugyanaz a csapat, amely a Beautyflow-ban már 1500 vendéget kiszolgált."
   />
-  <WhyChooseUs />
+
+  <ServicesRoster />
+
+  <BeforeAfter
+    heading="Te érezni, mások látni fogják a különbséget"
+    beforeImage="/images/services/lezeres-szortelenites-detail-1.jpg"
+    afterImage="/images/services/lezeres-szortelenites-detail-2.jpg"
+    beforeAlt="Lézeres szőrtelenítés előtt"
+    afterAlt="Lézeres szőrtelenítés után"
+  />
+
   <ComparisonTable />
-  {/* Third-party accreditation right before the closing ask — the page most
-      ad/SEO traffic lands on was the only key page NOT showing the badges. */}
-  <Credentials />
-  <CommonConcerns items={concerns} />
+  <HowItWorks />
+  {/* Self-gating: renders nothing while config.testimonials is empty. */}
+  <Testimonials columns={2} />
   <AboutTeaser />
   <FAQ faqs={homepageFaqs} />
-  <CaseStudy
-    heading="A move like yours"
-    title="Four-bed in Redland to a cottage in Bath, in one day"
-    description="The Prices completed on a Friday with a two-hour gap between keys, a piano on the first floor and a suspended-bay permit that had not come through. We loaded in the morning, held the load on the van, and had them unpacked by seven."
-    results={[
-      'Loaded, moved and unloaded inside a single day',
-      'Piano moved by our two-man specialist crew, no damage',
-      'Parking permit chased and secured by us, not the customer',
-      'Final invoice matched the quote to the penny',
-    ]}
-  />
   <FinalCTA />
 
   <Footer slot="footer" />
@@ -138,6 +93,5 @@ const schema = homepageSchema(config);
     <StickyHeaderCTA />
     <StickyMobileCTA />
     <CTACard />
-    <ExitIntentPopup />
   </Fragment>
 </BaseLayout>

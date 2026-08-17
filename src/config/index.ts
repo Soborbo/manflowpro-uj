@@ -24,5 +24,18 @@ if (!parsed.success) {
 }
 
 export const config = parsed.data;
+
+/**
+ * Where every primary CTA goes.
+ *
+ * The template's default answer is its own quote funnel, so 30 call sites link
+ * to config.forms.quotePath directly. A business that books through an external
+ * platform has no funnel to send anyone into — MANFLOW books on Notino — and
+ * those buttons say "Foglalás". Resolving it here rather than at each call site
+ * means the booking destination is one value in one file, and a site that DOES
+ * use the funnel keeps its old behaviour by simply not setting bookingUrl.
+ */
+export const bookingHref: string = config.contact.bookingUrl ?? config.forms.quotePath;
+
 export { isConfigured, siteConfigSchema } from './site.schema';
 export type { SiteConfig, SiteConfigInput } from './site.schema';

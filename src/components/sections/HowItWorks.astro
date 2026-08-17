@@ -1,6 +1,6 @@
 ---
 import { t, tArray } from '../../i18n/utils';
-import { config } from '../../config';
+import { config, bookingHref } from '../../config';
 import SectionWrapper from '../ui/SectionWrapper.astro';
 import Button from '../ui/Button.astro';
 
@@ -57,7 +57,7 @@ const {
   </div>
 
   <div class="text-center mt-10">
-    <Button href={config.forms.quotePath} variant="secondary" size="lg" dataCta="how-it-works-cta" class="bg-white text-[var(--color-primary-600)] hover:bg-gray-100">
+    <Button href={bookingHref} variant="secondary" size="lg" dataCta="how-it-works-cta" class="bg-white text-[var(--color-primary-600)] hover:bg-white/90">
       {config.cta.primary}
     </Button>
   </div>

@@ -41,7 +41,7 @@ const gridCols = {
 
   <div class:list={['grid gap-6', gridCols[columns]]}>
     {testimonials.map(testimonial => (
-      <div class="bg-white rounded-xl p-6 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all duration-200">
+      <div class="bg-[var(--surface-card)] rounded-xl p-6 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all duration-200">
         {/* No star row: testimonials carry no rating, and painting five stars
             on every quote asserts a score nobody gave. */}
         <blockquote class="text-gray-700 mb-4 leading-relaxed">

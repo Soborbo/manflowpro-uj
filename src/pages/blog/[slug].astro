@@ -6,7 +6,7 @@ import StickyHeaderCTA from '../../components/cta/StickyHeaderCTA.astro';
 import StickyMobileCTA from '../../components/cta/StickyMobileCTA.astro';
 import CTACard from '../../components/cta/CTACard.astro';
 import BlogLayout from '../../components/blog/BlogLayout.astro';
-import { config } from '../../config';
+import { config, bookingHref } from '../../config';
 import Breadcrumbs from '../../components/navigation/Breadcrumbs.astro';
 import { articleSchema, faqSchema, trail } from '../../config/jsonld';
 import { posts } from '../../data/blog';
@@ -51,7 +51,7 @@ const crossLinks = [
   ...post.crossLinks,
   {
     title: config.cta.calculator || config.cta.primary,
-    href: config.forms.quotePath,
+    href: bookingHref,
     description: t('blog.ctaDescription'),
   },
 ];

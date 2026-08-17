@@ -18,10 +18,13 @@ const {
   class: className = '',
 } = Astro.props;
 
+// `white` is the page's own ground, not a card — the bulk bg-white → card-token
+// rewrite would otherwise have lifted every default section off the background
+// and flattened the alternation with `light`.
 const bgClasses = {
-  white: 'bg-white',
+  white: 'bg-[var(--color-surface)]',
   light: 'bg-[var(--color-light)]',
-  dark: 'bg-[var(--color-dark)] text-white',
+  dark: 'bg-[var(--surface-card)] text-[var(--color-dark)]',
   primary: 'bg-[var(--color-primary-600)] text-white',
 };
 

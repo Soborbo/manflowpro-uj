@@ -96,7 +96,7 @@ const dateFormat: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', 
     <h2 class="text-2xl font-bold text-[var(--color-dark)] text-center mb-8">{t('author.expertiseHeading')}</h2>
     <div class="flex flex-wrap justify-center gap-3 max-w-2xl mx-auto">
       {expertiseAreas.map(area => (
-        <span class="bg-white px-4 py-2 rounded-full text-sm font-medium text-[var(--color-dark)] border border-gray-200">
+        <span class="bg-[var(--surface-card)] px-4 py-2 rounded-full text-sm font-medium text-[var(--color-dark)] border border-gray-200">
           {area}
         </span>
       ))}
@@ -110,7 +110,7 @@ const dateFormat: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', 
         <ul class="space-y-4">
           {authored.map(post => (
             <li>
-              <a href={`/blog/${post.slug}/`} class="block bg-white border border-gray-200 rounded-lg p-5 hover:shadow-md hover:-translate-y-0.5 transition-all">
+              <a href={`/blog/${post.slug}/`} class="block bg-[var(--surface-card)] border border-gray-200 rounded-lg p-5 hover:shadow-md hover:-translate-y-0.5 transition-all">
                 <time datetime={post.publishDate} class="text-xs text-gray-500">
                   {new Date(post.publishDate).toLocaleDateString(config.locale, dateFormat)}
                 </time>

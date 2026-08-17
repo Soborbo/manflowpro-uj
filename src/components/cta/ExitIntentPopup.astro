@@ -1,5 +1,5 @@
 ---
-import { config } from '../../config';
+import { config, bookingHref } from '../../config';
 import { t } from '../../i18n/utils';
 import Button from '../ui/Button.astro';
 ---
@@ -16,7 +16,7 @@ import Button from '../ui/Button.astro';
 
   <!-- Modal -->
   <div class="absolute inset-0 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 relative" role="document">
+    <div class="bg-[var(--surface-card)] rounded-2xl shadow-2xl max-w-md w-full p-8 relative" role="document">
       <button
         class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 p-1"
         aria-label={t('a11y.closePopup')}
@@ -36,7 +36,7 @@ import Button from '../ui/Button.astro';
 
       <!-- The copy promises a price in seconds, so it must land on the funnel
            that produces one, not on the generic callback form. -->
-      <Button href={config.forms.quotePath} variant="primary" size="lg" fullWidth dataCta="exit-intent-cta">
+      <Button href={bookingHref} variant="primary" size="lg" fullWidth dataCta="exit-intent-cta">
         {config.cta.primary}
       </Button>
 

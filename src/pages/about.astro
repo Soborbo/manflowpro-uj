@@ -8,7 +8,6 @@ import CTACard from '../components/cta/CTACard.astro';
 import Hero from '../components/sections/Hero.astro';
 import UspStrip from '../components/sections/UspStrip.astro';
 import OriginStory from '../components/sections/OriginStory.astro';
-import Timeline from '../components/sections/Timeline.astro';
 import MissionValues from '../components/sections/MissionValues.astro';
 import TeamGrid from '../components/sections/TeamGrid.astro';
 import Credentials from '../components/sections/Credentials.astro';
@@ -25,23 +24,17 @@ const schema = aboutPageSchema(config);
 // Same array the BreadcrumbList in `schema` is built from.
 const crumbs = trail.about();
 
-const milestones = [
-  { year: '1978', title: 'The Beginning', description: 'Founded by Jack Sheridan with one van and a handshake.' },
-  { year: '1995', title: 'Growing the Fleet', description: 'Expanded to three vans and a proper depot on Southmead Road.' },
-  { year: '2010', title: 'Jay Takes Over', description: 'Jay Sheridan steps up as Managing Director, modernising the operation.' },
-  { year: '2018', title: '40 Years Strong', description: 'Celebrated 40 years and 10,000+ successful moves.' },
-  { year: '2024', title: 'BAR Accredited', description: 'Officially accredited by the British Association of Removers.' },
-];
-
 const values = [
-  { title: 'Honesty', description: 'We say what we mean and charge what we quote. No hidden fees, no surprises.' },
-  { title: 'Care', description: 'Your things matter to you, so they matter to us. Every item gets wrapped properly.' },
-  { title: 'Reliability', description: 'We turn up on time, every time. Three generations of keeping our word.' },
+  { title: 'Férfibőrre szabva', description: 'A férfibőr vastagabb, zsírosabb, és naponta borotválják. Nem egy női protokollt adunk oda — minden kezelést ehhez igazítunk.' },
+  { title: 'Fix ár', description: 'Ami az árlistában áll, azt fizeted. Nincs menet közben felmerülő felár, és az alkalomtervet előre megmondjuk.' },
+  { title: 'Ugyanaz a minőség', description: 'Ugyanaz a technológia, ugyanaz a higiénia és ugyanaz a csapat, amely a Beautyflow-ban több mint 1500 vendéget kiszolgált.' },
 ];
 
-const originContent = `<p>It started with a Bedford TK van and a strong back. In 1978, Jack Sheridan left his job at the docks and started moving furniture for neighbours in Southmead. Word got around. Within a year, he had more work than he could handle.</p>
-<p>Jack ran the business for over 30 years. His son Jay grew up loading vans during school holidays, learning the trade from the ground up. When Jay took over in 2010, he kept the things that mattered — fair pricing, careful handling, turning up when you said you would — and brought in the rest. Online booking, proper insurance, a crew that stays together.</p>
-<p>Today, Painless Removals has completed over 10,000 moves across Bristol and the South West. We are still based on Southmead Road, still family-run, and still doing things the way Jack taught us.</p>`;
+// The founder story from the brief. Marked there as suggested copy: the facts
+// are right, the voice still needs Fanni and Gábor's sign-off.
+const originContent = `<p>Fanni évek óta vezeti a Beautyflow női szalont, ahol mára több mint 1500 elégedett vendég fordult meg. A visszatérő kérdés mindig ugyanaz volt: „Hol van ez férfiaknak?”</p>
+<p>A MANFLOW erre a válasz. Gábor vezetésével ugyanaz a minőség, ugyanaz a figyelem, csak férfibőrre és férfitempóra szabva. Nincs kompromisszum a technológiában, a higiéniában vagy a szakértelemben — csak kevesebb felesleges lépés, és több eredmény.</p>
+<p>Egy helyen a lézeres szőrtelenítés, a wax, a kozmetika és a barber. Egy időpontban, egy szalonban, a XIII. kerületben.</p>`;
 ---
 
 <BaseLayout
@@ -67,7 +60,8 @@ const originContent = `<p>It started with a Bedford TK van and a strong back. In
        push the hero image past the fold. -->
   <Breadcrumbs crumbs={crumbs} />
   <OriginStory content={originContent} />
-  <Timeline milestones={milestones} />
+  {/* No Timeline: MANFLOW opens in 2026, so there is no history to plot yet.
+      The one date worth showing is the opening, and that belongs in the hero. */}
   <MissionValues values={values} />
   <TeamGrid />
   <Credentials />

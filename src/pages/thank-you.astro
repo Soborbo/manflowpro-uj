@@ -40,7 +40,7 @@ const nextSteps = tArray<string>('thankYou.steps');
     <p class="text-gray-500 mb-10">{t('thankYou.responseTime')}</p>
 
     {nextSteps.length > 0 && (
-      <div class="text-left max-w-md mx-auto rounded-xl border border-gray-200 bg-white p-6 mb-8">
+      <div class="text-left max-w-md mx-auto rounded-xl border border-gray-200 bg-[var(--surface-card)] p-6 mb-8">
         <h2 class="font-bold text-[var(--color-dark)] mb-4">{t('thankYou.whatNextHeading')}</h2>
         <ol class="space-y-3">
           {nextSteps.map((step, i) => (

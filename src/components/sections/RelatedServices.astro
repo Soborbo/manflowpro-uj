@@ -27,7 +27,7 @@ const services = config.services
     {services.map(service => (
       <a
         href={`/services/${service.slug}/`}
-        class="block bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
+        class="block bg-[var(--surface-card)] rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
       >
         <h3 class="font-semibold text-[var(--color-dark)] mb-2">{service.name}</h3>
         <p class="text-sm text-gray-600">{service.shortDescription}</p>

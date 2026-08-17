@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { handleFormSubmission } from '../src/lib/forms/submit';
+import { t } from '../src/i18n/utils';
 
 type SubmitEnv = Parameters<typeof handleFormSubmission>[1];
 
@@ -70,7 +71,10 @@ function form(overrides: Record<string, string | undefined> = {}): FormData {
   const fields: Record<string, string | undefined> = {
     name: 'Jane Doe',
     email: 'jane@example.com',
-    phone: '07700900000',
+    // Hungarian, because contactSchema picks its phone rule off config.locale
+    // and this deployment is hu-HU. A GB fixture here fails every test in the
+    // file for one reason: the number, not the pipeline.
+    phone: '06301234567',
     consent: 'on',
     ...overrides,
   };
@@ -168,12 +172,12 @@ describe('validation', () => {
     expect(codes()).toContain('FORM-ZOD-003');
   });
 
-  it('accepts a pasted GB number with a trunk prefix and separators, and normalises it', async () => {
+  it('accepts a pasted HU number with a trunk prefix and separators, and normalises it', async () => {
     const calls = installFetch({});
     const { kv } = fakeKv();
     const bg = background();
     const result = await handleFormSubmission(
-      form({ phone: '+44 (0)7700 900 000' }),
+      form({ phone: '+36 (0)30 123 4567' }),
       envOf(kv),
       req(),
       { waitUntil: bg.waitUntil },
@@ -182,7 +186,7 @@ describe('validation', () => {
 
     expect(result.success).toBe(true);
     const admin = calls.find((c) => c.url.includes('resend'))!;
-    expect(admin.body).toContain('+447700900000');
+    expect(admin.body).toContain('+36301234567');
   });
 
   it('treats a multipart file part as an absent field, not a type error', async () => {
@@ -193,7 +197,10 @@ describe('validation', () => {
 
     const result = await handleFormSubmission(fd, envOf(kv), req());
     expect(result).toMatchObject({ success: false, code: 'FORM-ZOD-003' });
-    expect(result.error).toBe('Please enter your name');
+    // Resolved through t(), not hardcoded English: the point of the test is
+    // that a File part is treated as a MISSING field, and that assertion should
+    // not break every time the site's locale changes.
+    expect(result.error).toBe(t('form.errors.nameRequired'));
   });
 });
 

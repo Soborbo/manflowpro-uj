@@ -120,8 +120,22 @@ const fallbackImgs = await Promise.all(
   finalWidths.map((w) => getImage({ src, width: w, format: fallbackFormat, quality: q[fallbackFormat] }))
 );
 const fallbackSrcset = fallbackImgs.map((img, i) => `${img.src} ${finalWidths[i]}w`).join(', ');
-const fallbackWidth = finalWidths[finalWidths.length - 1];
-const fallbackSrc = fallbackImgs[fallbackImgs.length - 1].src;
+
+/**
+ * `src` was the LARGEST candidate, which is the worst choice it could be. Every
+ * browser that understands srcset ignores this attribute entirely, so the only
+ * clients that ever fetch it are the ones that do not — and they were being
+ * handed the 1050w original for a card that renders around 400px. It is also
+ * what page-weight tooling measures, because it is the one URL in the markup
+ * that is unconditionally a real request.
+ *
+ * The middle candidate is the honest fallback: large enough not to look soft on
+ * a legacy client, nowhere near the full-bleed size. width/height move with it
+ * so the intrinsic aspect ratio the browser reserves is still correct.
+ */
+const fallbackIndex = Math.floor((finalWidths.length - 1) / 2);
+const fallbackWidth = finalWidths[fallbackIndex];
+const fallbackSrc = fallbackImgs[fallbackIndex].src;
 
 const loading = lcp || aboveFold ? 'eager' : 'lazy';
 const fetchpriority = lcp ? 'high' : undefined;

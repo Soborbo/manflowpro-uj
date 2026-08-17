@@ -16,6 +16,27 @@ export const prerender = true;
 const schema = contactPageSchema(config);
 // Same array the BreadcrumbList in `schema` is built from.
 const crumbs = trail.contact();
+
+const WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
+
+/**
+ * config.hours stores English day enums because that is what schema.org's
+ * openingHours needs. Rendering them raw put "Monday, Tuesday, Wednesday,
+ * Thursday, Friday" on a Hungarian page — five words where a reader expects a
+ * range. Consecutive runs collapse to "Hétfő–Péntek"; anything else joins.
+ *
+ * The cast is the price of a dynamic key: t() derives its type from en.json, and
+ * the day names are only knowable at runtime. The WEEK list above and the
+ * `days` block in the locale files are the same seven strings.
+ */
+function formatDays(days: readonly string[]): string {
+  const label = (d: string) => t(`days.${d}` as Parameters<typeof t>[0]);
+  const indices = days.map(d => WEEK.indexOf(d as (typeof WEEK)[number]));
+  const isRun = days.length > 2 && indices.every((n, i) => i === 0 || n === indices[i - 1] + 1);
+  return isRun
+    ? `${label(days[0])}–${label(days[days.length - 1])}`
+    : days.map(label).join(', ');
+}
 ---
 
 <BaseLayout
@@ -45,7 +66,9 @@ const crumbs = trail.contact();
         <div class="rounded-xl border border-[var(--color-primary-100)] bg-[var(--color-primary-50)] p-5 mb-8">
           <h2 class="font-bold text-[var(--color-dark)] mb-1">{t('quote.title')}</h2>
           <p class="text-sm text-gray-600 mb-4">{t('quote.description')}</p>
-          <Button href={config.forms.quotePath} variant="primary" size="md" dataCta="contact-quote-cta">
+          {/* The label says "árlista", so the link goes to the price list — it
+              pointed at the booking URL, which is a different promise. */}
+          <Button href="/arlista/" variant="primary" size="md" dataCta="contact-quote-cta">
             {config.cta.calculator || config.cta.primary}
           </Button>
         </div>
@@ -81,7 +104,7 @@ const crumbs = trail.contact();
           <dl class="space-y-1 text-sm text-gray-600">
             {config.hours.map(h => (
               <div class="flex justify-between">
-                <dt>{h.days.join(', ')}</dt>
+                <dt>{formatDays(h.days)}</dt>
                 <dd class="font-medium">{h.opens} - {h.closes}</dd>
               </div>
             ))}
@@ -125,7 +148,7 @@ const crumbs = trail.contact();
       <!-- Right: form (sticky) -->
       <div>
         <div class="lg:sticky lg:top-[calc(var(--header-h)+20px)]">
-          <div class="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 lg:p-8">
+          <div class="bg-[var(--surface-card)] rounded-2xl shadow-lg border border-gray-200 p-6 lg:p-8">
             <ContactForm />
           </div>
         </div>
