@@ -1,5 +1,37 @@
 @import 'tailwindcss';
 
+/* ── DARK-MODE NEUTRAL RAMP ──
+ *
+ * The template was authored light-first: 200+ utility classes name Tailwind's
+ * default grey scale directly (`text-gray-600` for body copy, `border-gray-200`
+ * for card edges, `bg-gray-100` for raised surfaces). MANFLOW is an ink-black
+ * design, so rather than rewrite every one of those call sites we invert the
+ * scale itself — Tailwind 4 resolves `gray-*` from these theme variables, so a
+ * component that asks for "the 600 grey" keeps meaning "body copy" and simply
+ * lands on the right side of the new background.
+ *
+ * The ramp reads dark→light instead of light→dark. It is monochrome by design:
+ * MANFLOW's palette has no hue at all, only ink → paper (mirrors manflow.pro).
+ *
+ * `white` is deliberately NOT remapped. `bg-white` and `text-white` share that
+ * token but not their intent: the backgrounds became surfaces (rewritten to
+ * --surface-card), while `text-white` still has to be white — it sits on the
+ * wine CTA buttons.
+ */
+@theme {
+  --color-gray-50:  #0b0c0e;
+  --color-gray-100: #121317;
+  --color-gray-200: #1c1e23;
+  --color-gray-300: #2b2e35;
+  --color-gray-400: #767a83;
+  --color-gray-500: #8b8f98;
+  --color-gray-600: #c9cbd0;
+  --color-gray-700: #e8e9eb;
+  --color-gray-800: #f0f1f2;
+  --color-gray-900: #f5f5f6;
+  --color-gray-950: #ffffff;
+}
+
 /* ── DESIGN TOKENS ──
  *
  * Every token below derives from a --brand-* INPUT variable that BaseLayout
@@ -21,54 +53,70 @@
  *
  * The anchor step per family is the one the configured hex IS (600 for the
  * primary used by buttons/links, 700 for the dark secondary, 500 for the accent
- * used by stars). The rest of each ramp is mixed from the anchor toward white
- * (tints) or black (shades) in oklab, so changing one hex moves the whole scale.
+ * used by stars). The rest of each ramp is mixed from the anchor in oklab, so
+ * changing one hex moves the whole scale.
+ *
+ * Tints mix toward --color-surface and shades toward --color-dark, NOT toward
+ * literal white and black. Those two tokens are the page's ground and its text
+ * colour, so the ramp follows the design either way round: on a light site the
+ * behaviour is unchanged (surface IS white), while on a dark one a "50" tint
+ * stays a background you can put text on instead of becoming a pale block, and
+ * an "800" shade stays legible instead of disappearing into the page.
  */
 
 :root {
   /* Primary scale — anchored at 600 */
   --color-primary-600: var(--brand-primary, #2563eb);
-  --color-primary-50: color-mix(in oklab, var(--color-primary-600) 6%, white);
-  --color-primary-100: color-mix(in oklab, var(--color-primary-600) 12%, white);
-  --color-primary-200: color-mix(in oklab, var(--color-primary-600) 24%, white);
-  --color-primary-300: color-mix(in oklab, var(--color-primary-600) 40%, white);
-  --color-primary-400: color-mix(in oklab, var(--color-primary-600) 62%, white);
-  --color-primary-500: color-mix(in oklab, var(--color-primary-600) 82%, white);
-  --color-primary-700: color-mix(in oklab, var(--color-primary-600) 88%, black);
-  --color-primary-800: color-mix(in oklab, var(--color-primary-600) 74%, black);
-  --color-primary-900: color-mix(in oklab, var(--color-primary-600) 60%, black);
-  --color-primary-950: color-mix(in oklab, var(--color-primary-600) 40%, black);
+  --color-primary-50: color-mix(in oklab, var(--color-primary-600) 6%, var(--color-surface));
+  --color-primary-100: color-mix(in oklab, var(--color-primary-600) 12%, var(--color-surface));
+  --color-primary-200: color-mix(in oklab, var(--color-primary-600) 24%, var(--color-surface));
+  --color-primary-300: color-mix(in oklab, var(--color-primary-600) 40%, var(--color-surface));
+  --color-primary-400: color-mix(in oklab, var(--color-primary-600) 62%, var(--color-surface));
+  --color-primary-500: color-mix(in oklab, var(--color-primary-600) 82%, var(--color-surface));
+  --color-primary-700: color-mix(in oklab, var(--color-primary-600) 88%, var(--color-dark));
+  --color-primary-800: color-mix(in oklab, var(--color-primary-600) 74%, var(--color-dark));
+  --color-primary-900: color-mix(in oklab, var(--color-primary-600) 60%, var(--color-dark));
+  --color-primary-950: color-mix(in oklab, var(--color-primary-600) 40%, var(--color-dark));
 
   /* Secondary scale — anchored at 700 (the configured value is the dark tone) */
   --color-secondary-700: var(--brand-secondary, #1e40af);
-  --color-secondary-50: color-mix(in oklab, var(--color-secondary-700) 6%, white);
-  --color-secondary-100: color-mix(in oklab, var(--color-secondary-700) 12%, white);
-  --color-secondary-200: color-mix(in oklab, var(--color-secondary-700) 24%, white);
-  --color-secondary-300: color-mix(in oklab, var(--color-secondary-700) 40%, white);
-  --color-secondary-400: color-mix(in oklab, var(--color-secondary-700) 58%, white);
-  --color-secondary-500: color-mix(in oklab, var(--color-secondary-700) 76%, white);
-  --color-secondary-600: color-mix(in oklab, var(--color-secondary-700) 88%, white);
-  --color-secondary-800: color-mix(in oklab, var(--color-secondary-700) 84%, black);
-  --color-secondary-900: color-mix(in oklab, var(--color-secondary-700) 68%, black);
-  --color-secondary-950: color-mix(in oklab, var(--color-secondary-700) 46%, black);
+  --color-secondary-50: color-mix(in oklab, var(--color-secondary-700) 6%, var(--color-surface));
+  --color-secondary-100: color-mix(in oklab, var(--color-secondary-700) 12%, var(--color-surface));
+  --color-secondary-200: color-mix(in oklab, var(--color-secondary-700) 24%, var(--color-surface));
+  --color-secondary-300: color-mix(in oklab, var(--color-secondary-700) 40%, var(--color-surface));
+  --color-secondary-400: color-mix(in oklab, var(--color-secondary-700) 58%, var(--color-surface));
+  --color-secondary-500: color-mix(in oklab, var(--color-secondary-700) 76%, var(--color-surface));
+  --color-secondary-600: color-mix(in oklab, var(--color-secondary-700) 88%, var(--color-surface));
+  --color-secondary-800: color-mix(in oklab, var(--color-secondary-700) 84%, var(--color-dark));
+  --color-secondary-900: color-mix(in oklab, var(--color-secondary-700) 68%, var(--color-dark));
+  --color-secondary-950: color-mix(in oklab, var(--color-secondary-700) 46%, var(--color-dark));
 
   /* Accent scale — anchored at 500 (stars, highlights) */
   --color-accent-500: var(--brand-accent, #f59e0b);
-  --color-accent-50: color-mix(in oklab, var(--color-accent-500) 8%, white);
-  --color-accent-100: color-mix(in oklab, var(--color-accent-500) 16%, white);
-  --color-accent-200: color-mix(in oklab, var(--color-accent-500) 32%, white);
-  --color-accent-300: color-mix(in oklab, var(--color-accent-500) 52%, white);
-  --color-accent-400: color-mix(in oklab, var(--color-accent-500) 76%, white);
-  --color-accent-600: color-mix(in oklab, var(--color-accent-500) 88%, black);
-  --color-accent-700: color-mix(in oklab, var(--color-accent-500) 74%, black);
-  --color-accent-800: color-mix(in oklab, var(--color-accent-500) 60%, black);
-  --color-accent-900: color-mix(in oklab, var(--color-accent-500) 46%, black);
-  --color-accent-950: color-mix(in oklab, var(--color-accent-500) 28%, black);
+  --color-accent-50: color-mix(in oklab, var(--color-accent-500) 8%, var(--color-surface));
+  --color-accent-100: color-mix(in oklab, var(--color-accent-500) 16%, var(--color-surface));
+  --color-accent-200: color-mix(in oklab, var(--color-accent-500) 32%, var(--color-surface));
+  --color-accent-300: color-mix(in oklab, var(--color-accent-500) 52%, var(--color-surface));
+  --color-accent-400: color-mix(in oklab, var(--color-accent-500) 76%, var(--color-surface));
+  --color-accent-600: color-mix(in oklab, var(--color-accent-500) 88%, var(--color-dark));
+  --color-accent-700: color-mix(in oklab, var(--color-accent-500) 74%, var(--color-dark));
+  --color-accent-800: color-mix(in oklab, var(--color-accent-500) 60%, var(--color-dark));
+  --color-accent-900: color-mix(in oklab, var(--color-accent-500) 46%, var(--color-dark));
+  --color-accent-950: color-mix(in oklab, var(--color-accent-500) 28%, var(--color-dark));
 
   /* Neutrals */
   --color-dark: var(--brand-dark, #1f2937);
   --color-light: var(--brand-light, #f9fafb);
   --color-surface: var(--brand-surface, #ffffff);
+
+  /* Card surface — what `bg-white` used to mean. Derived rather than declared
+     so it tracks whichever surface the config sets: on an ink page it lifts a
+     card just off the background, on a white one it stays white. */
+  --surface-card: color-mix(in oklab, var(--color-surface) 92%, var(--color-dark));
+
+  /* Hairline edge. Card borders carry the separation that drop shadows used to,
+     because a shadow is invisible against a near-black ground. */
+  --edge: color-mix(in oklab, var(--color-dark) 14%, transparent);
 
   /* Typography — BaseLayout supplies the family NAME; the system stack is here
      so an un-injected build never renders a family the font <link> did load. */

@@ -1,0 +1,84 @@
+---
+/**
+ * /gyik/ — frequently asked questions.
+ *
+ * The questions are the six from the brief, marked there as suggested copy: they
+ * are the ones the salon actually gets asked, but the wording still needs the
+ * client's sign-off. The Google-reviews block the wireframe puts under them is
+ * deliberately NOT here yet — there are no real reviews to quote, and inventing
+ * them is the one thing a review section must never do.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/navigation/Header.astro';
+import Footer from '../components/navigation/Footer.astro';
+import StickyHeaderCTA from '../components/cta/StickyHeaderCTA.astro';
+import StickyMobileCTA from '../components/cta/StickyMobileCTA.astro';
+import CTACard from '../components/cta/CTACard.astro';
+import Breadcrumbs from '../components/navigation/Breadcrumbs.astro';
+import Hero from '../components/sections/Hero.astro';
+import FAQ from '../components/sections/FAQ.astro';
+import Testimonials from '../components/sections/Testimonials.astro';
+import FinalCTA from '../components/sections/FinalCTA.astro';
+import { faqSchema, trail } from '../config/jsonld';
+
+export const prerender = true;
+
+const crumbs = trail.page('GYIK', 'gyik');
+
+const faqs = [
+  {
+    question: 'Hány alkalom szükséges a lézeres szőrtelenítéshez?',
+    answer: 'A legtöbb testrészen 6–8 kezelés szükséges a tartós eredményhez, bőrtípustól és szőrzettől függően. A pontos alkalomtervet az ingyenes konzultáción állítjuk fel.',
+  },
+  {
+    question: 'Fájdalmas a kezelés?',
+    answer: 'A modern dióda lézer hűtött fejjel dolgozik, a legtöbb vendég enyhe, elviselhető érzésről számol be. A gyantázás az első alkalommal kellemetlenebb, utána a bőr hozzászokik.',
+  },
+  {
+    question: 'Mit hozzak magammal az első alkalomra?',
+    answer: 'Semmi különöset — csak érkezz borotvált bőrrel a kezelendő területen. Gyantázáshoz ezzel szemben legalább 5 mm-es szőr kell.',
+  },
+  {
+    question: 'Hogyan mondhatom le vagy módosíthatom az időpontot?',
+    answer: 'Az online foglalási felületen bármikor, a kezelés előtt legalább 24 órával.',
+  },
+  {
+    question: 'Van parkolási lehetőség a szalonnál?',
+    answer: 'Igen, a Reitter Ferenc utcában ingyenes utcai parkolás áll rendelkezésre. Ha megtelt, a párhuzamos utcákban általában találsz helyet egy percnyi sétára.',
+  },
+  {
+    question: 'Ajándékutalványt is tudok vásárolni?',
+    answer: 'Igen, minden szolgáltatásunkhoz kérhető ajándékutalvány. Írj a hello@manflow.pro címre, és megbeszéljük a részleteket.',
+  },
+];
+---
+
+<BaseLayout
+  title="Gyakran Ismételt Kérdések"
+  description="Hány alkalom kell? Fájdalmas? Mit hozz magaddal? A leggyakoribb kérdések a MANFLOW lézeres szőrtelenítéséről, wax és kozmetikai kezeléseiről."
+  canonicalPath="/gyik/"
+  schema={faqSchema(faqs)}
+>
+  <Header slot="header" />
+
+  <Hero
+    headline="gyik"
+    title="Gyakran Ismételt Kérdések."
+    description="Ha nem találod a választ, írj vagy hívj minket — segítünk eldönteni, mire van szükséged."
+    showReviews={false}
+  />
+  <Breadcrumbs crumbs={crumbs} />
+
+  <FAQ faqs={faqs} />
+  {/* Self-gating: renders nothing while config.testimonials is empty. */}
+  <Testimonials columns={2} />
+  <FinalCTA />
+
+  <Footer slot="footer" />
+
+  <Fragment slot="cta-overlays">
+    <StickyHeaderCTA />
+    <StickyMobileCTA />
+    <CTACard />
+  </Fragment>
+</BaseLayout>

@@ -1,4 +1,5 @@
 import en from './en.json';
+import hu from './hu.json';
 import { config } from '../config';
 
 type NestedKeyOf<T> = T extends object
@@ -23,7 +24,13 @@ type ArrayTranslationKey = ArrayKeyOf<typeof en>;
 
 type Vars = Record<string, string | number>;
 
-const translations: Record<string, typeof en> = { en };
+/**
+ * Locale files are allowed to be PARTIAL. resolve() falls back to English per
+ * key, not per file, so a new locale can ship only the pages it actually
+ * covers and grow into the rest — which is why this is not `typeof en`.
+ * `en` stays the completeness contract: TranslationKey is derived from it.
+ */
+const translations: Record<string, unknown> = { en, hu };
 
 const isDev = import.meta.env?.DEV === true;
 

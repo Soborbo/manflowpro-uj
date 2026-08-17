@@ -11,6 +11,8 @@ import ProblemSolution from '../../components/sections/ProblemSolution.astro';
 import CheckeredBenefits from '../../components/sections/CheckeredBenefits.astro';
 import ProcessSteps from '../../components/sections/ProcessSteps.astro';
 import PricingTable from '../../components/sections/PricingTable.astro';
+import PriceTables from '../../components/sections/PriceTables.astro';
+import { pricingByService } from '../../data/pricing';
 import Testimonials from '../../components/sections/Testimonials.astro';
 import FAQ from '../../components/sections/FAQ.astro';
 import RelatedServices from '../../components/sections/RelatedServices.astro';
@@ -68,6 +70,11 @@ const benefits = entry.data.benefits.map((item, i) => ({
   imageAlt: item.imageAlt ?? `${service.name} — ${item.title}`,
 }));
 
+// Which of the three real price tables this service owns, if any. `barber` maps
+// to null on purpose — no barber prices were supplied — and falls back to the
+// frontmatter rows below.
+const priceTable = pricingByService[service.slug as keyof typeof pricingByService] ?? null;
+
 // Collection schema says {label, price, note?}; PricingTable renders {service, ...}.
 const pricingRows = entry.data.pricingRows.map(row => ({
   service: row.label,
@@ -117,14 +124,22 @@ const metaDescription = entry.data.metaDescription;
   <ProblemSolution />
   <CheckeredBenefits items={benefits} />
   <ProcessSteps steps={entry.data.processSteps} />
-  <PricingTable
-    heading={t('services.pricingTableHeading', { service: service.name })}
-    rows={pricingRows}
-    disclaimer={t('services.pricingDisclaimer', {
-      service: service.name.toLowerCase(),
-      city: config.address.city,
-    })}
-  />
+  {/* The real price table when this service has one (laser/wax/cosmetics all
+      have their own shape — see PriceTables), and the frontmatter two-column
+      fallback for the one that does not yet: barber prices were not in any
+      supplied source. */}
+  {priceTable ? (
+    <PriceTables table={priceTable} background="light" showSupplementary={false} />
+  ) : (
+    <PricingTable
+      heading={t('services.pricingTableHeading', { service: service.name })}
+      rows={pricingRows}
+      disclaimer={t('services.pricingDisclaimer', {
+        service: service.name.toLowerCase(),
+        city: config.address.city,
+      })}
+    />
+  )}
   <Testimonials columns={2} filterService={service.slug} />
   <FAQ faqs={serviceFaqs} />
   <RelatedServices excludeSlug={service.slug} />

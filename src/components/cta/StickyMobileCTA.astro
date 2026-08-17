@@ -15,7 +15,7 @@ const whatsappHref = isConfigured(config.contact.whatsapp)
   aria-label={t('a11y.quickContact')}
   data-sticky-mobile
 >
-  <div class="bg-white shadow-[0_-4px_12px_rgba(0,0,0,0.1)] border-t border-gray-200 px-4 py-3 flex gap-3">
+  <div class="bg-[var(--surface-card)] shadow-[0_-4px_12px_rgba(0,0,0,0.1)] border-t border-gray-200 px-4 py-3 flex gap-3">
     <a
       href={`tel:${config.contact.phone}`}
       class="flex-1 flex items-center justify-center gap-2 py-3 rounded-lg border-2 border-[var(--color-primary-600)] text-[var(--color-primary-600)] font-semibold text-sm"

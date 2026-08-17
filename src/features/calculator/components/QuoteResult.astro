@@ -124,7 +124,7 @@ const openingHours = config.hours
     </div>
 
     <!-- BREAKDOWN CARD (right column on desktop) -->
-    <div class="rounded-2xl border border-gray-200 bg-white p-6 lg:row-span-2">
+    <div class="rounded-2xl border border-gray-200 bg-[var(--surface-card)] p-6 lg:row-span-2">
       <h2 class="text-lg font-bold text-[var(--color-dark)] mb-4">{breakdownTitle}</h2>
       {breakdown.length > 0 && (
         <dl class="divide-y divide-gray-100 mb-4">
@@ -140,7 +140,7 @@ const openingHours = config.hours
     </div>
 
     <!-- DECISION CARD -->
-    <div class="rounded-2xl border border-gray-200 bg-white p-6">
+    <div class="rounded-2xl border border-gray-200 bg-[var(--surface-card)] p-6">
       <h2 class="text-lg font-bold text-[var(--color-dark)] mb-4">{t('quoteResult.whatNext')}</h2>
       <ol class="relative mb-6 space-y-4">
         {steps.map((step, i) => (

@@ -1,0 +1,181 @@
+{
+  "nav": {
+    "home": "Főoldal",
+    "services": "Szolgáltatások",
+    "areas": "Hol vagyunk",
+    "about": "Rólunk",
+    "contact": "Kapcsolat",
+    "blog": "Blog",
+    "quote": "Foglalás"
+  },
+  "hero": {
+    "headline": "for men",
+    "title": "Az ápolt férfi előnnyel indul.",
+    "description": "Lézeres szőrtelenítés, wax, kozmetika és barber — férfiaknak, férfibőrre. 1135 Budapest, Reitter Ferenc utca 90.",
+    "reviewsPrefix": "",
+    "reviewsSuffix": "értékelés"
+  },
+  "usp": {
+    "heading": "Miért a MANFLOW?"
+  },
+  "servicesRoster": {
+    "heading": "Szolgáltatásaink",
+    "learnMore": "Tovább"
+  },
+  "aboutTeaser": {
+    "eyebrow": "Fanni & Gábor · a Beautyflow alapítói",
+    "heading": "A Beautyflow női szalonban már bizonyított.",
+    "imageAlt": "{person}, {role} — {companyName}",
+    "ctaLabel": "Bővebben rólunk",
+    "paragraphs": [
+      "Üdvözöl Fanni és Gábor, a Beautyflow alapítói. Fanni évek óta vezeti a női szalont, ahol már több mint 1500 elégedett vendég fordult meg — Gábor pedig most ugyanezt a minőséget hozza el a férfiaknak a MANFLOW-val.",
+      "Ugyanaz a technológia, ugyanaz a higiénia, ugyanazok a képzett szakemberek. Csak férfibőrre és férfitempóra szabva."
+    ],
+    "stats": [
+      { "value": "1500+", "label": "Elégedett vendég" },
+      { "value": "5.0", "label": "Google értékelés" },
+      { "value": "Notino", "label": "Partnerszalon" }
+    ]
+  },
+  "faq": {
+    "heading": "Gyakran Ismételt Kérdések"
+  },
+  "finalCta": {
+    "heading": "Minden egy helyen.",
+    "description": "Foglalj most, és biztosítsd a helyed a nyitási akcióra."
+  },
+  "footer": {
+    "copyright": "© {year} {companyName}. Minden jog fenntartva.",
+    "privacyPolicy": "Adatkezelési tájékoztató",
+    "cookiePolicy": "Süti tájékoztató",
+    "terms": "Általános szerződési feltételek",
+    "quickLinks": "Gyorslinkek",
+    "ourServices": "Szolgáltatásaink",
+    "areasWeCover": "Hol találsz minket"
+  },
+  "beforeAfter": {
+    "before": "Előtte",
+    "after": "Utána"
+  },
+  "pricing": {
+    "serviceColumn": "Szolgáltatás",
+    "priceColumn": "Ár"
+  },
+  "testimonials": {
+    "heading": "Vendégeink mondták"
+  },
+  "comparison": {
+    "heading": "Amit egy olcsó árajánlat általában nem árul el",
+    "subtitle": "Nem minden szalon egyforma, és a különbség sokszor csak a kezelés közben derül ki.",
+    "usLabel": "{companyName}",
+    "themLabel": "Egy olcsó ajánlatnál",
+    "featureLabel": "Amit összehasonlítasz",
+    "yes": "Igen",
+    "no": "Nem",
+    "rows": [
+      {
+        "feature": "Gép / technológia",
+        "us": "Orvosi engedélyezésű dióda lézer",
+        "them": "Ismeretlen, gyakran elavult"
+      },
+      {
+        "feature": "Higiénia",
+        "us": "Egyszer használatos eszköz minden vendégnél",
+        "them": "Nincs garantálva"
+      },
+      {
+        "feature": "Szakértelem",
+        "us": "A Beautyflow-nál képzett szakemberek",
+        "them": "Gyakran képzetlen kezelő"
+      },
+      {
+        "feature": "Ár utólag",
+        "us": "Fix ár, nincs meglepetés",
+        "them": "Rejtett felárak kezelés közben"
+      },
+      {
+        "feature": "Alkalomszám",
+        "us": "Alkalomterv már az első konzultáción",
+        "them": "Bizonytalan, „majd meglátjuk”"
+      }
+    ]
+  },
+  "howItWorks": {
+    "heading": "Hogyan működik?",
+    "steps": [
+      {
+        "title": "Válaszd ki a kezelést",
+        "description": "Nézd át az árlistát, vagy kérj tanácsot — segítünk eldönteni, mire van szükséged."
+      },
+      {
+        "title": "Foglalj időpontot",
+        "description": "Pár kattintással, online. Nincs telefonálgatás, nincs várakozás."
+      },
+      {
+        "title": "Gyere el a szalonba",
+        "description": "1135 Budapest, Reitter Ferenc utca 90. Ingyenes utcai parkolással."
+      },
+      {
+        "title": "Élvezd az eredményt",
+        "description": "Szakértő kezekben, garantált minőséggel."
+      }
+    ]
+  },
+  "about": {
+    "title": "Rólunk — a Beautyflow története folytatódik",
+    "metaDescription": "A MANFLOW a Beautyflow férfiaknak szóló szalonja Budapesten. Ugyanaz a technológia, higiénia és szakértelem, férfibőrre szabva.",
+    "heroEyebrow": "rólunk",
+    "heroTitle": "A Beautyflow története folytatódik.",
+    "heroDescription": "Fanni és Gábor szalonja — ugyanaz a minőség, most a férfiaknak.",
+    "heroAlt": "Fanni és Gábor, a {companyName} alapítói",
+    "ctaHeading": "Kezdjük?",
+    "ctaDescription": "Foglalj időpontot, és nézd meg, miért tér vissza hozzánk 1500 vendég.",
+    "heading": "Rólunk",
+    "originHeading": "Miért jött létre a MANFLOW?",
+    "timelineHeading": "Az utunk",
+    "missionHeading": "Amiben hiszünk",
+    "teamHeading": "A csapat",
+    "credentialsHeading": "Referenciáink"
+  },
+  "services": {
+    "hubHeading": "Szolgáltatásaink",
+    "hubTitle": "Férfi szépségszalon {city}en",
+    "hubDescription": "Lézeres szőrtelenítés, wax, kozmetikai kezelések és barber {city}en. Átlátható árak, online foglalás.",
+    "hubHeroEyebrow": "szolgáltatásaink",
+    "hubHeroTitle": "Minden egy helyen, férfiaknak.",
+    "hubHeroDescription": "A szőrtelenítéstől az arckezelésen át a hajvágásig — egy szalonban.",
+    "hubHeroAlt": "{companyName} szalon {city}en",
+    "relatedHeading": "Kapcsolódó szolgáltatások",
+    "processHeading": "Hogyan zajlik?",
+    "pageTitle": "{service}",
+    "heroEyebrow": "{service}",
+    "heroAlt": "{service} — {companyName}, {city}",
+    "pricingTableHeading": "{service} — árak",
+    "pricingDisclaimer": "Tájékoztató árak. A pontos alkalomtervet és végösszeget az ingyenes konzultáción beszéljük át, kötelezettség nélkül."
+  },
+  "areas": {
+    "heading": "Hol találsz minket",
+    "nearbyHeading": "A közelben",
+    "factBoxHeading": "Jó tudni",
+    "localNoteHeading": "Jó tudni {area}en"
+  },
+  "ctaCard": {
+    "message": "Nem tudod, mire van szükséged? Írj vagy hívj minket — segítünk."
+  },
+  "a11y": {
+    "skipToContent": "Ugrás a tartalomra",
+    "breadcrumb": "Morzsamenü",
+    "whatsapp": "Írj nekünk WhatsAppon",
+    "mainNavigation": "Főmenü",
+    "mobileNavigation": "Mobil menü",
+    "openMenu": "Menü megnyitása",
+    "closeMenu": "Menü bezárása",
+    "closeContactCard": "Kapcsolat kártya bezárása",
+    "openContactCard": "Kapcsolat kártya megnyitása",
+    "closePopup": "Felugró ablak bezárása",
+    "quickContact": "Gyors kapcsolat",
+    "quickNavigation": "Gyors navigáció",
+    "tableOfContents": "Tartalomjegyzék",
+    "visitSocial": "Kövess minket: {platform}"
+  }
+}

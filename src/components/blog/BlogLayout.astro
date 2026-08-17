@@ -147,7 +147,7 @@ const formattedModified = lastModified ? new Date(lastModified).toLocaleDateStri
     <h2 class="text-xl font-bold text-[var(--color-dark)] mb-6">{t('blog.crossLinksHeading')}</h2>
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       {crossLinks.map(link => (
-        <a href={link.href} class="block bg-white border border-gray-200 rounded-lg p-5 hover:shadow-md hover:-translate-y-0.5 transition-all">
+        <a href={link.href} class="block bg-[var(--surface-card)] border border-gray-200 rounded-lg p-5 hover:shadow-md hover:-translate-y-0.5 transition-all">
           <h3 class="font-semibold text-[var(--color-dark)] mb-1">{link.title}</h3>
           <p class="text-sm text-gray-600">{link.description}</p>
         </a>
@@ -160,7 +160,7 @@ const formattedModified = lastModified ? new Date(lastModified).toLocaleDateStri
 <section class="bg-[var(--color-primary-600)] text-white py-12">
   <div class="max-w-2xl mx-auto px-4 text-center">
     <h2 class="text-2xl font-bold mb-3">{t('sidebar.needHelp')}</h2>
-    <Button href={config.forms.quotePath} variant="secondary" size="lg" dataCta="blog-final-cta" class="bg-white text-[var(--color-primary-600)]">{config.cta.primary}</Button>
+    <Button href={config.forms.quotePath} variant="secondary" size="lg" dataCta="blog-final-cta" class="bg-[var(--surface-card)] text-[var(--color-primary-600)]">{config.cta.primary}</Button>
     <p class="text-sm text-white/70 mt-3">{config.cta.riskReversal}</p>
   </div>
 </section>

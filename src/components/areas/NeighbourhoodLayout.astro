@@ -143,7 +143,7 @@ const heroMaster = assetImage(heroImage);
       <h2 class="text-xl font-bold text-[var(--color-dark)] mb-6">{t('areas.nearbyHeading')}</h2>
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
         {nearby.map(area => (
-          <a href={`/areas/${area.slug}/`} class="block bg-white border border-gray-200 rounded-lg p-3 text-center hover:shadow-md hover:-translate-y-0.5 transition-all">
+          <a href={`/areas/${area.slug}/`} class="block bg-[var(--surface-card)] border border-gray-200 rounded-lg p-3 text-center hover:shadow-md hover:-translate-y-0.5 transition-all">
             <span class="font-medium text-[var(--color-dark)]">{area.name}</span>
           </a>
         ))}
@@ -155,7 +155,7 @@ const heroMaster = assetImage(heroImage);
     <h2 class="text-xl font-bold text-[var(--color-dark)] mb-6">{t('servicesRoster.heading')}</h2>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
       {services.map(s => (
-        <a href={`/services/${s.slug}/`} class="block bg-white border border-gray-200 rounded-lg p-5 hover:shadow-md hover:-translate-y-0.5 transition-all">
+        <a href={`/services/${s.slug}/`} class="block bg-[var(--surface-card)] border border-gray-200 rounded-lg p-5 hover:shadow-md hover:-translate-y-0.5 transition-all">
           <h3 class="font-semibold text-[var(--color-dark)] mb-1">{s.name}</h3>
           <p class="text-sm text-gray-600">{s.shortDescription}</p>
         </a>
@@ -168,7 +168,7 @@ const heroMaster = assetImage(heroImage);
 <section class="bg-[var(--color-primary-600)] text-white py-12">
   <div class="max-w-2xl mx-auto px-4 text-center">
     <h2 class="text-2xl font-bold mb-3">{t('areas.ctaHeading', { area: name })}</h2>
-    <Button href={config.forms.quotePath} variant="secondary" size="lg" dataCta="area-final-cta" class="bg-white text-[var(--color-primary-600)]">{config.cta.primary}</Button>
+    <Button href={config.forms.quotePath} variant="secondary" size="lg" dataCta="area-final-cta" class="bg-[var(--surface-card)] text-[var(--color-primary-600)]">{config.cta.primary}</Button>
     <p class="text-sm text-white/70 mt-3">
       <a href="/areas/" class="underline hover:text-white">{t('areas.heading')}</a>
     </p>

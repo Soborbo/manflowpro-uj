@@ -1,0 +1,62 @@
+---
+/**
+ * /arlista/ — the full price list.
+ *
+ * The three tables live here in full; each service page renders exactly one of
+ * them, filtered. The comparison table sits ABOVE the prices on purpose: the
+ * brief's whole argument is that a cheap quote hides what it leaves out, and a
+ * visitor who reads the numbers first has already anchored on price alone.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/navigation/Header.astro';
+import Footer from '../components/navigation/Footer.astro';
+import StickyHeaderCTA from '../components/cta/StickyHeaderCTA.astro';
+import StickyMobileCTA from '../components/cta/StickyMobileCTA.astro';
+import CTACard from '../components/cta/CTACard.astro';
+import Breadcrumbs from '../components/navigation/Breadcrumbs.astro';
+import Hero from '../components/sections/Hero.astro';
+import UspStrip from '../components/sections/UspStrip.astro';
+import ComparisonTable from '../components/sections/ComparisonTable.astro';
+import PriceTables from '../components/sections/PriceTables.astro';
+import HowItWorks from '../components/sections/HowItWorks.astro';
+import FinalCTA from '../components/sections/FinalCTA.astro';
+import { trail } from '../config/jsonld';
+
+export const prerender = true;
+
+const crumbs = trail.page('Árlista', 'arlista');
+---
+
+<BaseLayout
+  title="Árlista"
+  description="A MANFLOW teljes árlistája: lézeres szőrtelenítés alkalomszám szerint, wax szőrtelenítés és kozmetikai kezelések. Fix árak, rejtett költségek nélkül."
+  canonicalPath="/arlista/"
+>
+  <Header slot="header" />
+
+  <Hero
+    headline="árlista"
+    title="Átlátható árazás, rejtett költségek nélkül."
+    description="Minden ár előre látható. Az alkalomtervet az ingyenes konzultáción állítjuk fel — nem menet közben derül ki, mennyibe kerül."
+    showReviews={false}
+  />
+  <UspStrip />
+  <Breadcrumbs crumbs={crumbs} />
+
+  <ComparisonTable />
+
+  <PriceTables table="laser" id="lezeres" background="white" />
+  <PriceTables table="wax" id="wax" background="light" />
+  <PriceTables table="cosmetic" id="kozmetika" background="white" />
+
+  <HowItWorks />
+  <FinalCTA />
+
+  <Footer slot="footer" />
+
+  <Fragment slot="cta-overlays">
+    <StickyHeaderCTA />
+    <StickyMobileCTA />
+    <CTACard />
+  </Fragment>
+</BaseLayout>
