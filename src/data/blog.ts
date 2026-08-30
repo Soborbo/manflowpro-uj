@@ -41,9 +41,15 @@ export interface BlogPost {
 }
 
 export const posts: BlogPost[] = [
-  // Empty for MANFLOW: the demo post was a Bristol removals guide bylined to
-  // an author who no longer exists in config.people, which failed the build.
-  // The blog routes stay wired and render an empty index until real posts land.
+  /*
+   * Empty on purpose. The template shipped a house-removals guide for a UK town
+   * here, which is another industry in another country — leaving it in would
+   * have put that on /blog/ and in the sitemap.
+   *
+   * /blog/ self-gates on this array: with no posts it renders the intro and
+   * noindexes itself, so an empty blog is not an indexable thin page. Add the
+   * first real post and it starts working with no other change.
+   */
 ];
 
 /** Newest first — the order the index and author pages list them in. */

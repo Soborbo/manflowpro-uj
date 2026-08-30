@@ -25,10 +25,17 @@ import { ogImagePath } from '../lib/og-paths';
  */
 export const routes = {
   home:     () => '/',
-  about:    () => '/about/',
-  contact:  () => '/contact/',
-  services: () => '/services/',
-  service:  (slug: string) => `/services/${slug}/`,
+  about:    () => '/rolunk/',
+  contact:  () => '/kapcsolat/',
+  /**
+   * Pillar service pages sit at the ROOT, not under /services/ (brief §3).
+   * The slug is the keyword the page is trying to win — /lezeres-szortelenites/
+   * rather than /services/lezeres-szortelenites/ — and there is no services
+   * index page to be the parent of anything.
+   */
+  service:  (slug: string) => `/${slug}/`,
+  /** A pillar's child page: /lezeres-szortelenites/hat-vall/. */
+  subService: (parent: string, slug: string) => `/${parent}/${slug}/`,
   areas:    () => '/areas/',
   area:     (slug: string) => `/areas/${slug}/`,
   author:   (slug: string) => `/author/${slug}/`,
@@ -70,9 +77,19 @@ export interface Crumb {
 const HOME: Crumb = { name: CRUMB.home, path: routes.home() };
 
 export const trail = {
-  services: (): Crumb[] => [HOME, { name: CRUMB.services, path: routes.services() }],
+  /** Pillar pages hang straight off the homepage — there is no services index. */
   service:  (name: string, slug: string): Crumb[] =>
-    [...trail.services(), { name, path: routes.service(slug) }],
+    [HOME, { name, path: routes.service(slug) }],
+  /** Child page: Home / <pillar> / <this page>. */
+  subService: (
+    parentName: string,
+    parentSlug: string,
+    name: string,
+    slug: string,
+  ): Crumb[] => [
+    ...trail.service(parentName, parentSlug),
+    { name, path: routes.subService(parentSlug, slug) },
+  ],
   areas:    (): Crumb[] => [HOME, { name: CRUMB.areas, path: routes.areas() }],
   area:     (name: string, slug: string): Crumb[] =>
     [...trail.areas(), { name, path: routes.area(slug) }],
@@ -433,15 +450,97 @@ export function personSchema(config: SiteConfig, personSlug: string) {
 }
 
 /**
- * Service page — declares Service with @id at /services/{slug}/
+ * One priced item on a service page. Built from pricing.json by the page, so
+ * an Offer can never quote a number the visible price table does not.
  */
-export function serviceSchema(config: SiteConfig, serviceSlug: string) {
+export interface ServiceOffer {
+  name: string;
+  /** Integer, minor-unit-free (HUF has no subunit in practice). */
+  price: number;
+}
+
+/**
+ * `offers` on a Service, or nothing at all.
+ *
+ * A single Offer for one price, an AggregateOffer with low/high for a range.
+ * An empty list emits NOTHING: the tattoo and barber pages have no price sheet
+ * yet (brief §1.8), and an Offer with a missing or invented price is worse
+ * than no Offer.
+ */
+function buildOffers(config: SiteConfig, offers: ServiceOffer[], url: string) {
+  if (offers.length === 0) return undefined;
+
+  const build = (offer: ServiceOffer) => ({
+    '@type': 'Offer',
+    name: offer.name,
+    price: offer.price,
+    priceCurrency: config.currency,
+    availability: 'https://schema.org/InStock',
+    url,
+  });
+
+  if (offers.length === 1) return build(offers[0]);
+
+  const prices = offers.map(o => o.price);
+  return {
+    '@type': 'AggregateOffer',
+    priceCurrency: config.currency,
+    lowPrice: Math.min(...prices),
+    highPrice: Math.max(...prices),
+    offerCount: offers.length,
+    offers: offers.map(build),
+  };
+}
+
+/**
+ * Service page — declares Service with @id at the page's own URL.
+ *
+ * `areaServed` is the city, not the country: this is one walk-in salon in
+ * Budapest XIII, and claiming Hungary as the service area is the kind of
+ * overreach that makes the rest of the graph less trustworthy.
+ *
+ * NOTE: no aggregateRating, here or anywhere else. The salon opens 2026-09-14
+ * with no reviews yet (brief §1.10), and a rating with nothing behind it is
+ * both a fabricated claim and a manual-action risk.
+ */
+export function serviceSchema(
+  config: SiteConfig,
+  serviceSlug: string,
+  options: {
+    /** Overrides the config blurb where the page says it better. */
+    description?: string;
+    /** Prices from pricing.json. Omit for a page with no published prices. */
+    offers?: ServiceOffer[];
+    /**
+     * Child page — the Service lives at this URL and points back at the pillar.
+     *
+     * `name` is the BREADCRUMB label and must be the same string the visible
+     * trail renders: a BreadcrumbList that disagrees with the crumbs on the
+     * page is the one structured-data rule Google states outright. The Service
+     * node's own name comes from `serviceName`, because an h1 written as a pain
+     * point ("Erről a területről a legnehezebb kérdezni") is a headline, not
+     * the name of a service.
+     */
+    subPage?: { name: string; slug: string; description?: string; serviceName?: string };
+  } = {},
+) {
   const service = config.services.find(s => s.slug === serviceSlug);
   if (!service) throw new Error(`Service "${serviceSlug}" not found in config`);
 
-  const servicePath = routes.service(service.slug);
+  const { description, offers = [], subPage } = options;
+
+  const servicePath = subPage
+    ? routes.subService(service.slug, subPage.slug)
+    : routes.service(service.slug);
   const serviceId = id(config, servicePath, 'service');
   const businessId = id(config, routes.home(), 'business');
+  const serviceUrl = fullUrl(config, servicePath);
+
+  const crumbs = subPage
+    ? trail.subService(service.name, service.slug, subPage.name, subPage.slug)
+    : trail.service(service.name, service.slug);
+
+  const city = config.areas[0]?.name || config.address.city;
 
   return {
     '@context': 'https://schema.org',
@@ -449,14 +548,21 @@ export function serviceSchema(config: SiteConfig, serviceSlug: string) {
       {
         '@type': 'Service',
         '@id': serviceId,
-        name: service.name,
+        name: subPage ? subPage.serviceName || subPage.name : service.name,
         ...(service.serviceType && { serviceType: service.serviceType }),
-        description: service.shortDescription,
-        url: fullUrl(config, servicePath),
+        description: subPage?.description || description || service.shortDescription,
+        url: serviceUrl,
         provider: { '@id': businessId },
-        areaServed: { '@type': 'Country', name: countryName(config) },
+        areaServed: { '@type': 'City', name: city },
+        // A child page is a narrower version of the pillar, not a rival entity.
+        ...(subPage && {
+          isPartOf: { '@id': id(config, routes.service(service.slug), 'service') },
+        }),
+        ...(buildOffers(config, offers, serviceUrl) && {
+          offers: buildOffers(config, offers, serviceUrl),
+        }),
       },
-      breadcrumbSchema(config, trail.service(service.name, service.slug)),
+      breadcrumbSchema(config, crumbs),
     ],
   };
 }

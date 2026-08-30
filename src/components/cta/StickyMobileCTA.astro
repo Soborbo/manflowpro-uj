@@ -40,10 +40,17 @@ const whatsappHref = isConfigured(config.contact.whatsapp)
         </svg>
       </a>
     )}
+    {/* A raw anchor rather than <Button>, so `data-booking` is stamped by hand
+        here. Without it this bar is invisible to booking_click, and on a site
+        whose traffic is mostly mobile that is most of the conversions. */}
     <a
       href={bookingHref}
       class="flex-1 flex items-center justify-center gap-2 py-3 rounded-lg bg-[var(--color-primary-600)] text-white font-semibold text-sm"
       data-cta="mobile-calculator"
+      data-cta-location="sticky-mobile"
+      data-booking
+      target={/^https?:\/\//.test(bookingHref) ? '_blank' : undefined}
+      rel={/^https?:\/\//.test(bookingHref) ? 'noopener' : undefined}
     >
       {config.cta.mobileCalculator || config.cta.primary}
     </a>

@@ -10,6 +10,12 @@
  *   form_abandoned, scroll_depth
  *   attribution_selected, attribution_skipped
  *
+ * MANFLOW additions to the fleet vocabulary, both needing a GTM trigger added
+ * before they do anything (inert but recorded until then), same as
+ * `whatsapp_clicked`:
+ *   booking_click      — THE primary conversion on this site.
+ *   newsletter_signup  — the secondary one.
+ *
  * Consent is evaluated at EMIT time, never at init time — a visitor who
  * accepts the banner mid-session must not have the rest of their session
  * silently dropped because the initialiser ran before they clicked.
@@ -178,6 +184,86 @@ export function trackWhatsAppClick(url: string): void {
   if (clickedIds.has(dedup)) return;
   clickedIds.add(dedup);
   push({ event: 'whatsapp_clicked', click_url: url.split('?')[0] });
+}
+
+// ── BOOKING (the primary conversion on this site) ──
+//
+// There is no thank-you page to fire a conversion on: booking happens in an
+// external system (Notino), so the outbound click is the conversion event
+// (brief §6.3). That has two consequences worth stating plainly.
+//
+// 1. It over-counts. A click is an intent to book, not a booking. Whoever
+//    reads these numbers has to know that, and the ad-platform conversion
+//    built on it should be valued accordingly. Nobody should be told this
+//    counts confirmed appointments, because it does not.
+// 2. `cta_location` is the only thing that makes it useful. Every CTA on the
+//    site points at the same URL, so without knowing WHICH page and which slot
+//    was clicked there is no way to tell what earns bookings. That is why the
+//    attribute is mandatory on booking buttons rather than optional.
+//
+// No `value`/`currency`: there is no confirmed value at click time, and
+// inventing one is CLAUDE.md invariant 3.
+
+export function trackBookingClick(data: { url: string; location: string }): void {
+  if (!hasAnalyticsConsent()) return;
+  // Deduped per location, not per URL — every button shares one destination,
+  // so a URL-keyed dedup would silently drop every CTA after the first.
+  const dedup = `booking-${data.location}`;
+  if (clickedIds.has(dedup)) return;
+  clickedIds.add(dedup);
+  push({
+    event: 'booking_click',
+    click_url: data.url.split('?')[0],
+    cta_location: data.location,
+    page_path: typeof location !== 'undefined' ? location.pathname : '',
+    marketing_consent: hasMarketingConsent(),
+  });
+}
+
+/**
+ * Delegated listener for every booking link on the site. Button.astro stamps
+ * `data-booking` on any anchor whose href IS the configured booking URL, so
+ * this needs no per-component wiring and cannot miss a CTA someone adds later.
+ *
+ * Listens in the CAPTURE phase: the link opens a new tab, and on a slow device
+ * the bubble-phase handler can lose the race with the navigation.
+ */
+let _bookingListening = false;
+export function initBookingClickTracking(): void {
+  if (_bookingListening || typeof document === 'undefined') return;
+  _bookingListening = true;
+  document.addEventListener(
+    'click',
+    (event) => {
+      const anchor = (event.target as Element | null)?.closest?.('a[data-booking]');
+      if (!anchor) return;
+      trackBookingClick({
+        url: anchor.getAttribute('href') || '',
+        // Explicit location wins; `data-cta` is the fallback every CTA in the
+        // template already carries, so no button is reported as "unknown"
+        // merely because nobody added a second attribute to it.
+        location:
+          anchor.getAttribute('data-cta-location') ||
+          anchor.getAttribute('data-cta') ||
+          'unknown',
+      });
+    },
+    true,
+  );
+}
+
+// ── NEWSLETTER (the secondary conversion) ──
+//
+// The hook exists; the form does not yet live in this repo (see TODO.md). Call
+// this from the submit handler once it does.
+export function trackNewsletterSignup(data: { eventId: string; location?: string }): void {
+  if (!hasAnalyticsConsent()) return;
+  push({
+    event: 'newsletter_signup',
+    event_id: data.eventId,
+    ...(data.location && { cta_location: data.location }),
+    marketing_consent: hasMarketingConsent(),
+  });
 }
 
 // ── MEDIA ──

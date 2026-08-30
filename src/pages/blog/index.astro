@@ -43,6 +43,7 @@ const schema = collectionPageSchema(config, {
 <BaseLayout
   title={t('blog.pageTitle')}
   description={t('blog.metaDescription')}
+  robots={posts.length === 0 ? 'noindex,follow' : undefined}
   canonicalPath="/blog/"
   schema={schema}
 >

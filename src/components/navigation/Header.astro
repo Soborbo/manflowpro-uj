@@ -1,17 +1,20 @@
 ---
 import { config, bookingHref } from '../../config';
 import { t } from '../../i18n/utils';
+import { routes } from '../../config/jsonld';
 import Button from '../ui/Button.astro';
 
-// The four the brief asks for, plus Kapcsolat. /areas/ and /blog/ are still
-// routed and still in the footer — they are just not what a visitor is here to
-// find, and a six-item nav buries the two that convert.
+// The four services the brief puts on the homepage (§4.1.3), in its own order
+// of communication priority, plus the price list and Kapcsolat. Gyantázás is
+// deliberately not here: it is the entry product, reached from the laser pages
+// that send people to it, and a seven-item nav buries the ones that convert.
 const navLinks = [
-  { href: '/services/', label: t('nav.services') },
+  { href: routes.service('lezeres-szortelenites'), label: 'Lézer' },
+  { href: routes.service('tetovalas-eltavolitas'), label: 'Tetkó-eltávolítás' },
+  { href: routes.service('ferfi-kozmetika'), label: 'Kozmetika' },
+  { href: routes.service('barbershop'), label: 'Barber' },
   { href: '/arlista/', label: 'Árlista' },
-  { href: '/about/', label: t('nav.about') },
-  { href: '/gyik/', label: 'GYIK' },
-  { href: '/contact/', label: t('nav.contact') },
+  { href: routes.contact(), label: t('nav.contact') },
 ];
 ---
 

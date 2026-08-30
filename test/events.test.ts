@@ -7,6 +7,8 @@ import {
   trackCalculatorOption,
   trackAttributionSelected,
   trackAttributionSkipped,
+  trackBookingClick,
+  trackNewsletterSignup,
 } from '../src/lib/tracking/events';
 import { hasAnalyticsConsent, hasMarketingConsent, getConsentState, isConsentKnown } from '../src/lib/tracking/consent';
 import { CODE_SHADOW_CONFLICTS, getErrorCodeDef, UNKNOWN_CODE_DEF, ALL_CODES } from '../src/lib/errors/codes';
@@ -216,6 +218,78 @@ describe('canonical event names', () => {
     const layer = setup(true, false);
     trackCalculatorStart('removals');
     trackAttributionSkipped();
+    expect(layer).toHaveLength(0);
+  });
+});
+
+/**
+ * booking_click is THE conversion on this site: booking happens on Notino, so
+ * there is no thank-you page and the outbound click is all there is. That makes
+ * these guards load-bearing rather than nice-to-have.
+ */
+describe('booking_click', () => {
+  it('emits the event with the CTA location and no value', () => {
+    const layer = setup();
+    trackBookingClick({ url: 'https://www.notino.hu/salon?utm=x', location: 'hero:intim' });
+
+    expect(layer).toHaveLength(1);
+    const event = layer[0];
+    expect(event.event).toBe('booking_click');
+    expect(event.cta_location).toBe('hero:intim');
+    // Query string stripped: it can carry personal data on a booking deep link.
+    expect(event.click_url).toBe('https://www.notino.hu/salon');
+    // CLAUDE.md invariant 3 — a click is intent, not a confirmed booking, so
+    // there is no value to report and none may be invented.
+    expect(event).not.toHaveProperty('value');
+    expect(event).not.toHaveProperty('currency');
+  });
+
+  it('records marketing consent on the payload without gating the event on it', () => {
+    const layer = setup(false, true);
+    trackBookingClick({ url: 'https://www.notino.hu/', location: 'consent-check' });
+    expect(layer).toHaveLength(1);
+    expect(layer[0].marketing_consent).toBe(false);
+  });
+
+  it('is gated on analytics consent', () => {
+    const layer = setup(true, false);
+    trackBookingClick({ url: 'https://www.notino.hu/', location: 'gated' });
+    expect(layer).toHaveLength(0);
+  });
+
+  it('dedupes per CTA location, not per URL', () => {
+    const layer = setup();
+    // Every CTA on the site shares one destination, so a URL-keyed dedup would
+    // silently drop every button after the first one clicked.
+    trackBookingClick({ url: 'https://www.notino.hu/', location: 'dedupe:a' });
+    trackBookingClick({ url: 'https://www.notino.hu/', location: 'dedupe:a' });
+    trackBookingClick({ url: 'https://www.notino.hu/', location: 'dedupe:b' });
+
+    expect(layer.map(e => e.cta_location)).toEqual(['dedupe:a', 'dedupe:b']);
+  });
+
+  it('carries no PII, hashed or otherwise', () => {
+    const layer = setup();
+    trackBookingClick({ url: 'https://www.notino.hu/', location: 'pii-check' });
+    const keys = Object.keys(layer[0]);
+    for (const banned of ['email', 'phone', 'name', 'address', 'em', 'ph', 'user_data']) {
+      expect(keys).not.toContain(banned);
+    }
+  });
+});
+
+describe('newsletter_signup', () => {
+  it('emits the secondary conversion with the server event id', () => {
+    const layer = setup();
+    trackNewsletterSignup({ eventId: 'abc-123', location: 'footer' });
+    expect(layer).toEqual([
+      { event: 'newsletter_signup', event_id: 'abc-123', cta_location: 'footer', marketing_consent: true },
+    ]);
+  });
+
+  it('is gated on analytics consent', () => {
+    const layer = setup(true, false);
+    trackNewsletterSignup({ eventId: 'abc-123' });
     expect(layer).toHaveLength(0);
   });
 });

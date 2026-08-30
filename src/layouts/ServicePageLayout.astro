@@ -1,0 +1,189 @@
+---
+/**
+ * The skeleton every service page renders through — pillar and child alike.
+ *
+ * The brief asks for the child pages to share "ugyanaz a váz, saját
+ * fájdalomponttal" (§4.2). This is that skeleton, and keeping it in one file is
+ * what stops six near-identical pages from drifting into six slightly different
+ * layouts. What varies between pages is CONTENT, and content lives in
+ * src/content/, not here.
+ *
+ * The fixed order, and why:
+ *
+ *   hero            h1 + a "from" price above the fold (§7.7) and the booking
+ *                   button, because a visitor who is ready should not have to
+ *                   scroll to act.
+ *   breadcrumbs     same array the BreadcrumbList is built from. Never one
+ *                   without the other.
+ *   intro           opens on a concrete situation (§7.2), with the
+ *                   booking-forward sentence inside the first 400 words (§7.5).
+ *   sections        the page's own prose.
+ *   <slot="prices"> the price table, before the caveat: the objection to answer
+ *                   is always cheaper when the number is already known.
+ *   caveat          one honest reservation (§7.3).
+ *   exclusion       who this is NOT for (§7.4). These two sit together as one
+ *                   block — a page that admits its limits in one place reads as
+ *                   candour, and the same two facts scattered read as hedging.
+ *   <slot>          anything page-specific.
+ *   faq             5-7 questions, the same array fed to faqSchema (invariant 11).
+ *   related         the internal-linking half the brief mandates (§3).
+ *   final CTA
+ */
+import BaseLayout from './BaseLayout.astro';
+import Header from '../components/navigation/Header.astro';
+import Footer from '../components/navigation/Footer.astro';
+import StickyHeaderCTA from '../components/cta/StickyHeaderCTA.astro';
+import StickyMobileCTA from '../components/cta/StickyMobileCTA.astro';
+import CTACard from '../components/cta/CTACard.astro';
+import Breadcrumbs from '../components/navigation/Breadcrumbs.astro';
+import Hero from '../components/sections/Hero.astro';
+import UspStrip from '../components/sections/UspStrip.astro';
+import FAQ from '../components/sections/FAQ.astro';
+import FinalCTA from '../components/sections/FinalCTA.astro';
+import SectionWrapper from '../components/ui/SectionWrapper.astro';
+import SectionHeading from '../components/ui/SectionHeading.astro';
+import Button from '../components/ui/Button.astro';
+import { bookingHref, config } from '../config';
+import type { Crumb } from '../config/jsonld';
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath: string;
+  schema: object;
+  crumbs: Crumb[];
+  h1: string;
+  intro: string;
+  sections: Array<{ heading: string; body: string }>;
+  caveat: string;
+  exclusion: string;
+  faqs: Array<{ question: string; answer: string }>;
+  /** "9 000 Ft-tól" line above the fold. Derived from pricing.json by the page. */
+  priceAnchor?: string;
+  /** Slot id for booking_click attribution, e.g. "intim". */
+  ctaLocation: string;
+  heroImage?: string;
+  ogImage?: string;
+  twitterImage?: string;
+}
+
+const {
+  title,
+  description,
+  canonicalPath,
+  schema,
+  crumbs,
+  h1,
+  intro,
+  sections,
+  caveat,
+  exclusion,
+  faqs,
+  priceAnchor,
+  ctaLocation,
+  heroImage = '/images/hero-main.jpg',
+  ogImage,
+  twitterImage,
+} = Astro.props;
+
+const hasPrices = Astro.slots.has('prices');
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  canonicalPath={canonicalPath}
+  schema={schema}
+  heroImage={heroImage}
+  ogImage={ogImage}
+  twitterImage={twitterImage}
+>
+  <Header slot="header" />
+
+  <Hero
+    headline={crumbs[crumbs.length - 1]?.name}
+    title={h1}
+    description={intro}
+    heroImage={heroImage}
+    showReviews={false}
+    priceAnchor={priceAnchor}
+    secondaryHref="/arlista/"
+    secondaryLabel="Nézd meg az árakat"
+    ctaLocation={ctaLocation}
+  />
+
+  <UspStrip />
+  <Breadcrumbs crumbs={crumbs} />
+
+  {sections.length > 0 && (
+    <SectionWrapper id="reszletek" background="white" maxWidth="narrow">
+      <div class="space-y-10">
+        {sections.map((block) => (
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-[var(--color-dark)] mb-4">{block.heading}</h2>
+            {block.body.split('\n\n').map((para) => (
+              <p class="text-lg text-gray-600 mb-4 last:mb-0" set:html={para} />
+            ))}
+          </div>
+        ))}
+      </div>
+    </SectionWrapper>
+  )}
+
+  {hasPrices && (
+    <SectionWrapper id="arak" background="light">
+      <slot name="prices" />
+    </SectionWrapper>
+  )}
+
+  {/*
+    Caveat and exclusion in one block. Both are required fields on every service
+    entry, so this section can never quietly disappear from a page.
+  */}
+  <SectionWrapper id="mielott-foglalsz" background="white" maxWidth="narrow">
+    <SectionHeading
+      eyebrow="mielőtt foglalsz"
+      title="Amit érdemes előre tudni"
+      align="left"
+    />
+    <div class="space-y-6">
+      <p class="text-lg text-gray-600">{caveat}</p>
+      <div class="rounded-xl border border-[var(--edge)] bg-[var(--surface-card)] p-6">
+        <h3 class="text-lg font-semibold text-[var(--color-dark)] mb-2">Kinek nem ajánljuk</h3>
+        <p class="text-gray-600 m-0">{exclusion}</p>
+      </div>
+      <p class="text-sm text-gray-500 m-0">
+        Ha bizonytalan vagy, hogy alkalmas vagy-e rá, foglalj konzultációt, és megnézzük.
+        <a href="/kapcsolat/" class="text-[var(--color-primary-600)] underline">Írj vagy hívj</a>, ha előbb kérdeznél.
+      </p>
+    </div>
+  </SectionWrapper>
+
+  <slot />
+
+  <FAQ faqs={faqs} />
+
+  {/* Both halves of the internal-linking rule are rendered by the pages
+      themselves via this slot: pillar → children, child → pillar + siblings. */}
+  <slot name="related" />
+
+  <SectionWrapper id="foglalj" background="light" maxWidth="narrow" class="text-center">
+    <SectionHeading
+      title="Foglalj időpontot"
+      subtitle={`Az időpontfoglalás a Notino rendszerében fut. ${config.address.postcode} ${config.address.city}, ${config.address.street}`}
+    />
+    <Button href={bookingHref} variant="primary" size="lg" dataCta="service-page-cta" dataCtaLocation={`${ctaLocation}:section`}>
+      {config.cta.primary}
+    </Button>
+  </SectionWrapper>
+
+  <FinalCTA />
+
+  <Footer slot="footer" />
+
+  <Fragment slot="cta-overlays">
+    <StickyHeaderCTA />
+    <StickyMobileCTA />
+    <CTACard />
+  </Fragment>
+</BaseLayout>

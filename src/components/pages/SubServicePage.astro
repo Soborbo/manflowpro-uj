@@ -1,0 +1,133 @@
+---
+/**
+ * A pillar's child page: /lezeres-szortelenites/intim/ and its five siblings.
+ *
+ * All six share one skeleton (brief §4.2: "mindegyik ugyanazzal a vázzal, de
+ * saját fájdalomponttal"), so the page files themselves are three lines and
+ * everything that differs between them lives in src/content/subservices/.
+ * Six copies of this file would be six chances for the pages to drift apart,
+ * which is exactly the near-duplicate pattern the brief warns about.
+ *
+ * The price block is derived, never authored: `priceGroup` filters the laser
+ * rows in pricing.json, `cosmeticCategory` filters the cosmetic rows. So a
+ * price change in the JSON moves the table, the hero's "from" figure AND the
+ * Service offers in the JSON-LD together, and they cannot disagree.
+ */
+import ServicePageLayout from '../../layouts/ServicePageLayout.astro';
+import PriceTable from '../pricing/PriceTable.astro';
+import PriceList from '../pricing/PriceList.astro';
+import RelatedLinks from '../sections/RelatedLinks.astro';
+import type { RelatedLink } from '../sections/related-links';
+import SectionHeading from '../ui/SectionHeading.astro';
+import { config } from '../../config';
+import { routes, serviceSchema, faqSchema, trail } from '../../config/jsonld';
+import { subServiceEntry, serviceConfig, childrenOf } from '../../lib/services';
+import {
+  laserAreasForPage,
+  cosmeticByCategory,
+  formatFrom,
+  priceValidity,
+} from '../../data/pricing';
+
+interface Props {
+  slug: string;
+  /** Extra links appended to the pillar + siblings set. */
+  extraLinks?: RelatedLink[];
+  heroImage?: string;
+}
+
+const { slug, extraLinks = [], heroImage } = Astro.props;
+
+const entry = await subServiceEntry(slug);
+const data = entry.data;
+const parent = serviceConfig(data.parent);
+
+// ── Prices: whichever of the two tables this page is a slice of ──
+const laserRows = data.priceGroup ? laserAreasForPage(data.priceGroup) : [];
+const cosmeticRows = data.cosmeticCategory ? cosmeticByCategory(data.cosmeticCategory) : [];
+
+const offers = [
+  ...laserRows.map((row) => ({ name: row.area, price: row.one })),
+  ...cosmeticRows.map((row) => ({ name: row.treatment, price: row.price })),
+];
+
+// "9 000 Ft-tól" above the fold (brief §7.7), from the same rows the table below
+// renders. Never a typed-in number.
+const cheapest = offers.length > 0 ? Math.min(...offers.map((o) => o.price)) : null;
+const priceAnchor = cheapest !== null ? `${formatFrom(cheapest)}. Minden ár lent.` : undefined;
+
+const crumbs = trail.subService(parent.name, parent.slug, data.shortName, slug);
+
+const schema = serviceSchema(config, parent.slug, {
+  offers,
+  // `name` is the crumb label, and it must match the visible trail built above
+  // from the same `shortName`. `serviceName` is what the Service node is called.
+  subPage: {
+    name: data.shortName,
+    slug,
+    description: data.metaDescription,
+    serviceName: data.title,
+  },
+});
+// Invariant 11: the FAQPage carries exactly the array the page renders.
+(schema['@graph'] as unknown[]).push(faqSchema(data.faqs));
+
+// ── Internal links: up to the pillar, sideways to the siblings (brief §3) ──
+const siblings = (await childrenOf(data.parent)).filter((e) => e.id !== slug);
+
+const links: RelatedLink[] = [
+  {
+    href: routes.service(parent.slug),
+    title: parent.name,
+    description: 'Vissza a témakör fő oldalára: hogyan működik, mire számíts, teljes területlista.',
+  },
+  ...siblings.map((sib) => ({
+    href: routes.subService(data.parent, sib.id),
+    title: sib.data.shortName,
+    description: sib.data.h1,
+  })),
+  ...extraLinks,
+  {
+    href: '/arlista/',
+    title: 'Teljes árlista',
+    description: 'Minden kezelés ára egy oldalon, lézer, kozmetika és gyanta.',
+  },
+];
+---
+
+<ServicePageLayout
+  title={data.title}
+  description={data.metaDescription}
+  canonicalPath={routes.subService(data.parent, slug)}
+  schema={schema}
+  crumbs={crumbs}
+  h1={data.h1}
+  intro={data.intro}
+  sections={data.sections}
+  caveat={data.caveat}
+  exclusion={data.exclusion}
+  faqs={data.faqs}
+  priceAnchor={priceAnchor}
+  ctaLocation={slug}
+  heroImage={heroImage}
+>
+  {(laserRows.length > 0 || cosmeticRows.length > 0) && (
+    <Fragment slot="prices">
+      <SectionHeading
+        eyebrow="árak"
+        title={`${data.shortName} árak`}
+        subtitle="A több alkalmas árak már olcsóbbak, mint ugyanannyi kezelés külön megvéve."
+      />
+      <PriceTable areas={laserRows} caption={`${data.shortName} lézeres szőrtelenítés árai`} />
+      <PriceList items={cosmeticRows} />
+      <p class="mt-6 text-sm text-gray-500">{priceValidity}</p>
+    </Fragment>
+  )}
+
+  <RelatedLinks
+    slot="related"
+    heading="Hova tovább"
+    links={links}
+    background="white"
+  />
+</ServicePageLayout>

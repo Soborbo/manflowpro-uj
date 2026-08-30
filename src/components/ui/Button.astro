@@ -1,10 +1,18 @@
 ---
+import { bookingHref } from '../../config';
+
 interface Props {
   href: string;
   variant?: 'primary' | 'secondary' | 'outline';
   size?: 'sm' | 'md' | 'lg';
   fullWidth?: boolean;
   dataCta?: string;
+  /**
+   * Which page and slot this button sits in, e.g. "hero:lezeres-szortelenites".
+   * Booking happens on Notino, so the outbound click IS the conversion and this
+   * is the only way to tell which page earned it (brief §6.3).
+   */
+  dataCtaLocation?: string;
   class?: string;
 }
 
@@ -14,8 +22,21 @@ const {
   size = 'md',
   fullWidth = false,
   dataCta,
+  dataCtaLocation,
   class: className = '',
 } = Astro.props;
+
+// An off-site destination opens in a new tab, with rel="noopener" so the opened
+// page cannot reach back through window.opener. Derived from the href rather
+// than passed as a prop: every booking button points at Notino, and a prop
+// would eventually be forgotten on one of the thirty call sites.
+const isExternal = /^https?:\/\//.test(href);
+
+// `data-booking` marks THE conversion link. initBookingClickTracking() finds
+// every one of them with a single delegated listener, so a CTA added later is
+// measured without anyone remembering to wire it up. Derived from the config
+// value rather than passed in, for the same reason.
+const isBooking = href === bookingHref;
 
 const baseClasses = 'inline-flex items-center justify-center font-semibold rounded-lg transition-all duration-200 hover:scale-[1.02] hover:shadow-lg active:scale-[0.98] active:shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2';
 
@@ -36,6 +57,10 @@ const sizeClasses = {
   href={href}
   class:list={[baseClasses, variantClasses[variant], sizeClasses[size], fullWidth && 'w-full', className]}
   data-cta={dataCta}
+  data-cta-location={dataCtaLocation}
+  data-booking={isBooking ? '' : undefined}
+  target={isExternal ? '_blank' : undefined}
+  rel={isExternal ? 'noopener' : undefined}
 >
   <slot />
 </a>

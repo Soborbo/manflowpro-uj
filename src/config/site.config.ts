@@ -3,9 +3,9 @@
  * runbook step 1). The demo values double as FORMAT examples; when replacing
  * one, keep its shape:
  *
- *   contact.phone            '+441171234567'   E.164: +, country code, digits only
- *   contact.phoneDisplay     '0117 123 4567'   the pretty one humans see
- *   contact.whatsapp         '441171234567'    digits only (wa.me format)
+ *   contact.phone            '+3612000000'     E.164: +, country code, digits only
+ *   contact.phoneDisplay     '+36 1 200 0000'  the pretty one humans see
+ *   contact.whatsapp         '3612000000'      digits only (wa.me format)
  *   brand.*                  '#2563EB'         hex, 3 or 6 digits
  *   hours[].opens/closes     '08:00'           HH:mm, 24h
  *   url, seo.canonicalBase   'https://example.co.uk'   https, NO trailing slash
@@ -157,9 +157,12 @@ export const config: SiteConfigInput = {
   },
 
   // ── TRUST ───────────────────────────────────────
+  // TODO(client): the Beautyflow guest count came from the earlier wireframe,
+  // not from the 2026-08-30 price brief. Confirm the figure (or drop the row)
+  // before launch — it is the only number on the site nobody has re-verified.
   trust: [
     { name: 'Notino partner' },
-    { name: 'Beautyflow — 1500+ elégedett vendég' },
+    { name: 'A Beautyflow testvérszalonja' },
   ],
 
   // ── REVIEWS ─────────────────────────────────────
@@ -176,12 +179,19 @@ export const config: SiteConfigInput = {
   testimonials: [],
 
   // ── USPs ────────────────────────────────────────
+  // Every line here has to be true on 2026-09-14, the day the doors open.
+  // REMOVED, and why (brief §1.10, §0.1):
+  //   "5.0 Google értékelés"          — no listing, no reviews. Same reason the
+  //                                     graph emits no aggregateRating.
+  //   "Díjnyertes szalon"             — no award is named in any source.
+  //   "1500+ elégedett vendég"        — a Beautyflow number, unverified here.
+  //   "Egyszer használatos eszköz…"   — a hygiene claim no supplied source makes.
   usps: [
-    { icon: 'award',        text: 'Díjnyertes szalon · Notino partner' },
-    { icon: 'users',        text: '1500+ elégedett vendég a Beautyflow-nál' },
-    { icon: 'star',         text: '5.0 Google értékelés' },
-    { icon: 'shield-check', text: 'Egyszer használatos eszköz minden vendégnél' },
-    { icon: 'check-circle', text: 'Fix ár, rejtett költségek nélkül' },
+    { icon: 'zap',          text: 'Barber, lézer és kozmetika egy helyen' },
+    { icon: 'users',        text: 'Kizárólag férfiaknak' },
+    { icon: 'lock',         text: 'Diszkréció, magyarázkodás nélkül' },
+    { icon: 'check-circle', text: 'Minden ár kint van az árlistán' },
+    { icon: 'map-pin',      text: 'Budapest XIII., utcai parkolással' },
   ],
 
   // ── CTAs ────────────────────────────────────────
@@ -192,16 +202,26 @@ export const config: SiteConfigInput = {
     callbackButton:   'Visszahívást kérek',
     mobileCall:       'Hívás',
     mobileCalculator: 'Árlista',
-    riskReversal:     'Ingyenes konzultáció • Kötelezettség nélkül',
-    priceAnchor:      '−40% nyitási kedvezmény lézeres szőrtelenítésre',
+    // "Ingyenes konzultáció" removed: no supplied source says the consultation
+    // is free, and a price promise nobody made is the worst kind to inherit.
+    riskReversal:     'Időpontfoglalás online, pár kattintás',
+    // The old anchor read "−40% nyitási kedvezmény". No sheet supports a 40%
+    // discount, and brief §1.2/§10 bar percentages from the site outright, so
+    // the anchor is a real "from" price instead. Service pages override it with
+    // their OWN cheapest row, derived from pricing.json (see Hero priceAnchor).
+    priceAnchor:      'Lézeres szőrtelenítés 7 000 Ft-tól. Minden ár kint van.',
   },
 
   // ── SERVICES ────────────────────────────────────
+  // Slugs ARE the URLs (brief §3): pillar pages sit at the root, not under
+  // /services/. Each shortDescription names the PROBLEM, not the treatment
+  // (brief §4.1.3) — these render as the homepage's four service cards.
   services: [
-    { name: 'Lézeres szőrtelenítés', slug: 'lezeres-szortelenites', shortDescription: 'Fájdalommentes, tartós megoldás minden testrészre — orvosi lézerrel.', serviceType: 'Laser Hair Removal', icon: 'zap',    featured: true },
-    { name: 'Wax szőrtelenítés',     slug: 'wax-szortelenites',     shortDescription: 'Gyors, precíz szőrtelenítés arcra és testre, azonnali eredménnyel.', serviceType: 'Waxing',            icon: 'refresh', featured: true },
-    { name: 'Kozmetika',             slug: 'kozmetika',             shortDescription: 'Arctisztítás, bőrmegújítás és problémás bőr kezelése, férfibőrre szabva.', serviceType: 'Facial Treatment', icon: 'smile',  featured: true },
-    { name: 'Barber',                slug: 'barber',                shortDescription: 'Klasszikus és modern hajvágás, szakállformázás szakértő borbélyoktól.', serviceType: 'Barber Service',    icon: 'wrench', featured: true },
+    { name: 'Lézeres szőrtelenítés', slug: 'lezeres-szortelenites', shortDescription: 'A hát, amit egyedül nem érsz el. A tarkó, ami két nappal a hajvágás után már megint szúr.', serviceType: 'Laser Hair Removal', icon: 'zap',    featured: true },
+    { name: 'Tetoválás-eltávolítás', slug: 'tetovalas-eltavolitas', shortDescription: 'Van egy tetoválás, amit ma már nem vállalnál. Halványítható, és van, ami eltüntethető.',   serviceType: 'Tattoo Removal',     icon: 'refresh', featured: true },
+    { name: 'Férfi kozmetika',       slug: 'ferfi-kozmetika',       shortDescription: 'Pattanás, mitesszer, pigmentfolt. Nem arcpakolás, nem wellness, hanem bőrprobléma-kezelés.', serviceType: 'Facial Treatment',  icon: 'smile',  featured: true },
+    { name: 'Barbershop',            slug: 'barbershop',            shortDescription: 'Hajvágás és szakáll ott, ahol a tarkód lézerezése is elfér ugyanabban az időpontban.',      serviceType: 'Barber Service',     icon: 'wrench', featured: true },
+    { name: 'Gyantázás',             slug: 'gyantazas',             shortDescription: 'Ha most kell sima bőr, nem hat kezelés múlva. Egy nyaralás vagy egy verseny előtt.',         serviceType: 'Waxing',             icon: 'clock',  featured: false },
   ],
 
   // ── AREAS ───────────────────────────────────────

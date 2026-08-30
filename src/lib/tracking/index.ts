@@ -25,13 +25,16 @@ export {
   trackAttributionSkipped,
   trackPhoneClick,
   trackCallbackClick,
+  trackBookingClick,
+  trackNewsletterSignup,
   initPhoneClickTracking,
+  initBookingClickTracking,
   initFormAbandonTracking,
   initScrollTracking,
 } from './events';
 export { initAttribution, getFirstTouch, getLastTouch } from './persistence';
 
-import { initPhoneClickTracking, initScrollTracking } from './events';
+import { initPhoneClickTracking, initScrollTracking, initBookingClickTracking } from './events';
 import { getFirstTouch, getLastTouch, initAttribution } from './persistence';
 import { initWebVitals } from '../errors/web-vitals';
 
@@ -61,10 +64,14 @@ let _started = false;
  *
  * In order:
  *   1. `window.dataLayer` exists before anything can push to it.
- *   2. Landing-page attribution is captured into sessionStorage — this must
+ *   2. Landing-page attribution is captured — first touch into localStorage so
+ *      a click id survives the visitor leaving for the booking system and
+ *      coming back days later, last touch into sessionStorage. This must
  *      happen on the page the ad clicked, not on the form page.
  *   3. Scroll-depth listener (consent checked per event, not here).
- *   4. Web Vitals observers, reporting poor CWV through the error pipeline.
+ *   4. Booking-link listener — the primary conversion on this site is an
+ *      outbound click, so this is not optional decoration.
+ *   5. Web Vitals observers, reporting poor CWV through the error pipeline.
  *
  * Nothing here is consent-gated at init: the gate lives at emit time so a
  * visitor who accepts the banner later is still measured. Idempotent — safe
@@ -78,6 +85,7 @@ export function initSiteTracking(): void {
   initAttribution();
   initScrollTracking();
   initPhoneClickTracking();
+  initBookingClickTracking();
   initWebVitals();
 }
 

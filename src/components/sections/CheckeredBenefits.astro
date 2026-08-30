@@ -8,8 +8,14 @@ import { config, bookingHref } from '../../config';
 interface BenefitItem {
   title: string;
   description: string;
-  image: string;
-  imageAlt: string;
+  /**
+   * Optional. The salon opens 2026-09-14 and has no photography of its own yet
+   * (brief §1.10), and inventing a picture of a room that does not exist is not
+   * on the table. A benefit with no image renders as a text card instead of
+   * pulling a 404 into the layout.
+   */
+  image?: string;
+  imageAlt?: string;
 }
 
 interface Props {
@@ -29,7 +35,26 @@ const { heading, items } = Astro.props;
     {items.map((item, i) => {
       const isReversed = i % 2 !== 0;
       // src/assets master → responsive Picture; no master → raw public <img>.
-      const master = assetImage(item.image);
+      const master = item.image ? assetImage(item.image) : null;
+      const isLast = i === items.length - 1;
+
+      // No photo for this benefit: one full-width text row, same rhythm as the
+      // split rows above and below it.
+      if (!item.image) {
+        return (
+          <div class="p-8 lg:p-12 border-b border-[var(--edge)] last:border-0">
+            <h3 class="text-xl sm:text-2xl font-bold text-[var(--color-dark)] mb-4">{item.title}</h3>
+            <p class="text-gray-600 leading-relaxed max-w-2xl">{item.description}</p>
+            {((i + 1) % 2 === 0 || isLast) && (
+              <div class="mt-6">
+                <Button href={bookingHref} variant="primary" size="md" dataCta="checkered-cta">
+                  {config.cta.primary}
+                </Button>
+              </div>
+            )}
+          </div>
+        );
+      }
 
       return (
         <div class="grid lg:grid-cols-2">
@@ -41,7 +66,7 @@ const { heading, items } = Astro.props;
             {master ? (
               <Picture
                 src={master}
-                alt={item.imageAlt}
+                alt={item.imageAlt || item.title}
                 pattern="HALF"
                 noAspectRatio={true}
                 class="w-full h-full aspect-[4/3]"
@@ -49,7 +74,7 @@ const { heading, items } = Astro.props;
             ) : (
               <img
                 src={item.image}
-                alt={item.imageAlt}
+                alt={item.imageAlt || item.title}
                 width="800"
                 height="600"
                 loading="lazy"

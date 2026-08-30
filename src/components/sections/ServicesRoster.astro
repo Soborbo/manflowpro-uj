@@ -1,5 +1,6 @@
 ---
 import { config } from '../../config';
+import { routes } from '../../config/jsonld';
 import { t } from '../../i18n/utils';
 import SectionWrapper from '../ui/SectionWrapper.astro';
 import CardImage from '../images/CardImage.astro';
@@ -15,7 +16,7 @@ import { assetImage } from '../../lib/asset-images';
       const master = assetImage(`/images/services/${service.slug}.jpg`);
       return (
       <a
-        href={`/services/${service.slug}/`}
+        href={routes.service(service.slug)}
         class="group block bg-[var(--surface-card)] rounded-xl border border-gray-200 overflow-hidden hover:shadow-lg hover:-translate-y-1 transition-all duration-200"
       >
         <div class="aspect-[16/10] bg-[var(--color-light)] flex items-center justify-center">

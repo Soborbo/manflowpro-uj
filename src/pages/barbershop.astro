@@ -1,0 +1,23 @@
+---
+/**
+ * Barbershop. A thin page on purpose (brief §4.6): no barber is contracted, no
+ * prices are agreed, and no photos of the room exist. It promises nobody by
+ * name and quotes no figure. What it does carry is the cross-link to
+ * /lezeres-szortelenites/nyak-tarko/, which links back — that pair is the
+ * cross-sell the whole salon layout is built around.
+ */
+import PillarPage from '../components/pages/PillarPage.astro';
+import type { RelatedLink } from '../components/sections/related-links';
+
+export const prerender = true;
+
+const extraLinks: RelatedLink[] = [
+  {
+    href: '/lezeres-szortelenites/nyak-tarko/',
+    title: 'Tarkó, nyak, szakállkontúr',
+    description: 'A legolcsóbb belépő a lézerbe, és az, amit a barber vesz észre először.',
+  },
+];
+---
+
+<PillarPage slug="barbershop" extraLinks={extraLinks} />

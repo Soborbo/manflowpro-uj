@@ -198,12 +198,22 @@ const schema = calculatorSchema(config, {
 });
 // Same array the BreadcrumbList inside `schema` is built from.
 const crumbs = trail.page(t('quote.heading'), quoteSlug);
+
+/**
+ * This funnel is UNPUBLISHED while bookings run through an external system
+ * (brief §10 puts the salon's own calendar on hold). The route still builds so
+ * the e2e funnel contract has something to run against, but the page carries
+ * the template's demo pricing copy and must not be indexed. astro.config.mjs
+ * drops it from the sitemap on the same condition, so the two cannot disagree.
+ */
+const NOINDEX_WHILE_UNPUBLISHED = config.contact.bookingUrl ? 'noindex,nofollow' : undefined;
 ---
 
 <BaseLayout
   title={t('quote.title')}
   description={t('quote.description')}
   canonicalPath={config.forms.quotePath}
+  robots={NOINDEX_WHILE_UNPUBLISHED}
   schema={schema}
   isContactPage={true}
 >

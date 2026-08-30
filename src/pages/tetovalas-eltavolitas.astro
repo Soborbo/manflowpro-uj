@@ -1,0 +1,25 @@
+---
+/**
+ * Tattoo removal. No price block at all, deliberately.
+ *
+ * Brief §1.8: no sheet exists for this service. The page is built and useful
+ * without one ("áraink konzultáció után"), and `offers` is empty so the
+ * JSON-LD Service carries no price node either. A placeholder number here
+ * would be the single most damaging invented fact on the site: it is the
+ * service with the most existing organic demand.
+ */
+import PillarPage from '../components/pages/PillarPage.astro';
+import type { RelatedLink } from '../components/sections/related-links';
+
+export const prerender = true;
+
+const extraLinks: RelatedLink[] = [
+  {
+    href: '/gyantazas/',
+    title: 'Gyantázás',
+    description: 'Tetovált bőrön a gyanta működik, a szőrtelenítő lézer nem.',
+  },
+];
+---
+
+<PillarPage slug="tetovalas-eltavolitas" extraLinks={extraLinks} />

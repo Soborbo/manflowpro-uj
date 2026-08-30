@@ -1,11 +1,14 @@
 ---
 /**
- * /arlista/ — the full price list.
+ * /arlista/ — every price on the site, on one page (brief §4.7).
  *
- * The three tables live here in full; each service page renders exactly one of
- * them, filtered. The comparison table sits ABOVE the prices on purpose: the
- * brief's whole argument is that a cheap quote hides what it leaves out, and a
- * visitor who reads the numbers first has already anchored on price alone.
+ * Order is deliberate: laser first (it is what people come for and what the
+ * packages are built from), then the packages, then cosmetics, then wax. The
+ * validity date and the right-to-change line sit at the top rather than in the
+ * footer, because brief §8 makes them part of the price claim, not a footnote.
+ *
+ * Everything here reads pricing.json. There is not a single typed-in figure on
+ * this page, which is the whole reason the JSON exists.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/navigation/Header.astro';
@@ -16,42 +19,154 @@ import CTACard from '../components/cta/CTACard.astro';
 import Breadcrumbs from '../components/navigation/Breadcrumbs.astro';
 import Hero from '../components/sections/Hero.astro';
 import UspStrip from '../components/sections/UspStrip.astro';
-import ComparisonTable from '../components/sections/ComparisonTable.astro';
-import PriceTables from '../components/sections/PriceTables.astro';
-import HowItWorks from '../components/sections/HowItWorks.astro';
-import { trail } from '../config/jsonld';
+import FinalCTA from '../components/sections/FinalCTA.astro';
+import SectionWrapper from '../components/ui/SectionWrapper.astro';
+import SectionHeading from '../components/ui/SectionHeading.astro';
+import PriceTable from '../components/pricing/PriceTable.astro';
+import PriceList from '../components/pricing/PriceList.astro';
+import PackageCard from '../components/pricing/PackageCard.astro';
+import RelatedLinks from '../components/sections/RelatedLinks.astro';
+import { config } from '../config';
+import { trail, breadcrumbSchema } from '../config/jsonld';
+import {
+  laserAreas, packagesByTier, cosmeticByCategory, extras,
+  waxByGroup, waxGroups, laserEntryPrice, formatFrom, priceValidity,
+} from '../data/pricing';
 
 export const prerender = true;
 
+const cosmeticGroups = [
+  { key: 'last-minute',   label: 'Fontos esemény előtt' },
+  { key: 'problemas-bor', label: 'Problémás bőrre' },
+  { key: 'hamlaszto',     label: 'Hámlasztó kezelés' },
+].map((g) => ({ ...g, items: cosmeticByCategory(g.key) }));
+
 const crumbs = trail.page('Árlista', 'arlista');
+const schema = {
+  '@context': 'https://schema.org',
+  '@graph': [breadcrumbSchema(config, crumbs)],
+};
 ---
 
 <BaseLayout
   title="Árlista"
-  description="A MANFLOW teljes árlistája: lézeres szőrtelenítés alkalomszám szerint, wax szőrtelenítés és kozmetikai kezelések. Fix árak, rejtett költségek nélkül."
+  description="A MANFLOW teljes árlistája: lézeres szőrtelenítés területenként és alkalomszám szerint, csomagok, férfi kozmetika és gyantázás. Minden ár egy oldalon."
   canonicalPath="/arlista/"
+  schema={schema}
 >
   <Header slot="header" />
 
   <Hero
     headline="árlista"
-    title="Átlátható árazás, rejtett költségek nélkül."
-    description="Minden ár előre látható. Az alkalomtervet az ingyenes konzultáción állítjuk fel — nem menet közben derül ki, mennyibe kerül."
+    title="Minden ár egy oldalon"
+    description="Nem kell megkérdezned, mennyibe kerül. Itt van az összes kezelés ára, területenként és alkalomszám szerint. Ami nincs kint, arra még nincs elfogadott árunk, és inkább nem írunk oda semmit."
     showReviews={false}
+    priceAnchor={`${formatFrom(laserEntryPrice)}. A teljes lista lent.`}
+    secondaryHref="/lezeres-szortelenites/"
+    secondaryLabel="Hogyan működik a lézer"
+    ctaLocation="arlista"
   />
+
   <UspStrip />
   <Breadcrumbs crumbs={crumbs} />
 
-  <ComparisonTable />
+  <SectionWrapper id="ervenyesseg" background="white" maxWidth="narrow" padding="sm">
+    <p class="text-sm text-gray-500 m-0">{priceValidity}</p>
+  </SectionWrapper>
 
-  <PriceTables table="laser" id="lezeres" background="white" />
-  <PriceTables table="wax" id="wax" background="light" />
-  <PriceTables table="cosmetic" id="kozmetika" background="white" />
+  <SectionWrapper id="lezer" background="white">
+    <SectionHeading
+      eyebrow="lézeres szőrtelenítés"
+      title="Területenkénti árak"
+      subtitle="A több alkalmas árak már olcsóbbak, mint ugyanannyi kezelés külön megvéve."
+    />
+    <PriceTable areas={laserAreas} caption="Lézeres szőrtelenítés árai területenként és alkalomszám szerint" />
+  </SectionWrapper>
 
-  {/* No FinalCTA after this one: both sections render on the wine ground and
-      close with the same booking button, so stacking them merged into a single
-      oversized red block with the CTA repeated twice inside it. */}
-  <HowItWorks />
+  <SectionWrapper id="csomagok" background="light">
+    <SectionHeading
+      eyebrow="csomagok"
+      title="Több terület egyben"
+      subtitle="Egy időpont, egy előkészítés, több terület. Olcsóbb, mint egyenként."
+    />
+    <div class="space-y-10">
+      {packagesByTier().map((group) => (
+        <div>
+          <h3 class="text-lg font-semibold uppercase tracking-widest text-[var(--color-dark)] opacity-70 mb-4">{group.tier}</h3>
+          <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {group.items.map((pkg) => <PackageCard pkg={pkg} />)}
+          </div>
+        </div>
+      ))}
+    </div>
+  </SectionWrapper>
+
+  <SectionWrapper id="kozmetika" background="white">
+    <SectionHeading
+      eyebrow="férfi kozmetika"
+      title="Kezelések, idővel és árral"
+      subtitle="Minden tételnél ki van írva, meddig tart."
+    />
+    <div class="space-y-10">
+      {cosmeticGroups.map((group) => <PriceList items={group.items} heading={group.label} />)}
+
+      <div class="rounded-xl border border-[var(--edge)] bg-[var(--surface-card)] p-6">
+        <h3 class="text-lg font-semibold text-[var(--color-dark)] mb-2">Extrák</h3>
+        <p class="text-sm text-gray-600 mb-4">
+          Csak meglévő kezelés mellé kérhetők, önmagukban nem foglalhatók.
+          A foglaláskor írd be a megjegyzés mezőbe, melyiket szeretnéd.
+        </p>
+        <PriceList items={extras} />
+      </div>
+    </div>
+  </SectionWrapper>
+
+  <SectionWrapper id="gyanta" background="light">
+    <SectionHeading
+      eyebrow="gyantázás"
+      title="Wax szőrtelenítés"
+      subtitle="Ha most kell sima bőr, vagy ha világos a szőrzeted és a lézer nem fog rajta."
+    />
+    <div class="space-y-10">
+      {waxGroups.map((group) => <PriceList items={waxByGroup(group)} heading={group} />)}
+    </div>
+  </SectionWrapper>
+
+  {/*
+    Tattoo removal and barber have no sheet yet (brief §1.8). Saying so on the
+    price list is better than leaving a visitor to conclude we do not offer them.
+  */}
+  <SectionWrapper id="arajanlat" background="white" maxWidth="narrow">
+    <SectionHeading eyebrow="egyedi árajánlat" title="Amire nincs listaár" align="left" />
+    <div class="space-y-4 text-lg text-gray-600">
+      <p>
+        <strong class="text-[var(--color-dark)]">Tetoválás-eltávolítás.</strong>
+        Nincs két egyforma tetoválás: a méret, a szín, a festék és a kor együtt dönti el az árat és az
+        alkalomszámot. Ezért felmérés után mondunk konkrét számot.
+        <a href="/tetovalas-eltavolitas/" class="text-[var(--color-primary-600)] underline">Erről itt olvashatsz bővebben.</a>
+      </p>
+      <p>
+        <strong class="text-[var(--color-dark)]">Barber.</strong>
+        A barber árlista még nincs véglegesítve, ezért nem írunk ide számot. Amint megvan, felkerül ide.
+        <a href="/barbershop/" class="text-[var(--color-primary-600)] underline">A részleg állásáról itt írunk.</a>
+      </p>
+    </div>
+  </SectionWrapper>
+
+  <RelatedLinks
+    heading="Melyik kezelés való neked"
+    background="light"
+    links={[
+      { href: '/lezeres-szortelenites/', title: 'Lézeres szőrtelenítés', description: 'Hogyan működik, mennyire fáj, hogyan készülj, és kinek nem való.' },
+      { href: '/csomagok/', title: 'Csomagok', description: 'Több terület egyben, olcsóbban, mint egyenként.' },
+      { href: '/ferfi-kozmetika/', title: 'Férfi kozmetika', description: 'Pattanás, mitesszer, pigmentfolt. Arcra és hátra egyaránt.' },
+      { href: '/gyantazas/', title: 'Gyantázás', description: 'Azonnali eredmény, ha nem akarsz sorozatba kezdeni.' },
+      { href: '/tetovalas-eltavolitas/', title: 'Tetoválás-eltávolítás', description: 'Halványítás fedő-tetováláshoz vagy teljes eltávolítás.' },
+      { href: '/kapcsolat/', title: 'Kapcsolat', description: 'Cím, megközelítés, parkolás és nyitvatartás.' },
+    ]}
+  />
+
+  <FinalCTA />
 
   <Footer slot="footer" />
 

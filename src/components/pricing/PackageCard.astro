@@ -1,0 +1,76 @@
+---
+/**
+ * One laser package: name, what is in it, the price, and the previous price.
+ *
+ * TWO THINGS THIS COMPONENT DELIBERATELY WITHHOLDS.
+ *
+ * 1. The percentage. The sheets print "-20%" on every package; the arithmetic
+ *    says 16.3-18.3% on five of the six that carry it (brief §1.2). A struck
+ *    price next to a percentage that does not match the two numbers beside it
+ *    is the part a Hungarian consumer-protection complaint would actually bite
+ *    on, so `showDiscountBadge` defaults to false. It is a prop rather than a
+ *    deletion because the day the owner aligns the prices, one prop turns it
+ *    back on and the maths is already here.
+ *
+ * 2. The struck price, when the site's own laser table contradicts it. INTIMATE
+ *    is struck from 30.000 Ft while the same area is 24.000 Ft one page away
+ *    (§1.5); ALPHA is struck from 104.000 Ft while the same areas add up to
+ *    96.000 Ft using the mellkas+has combination the table sells (§1.6). Those
+ *    rows carry `listPriceDisputed` in pricing.json and render a single price.
+ *    Publishing a "previous price" that the same site disproves is worse than
+ *    publishing no previous price, and the fix is a flag in the data, not code.
+ */
+import { formatHuf, type LaserPackage } from '../../data/pricing';
+
+interface Props {
+  pkg: LaserPackage;
+  /** Brief §1.2: stays off until the printed percentage matches the prices. */
+  showDiscountBadge?: boolean;
+  class?: string;
+}
+
+const { pkg, showDiscountBadge = false, class: className = '' } = Astro.props;
+
+// A struck price is a factual claim about a previous price. Show it only where
+// nothing else on the site contradicts it.
+const showListPrice = !pkg.listPriceDisputed && pkg.listPrice > pkg.price;
+
+const discountPercent = showListPrice
+  ? Math.round((1 - pkg.price / pkg.listPrice) * 100)
+  : null;
+
+const contents = pkg.contents.join(' + ');
+---
+
+<article
+  class:list={[
+    'flex flex-col h-full rounded-xl border p-6',
+    pkg.featured
+      ? 'border-[var(--color-primary-600)] bg-[var(--surface-card)]'
+      : 'border-[var(--edge)] bg-[var(--surface-card)]',
+    className,
+  ]}
+>
+  <div class="flex items-start justify-between gap-3 mb-1">
+    <h3 class="text-xl font-bold tracking-wide text-[var(--color-dark)]">{pkg.name}</h3>
+    {showDiscountBadge && discountPercent !== null && (
+      <span class="shrink-0 rounded-full bg-[var(--color-primary-600)] px-3 py-1 text-xs font-semibold text-white">
+        −{discountPercent}%
+      </span>
+    )}
+  </div>
+
+  <p class="text-xs uppercase tracking-widest opacity-60 mb-4">{pkg.tier}</p>
+
+  <p class="text-[var(--color-dark)] opacity-90 mb-6 grow">
+    {contents}
+    {pkg.bonus && <span class="block mt-1 text-sm text-[var(--color-primary-600)] font-medium">+ {pkg.bonus}</span>}
+  </p>
+
+  <p class="flex items-baseline gap-3 m-0">
+    <span class="text-2xl font-bold tabular-nums text-[var(--color-dark)]">{formatHuf(pkg.price)}</span>
+    {showListPrice && (
+      <span class="text-base line-through tabular-nums opacity-50">{formatHuf(pkg.listPrice)}</span>
+    )}
+  </p>
+</article>

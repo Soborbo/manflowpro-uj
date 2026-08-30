@@ -1,0 +1,46 @@
+---
+/**
+ * Wax. The entry product, and the page the laser pillar sends people to when
+ * the laser is the wrong answer (light or grey hair, tattooed skin, a deadline
+ * this week).
+ *
+ * The sheet's "-50% kedvezmény tetovált terület esetén, ha csak az egyik
+ * végtag érintett" line is NOT rendered anywhere: brief §4.5 and §10 both say
+ * it stays off the site until someone can explain what it means. It is in
+ * TODO.md, not in pricing.json, so it cannot leak onto a page by accident.
+ */
+import PillarPage from '../components/pages/PillarPage.astro';
+import type { RelatedLink } from '../components/sections/related-links';
+import PriceList from '../components/pricing/PriceList.astro';
+import SectionHeading from '../components/ui/SectionHeading.astro';
+import { waxItems, waxByGroup, waxGroups, waxEntryPrice, formatFrom, priceValidity } from '../data/pricing';
+
+export const prerender = true;
+
+const offers = waxItems.map((row) => ({ name: row.treatment, price: row.price }));
+const extraLinks: RelatedLink[] = [
+  {
+    href: '/lezeres-szortelenites/',
+    title: 'Lézeres szőrtelenítés',
+    description: 'Ha nem évente újra szeretnéd csinálni, hanem csökkenteni azt, ami ott van.',
+  },
+];
+---
+
+<PillarPage
+  slug="gyantazas"
+  offers={offers}
+  priceAnchor={`${formatFrom(waxEntryPrice)}. Teljes lista lent.`}
+  extraLinks={extraLinks}
+  heroImage="/images/services/wax-szortelenites.jpg"
+>
+  <Fragment slot="prices">
+    <SectionHeading eyebrow="árak" title="Gyantázás árak" subtitle="Arcra és testre, területenként." />
+    <div class="space-y-10">
+      {waxGroups.map((group) => (
+        <PriceList items={waxByGroup(group)} heading={group} />
+      ))}
+    </div>
+    <p class="mt-6 text-sm text-gray-500">{priceValidity}</p>
+  </Fragment>
+</PillarPage>

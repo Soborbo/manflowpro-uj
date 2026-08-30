@@ -1,14 +1,19 @@
 ---
 import { config, bookingHref } from '../../config';
 import { t } from '../../i18n/utils';
+import { routes } from '../../config/jsonld';
 
+// There is no /services/ index any more: the pillar pages sit at the root
+// (brief §3), and the service column below lists them all.
 const quickLinks = [
   { href: '/', label: t('nav.home') },
-  { href: '/about/', label: t('nav.about') },
-  { href: '/services/', label: t('nav.services') },
-  { href: bookingHref, label: t('nav.quote') },
-  { href: '/contact/', label: t('nav.contact') },
+  { href: '/arlista/', label: 'Árlista' },
+  { href: '/csomagok/', label: 'Csomagok' },
+  { href: routes.about(), label: t('nav.about') },
+  { href: routes.contact(), label: t('nav.contact') },
+  { href: '/gyik/', label: 'GYIK' },
   { href: '/blog/', label: t('nav.blog') },
+  { href: bookingHref, label: t('nav.quote') },
 ];
 
 const socialIcons: Record<string, string> = {
@@ -68,7 +73,7 @@ const socialIcons: Record<string, string> = {
         <ul class="space-y-2">
           {config.services.map(service => (
             <li>
-              <a href={`/services/${service.slug}/`} class="text-sm text-gray-400 hover:text-white transition-colors">{service.name}</a>
+              <a href={routes.service(service.slug)} class="text-sm text-gray-400 hover:text-white transition-colors">{service.name}</a>
             </li>
           ))}
         </ul>

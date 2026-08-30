@@ -13,6 +13,21 @@ interface Props {
   heroImage?: string;
   heroAlt?: string;
   showReviews?: boolean;
+  /**
+   * The "from" price above the fold (brief §7.7). Passed per page and derived
+   * from pricing.json, so the figure in the hero is the same number the price
+   * table further down actually charges.
+   */
+  priceAnchor?: string;
+  /**
+   * Replaces the phone link as the second button. The homepage and the service
+   * pages send it to the price list ("Nézd meg az árakat", brief §4.1); pages
+   * that omit it keep the phone number.
+   */
+  secondaryHref?: string;
+  secondaryLabel?: string;
+  /** Slot id for booking_click attribution, e.g. "hero:intim". */
+  ctaLocation?: string;
   /** CSS object-position for the hero crop. Default biases toward the face. */
   objectPosition?: string;
 }
@@ -24,6 +39,10 @@ const {
   heroImage = '/images/hero-main.jpg',
   heroAlt = `${config.name} — ${config.address.city}`,
   showReviews = true,
+  priceAnchor = config.cta.priceAnchor,
+  secondaryHref,
+  secondaryLabel,
+  ctaLocation = 'hero',
   // Every hero here is a PORTRAIT, and object-cover crops from the centre by
   // default — which on a tall photo in a 4/3 box takes the top off the head.
   // Biasing the crop upward keeps the face in frame at every breakpoint. Pass
@@ -51,22 +70,29 @@ const heroMaster = assetImage(heroImage);
         </h1>
         <p class="text-lg text-gray-600 mb-6 max-w-lg">{description}</p>
 
-        {config.cta.priceAnchor && (
+        {priceAnchor && (
           <p class="text-base font-semibold text-[var(--color-dark)] mb-4">
-            {config.cta.priceAnchor}
+            {priceAnchor}
           </p>
         )}
 
         <div class="flex flex-col sm:flex-row gap-3 mb-2">
-          <Button href={bookingHref} variant="primary" size="lg" dataCta="hero-primary">
+          <Button href={bookingHref} variant="primary" size="lg" dataCta="hero-primary" dataCtaLocation={`${ctaLocation}:primary`}>
             {config.cta.primary}
           </Button>
-          {/* Desktop shows the NUMBER (a tel: click is a dead end there — the
-              number itself is the call to action); mobile keeps the verb. */}
-          <Button href={`tel:${config.contact.phone}`} variant="outline" size="lg" dataCta="hero-secondary">
-            <span class="sm:hidden">{config.cta.secondary}</span>
-            <span class="hidden sm:inline">{config.contact.phoneDisplay}</span>
-          </Button>
+
+          {secondaryHref ? (
+            <Button href={secondaryHref} variant="outline" size="lg" dataCta="hero-secondary" dataCtaLocation={`${ctaLocation}:secondary`}>
+              {secondaryLabel || config.cta.calculator}
+            </Button>
+          ) : (
+            /* Desktop shows the NUMBER (a tel: click is a dead end there — the
+               number itself is the call to action); mobile keeps the verb. */
+            <Button href={`tel:${config.contact.phone}`} variant="outline" size="lg" dataCta="hero-secondary" dataCtaLocation={`${ctaLocation}:phone`}>
+              <span class="sm:hidden">{config.cta.secondary}</span>
+              <span class="hidden sm:inline">{config.contact.phoneDisplay}</span>
+            </Button>
+          )}
         </div>
 
         {/* Risk reversal under the highest-traffic CTA on the site — the same
