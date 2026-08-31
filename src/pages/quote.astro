@@ -773,7 +773,7 @@ const NOINDEX_WHILE_UNPUBLISHED = config.contact.bookingUrl ? 'noindex,nofollow'
     });
     const helpCallback = document.querySelector<HTMLAnchorElement>('[data-cta="calc-help-callback"]');
     helpCallback?.addEventListener('click', () => {
-      trackCallbackClick(helpCallback.getAttribute('href') || '/contact/');
+      trackCallbackClick(helpCallback.getAttribute('href') || '/kapcsolat/');
     });
 
     // state.ts restores a mid-funnel visit silently for 7 days; without this

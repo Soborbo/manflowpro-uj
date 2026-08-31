@@ -203,7 +203,7 @@ export const config: SiteConfigInput = {
     calculator:       'Árlista megtekintése',
     callbackButton:   'Visszahívást kérek',
     mobileCall:       'Hívás',
-    mobileCalculator: 'Árlista',
+    mobileCalculator: 'Foglalás',
     // "Ingyenes konzultáció" removed: no supplied source says the consultation
     // is free, and a price promise nobody made is the worst kind to inherit.
     riskReversal:     'Időpontfoglalás online, pár kattintás',
