@@ -1,0 +1,15 @@
+---
+import SubServicePage from '../../components/pages/SubServicePage.astro';
+import type { RelatedLink } from '../../components/sections/related-links';
+export const prerender = true;
+
+const extraLinks: RelatedLink[] = [
+  {
+    href: '/barbershop/',
+    title: 'Barbershop',
+    description: 'A hajvágás és a tarkó lézerezése ugyanabban az időpontban, ugyanabban a szalonban.',
+  },
+];
+---
+
+<SubServicePage slug="nyak-tarko" extraLinks={extraLinks} />

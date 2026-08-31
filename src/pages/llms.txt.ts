@@ -6,6 +6,7 @@
  */
 import type { APIRoute } from 'astro';
 import { config } from '../config';
+import { routes } from '../config/jsonld';
 import { t } from '../i18n/utils';
 
 export const prerender = true;
@@ -17,7 +18,7 @@ export const GET: APIRoute = () => {
     `> ${config.description}`,
     '',
     `## ${t('nav.services')}`,
-    ...config.services.map(s => `- ${s.name}: /services/${s.slug}/`),
+    ...config.services.map(s => `- ${s.name}: ${routes.service(s.slug)}`),
     '',
     `## ${t('nav.areas')}`,
     ...config.areas.map(a => `- ${a.name}: /areas/${a.slug}/`),
@@ -26,16 +27,16 @@ export const GET: APIRoute = () => {
     `- ${t('emails.adminLabels.phone')}: ${config.contact.phoneDisplay}`,
     `- ${t('emails.adminLabels.email')}: ${config.contact.email}`,
     `- ${config.address.street}, ${config.address.city}, ${config.address.postcode}`,
-    `- ${t('nav.quote')}: ${config.forms.quotePath}`,
+    `- ${t('nav.quote')}: ${config.contact.bookingUrl ?? config.forms.quotePath}`,
     '',
     '## Key pages',
     `- ${t('nav.home')}: /`,
-    `- ${t('nav.quote')}: ${config.forms.quotePath}`,
-    `- ${t('nav.about')}: /about/`,
-    `- ${t('nav.services')}: /services/`,
-    `- ${t('nav.areas')}: /areas/`,
-    `- ${t('nav.blog')}: /blog/`,
-    `- ${t('nav.contact')}: /contact/`,
+    '- Árlista: /arlista/',
+    '- Csomagok: /csomagok/',
+    `- ${t('nav.about')}: ${routes.about()}`,
+    `- ${t('nav.areas')}: ${routes.areas()}`,
+    `- ${t('nav.blog')}: ${routes.blog()}`,
+    `- ${t('nav.contact')}: ${routes.contact()}`,
     '',
   ];
 

@@ -1,0 +1,53 @@
+---
+/**
+ * The internal-linking block, and the only one on the site.
+ *
+ * Brief §3 sets the rule: every child page links back to its pillar, every
+ * pillar links down to all its children, every service page links to the price
+ * list and the booking, and /lezeres-szortelenites/nyak-tarko/ and
+ * /barbershop/ link to each other (that cross-link IS the cross-sell — the
+ * barber's customer is the one who walks over to the laser).
+ *
+ * Keeping it in one component means the rule is auditable: grep for the
+ * component name and every edge in the internal link graph is on screen.
+ */
+import SectionWrapper from '../ui/SectionWrapper.astro';
+import SectionHeading from '../ui/SectionHeading.astro';
+import type { RelatedLink } from './related-links';
+
+interface Props {
+  heading?: string;
+  subtitle?: string;
+  links: RelatedLink[];
+  id?: string;
+  background?: 'white' | 'light';
+}
+
+const {
+  heading = 'Kapcsolódó oldalak',
+  subtitle,
+  links,
+  id = 'kapcsolodo',
+  background = 'white',
+} = Astro.props;
+---
+
+{links.length > 0 && (
+  <SectionWrapper id={id} background={background}>
+    <SectionHeading title={heading} subtitle={subtitle} />
+
+    <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 list-none p-0 m-0">
+      {links.map((link) => (
+        <li>
+          <a
+            href={link.href}
+            class="flex h-full flex-col rounded-xl border border-[var(--edge)] bg-[var(--surface-card)] p-6 transition-colors hover:border-[var(--color-primary-600)]"
+          >
+            <span class="text-lg font-semibold text-[var(--color-dark)] mb-2">{link.title}</span>
+            <span class="text-sm text-gray-600">{link.description}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </SectionWrapper>
+)}

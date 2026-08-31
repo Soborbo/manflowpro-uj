@@ -1,0 +1,92 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/navigation/Header.astro';
+import Footer from '../components/navigation/Footer.astro';
+import StickyHeaderCTA from '../components/cta/StickyHeaderCTA.astro';
+import StickyMobileCTA from '../components/cta/StickyMobileCTA.astro';
+import CTACard from '../components/cta/CTACard.astro';
+import Hero from '../components/sections/Hero.astro';
+import UspStrip from '../components/sections/UspStrip.astro';
+import OriginStory from '../components/sections/OriginStory.astro';
+import MissionValues from '../components/sections/MissionValues.astro';
+import SectionWrapper from '../components/ui/SectionWrapper.astro';
+import TeamGrid from '../components/sections/TeamGrid.astro';
+import Credentials from '../components/sections/Credentials.astro';
+import Testimonials from '../components/sections/Testimonials.astro';
+import FinalCTA from '../components/sections/FinalCTA.astro';
+import { config } from '../config';
+import { t } from '../i18n/utils';
+import Breadcrumbs from '../components/navigation/Breadcrumbs.astro';
+import { aboutPageSchema, trail, routes } from '../config/jsonld';
+
+export const prerender = true;
+
+const schema = aboutPageSchema(config);
+// Same array the BreadcrumbList in `schema` is built from.
+const crumbs = trail.about();
+
+const values = [
+  { title: 'Férfibőrre szabva', description: 'A férfibőr vastagabb, zsírosabb, és naponta borotválják. Nem egy női protokollt adunk oda — minden kezelést ehhez igazítunk.' },
+  { title: 'Fix ár', description: 'Ami az árlistában áll, azt fizeted. Nincs menet közben felmerülő felár, és az alkalomtervet előre megmondjuk.' },
+  { title: 'Mindenki ugyanúgy', description: 'Nem kérdezzük meg, miért jöttél és kinek. Nálunk bárki leülhet a székbe, származástól, kortól és attól függetlenül, hogy kit szeret.' },
+];
+
+// The founder story from the brief. Marked there as suggested copy: the facts
+// are right, the voice still needs Fanni and Gábor's sign-off.
+const originContent = `<p>Fanni évek óta vezeti a Beautyflow női szalont, ahol mára több mint 1500 elégedett vendég fordult meg. A visszatérő kérdés mindig ugyanaz volt: „Hol van ez férfiaknak?”</p>
+<p>A MANFLOW erre a válasz. Gábor vezetésével ugyanaz a minőség, ugyanaz a figyelem, csak férfibőrre és férfitempóra szabva. Nincs kompromisszum a technológiában, a higiéniában vagy a szakértelemben — csak kevesebb felesleges lépés, és több eredmény.</p>
+<p>Egy helyen a lézeres szőrtelenítés, a wax, a kozmetika és a barber. Egy időpontban, egy szalonban, a XIII. kerületben.</p>`;
+---
+
+<BaseLayout
+  title={t('about.title', { foundedYear: config.foundedYear })}
+  description={t('about.metaDescription', { city: config.address.city, foundedYear: config.foundedYear })}
+  canonicalPath={routes.about()}
+  schema={schema}
+  ogImage="/images/og/about-og.jpg"
+  twitterImage="/images/og/about-twitter.jpg"
+>
+  <Header slot="header" />
+
+  <Hero
+    headline={t('about.heroEyebrow', { companyName: config.name.toLowerCase() })}
+    title={t('about.heroTitle', { city: config.address.city })}
+    description={t('about.heroDescription', { foundedYear: config.foundedYear })}
+    heroImage="/images/about-hero.jpg"
+    heroAlt={t('about.heroAlt')}
+    showReviews={false}
+  />
+  <UspStrip />
+  <!-- Below the hero, exactly as on the area pages: a trail above it would
+       push the hero image past the fold. -->
+  <Breadcrumbs crumbs={crumbs} />
+  <OriginStory content={originContent} />
+  {/* No Timeline: MANFLOW opens in 2026, so there is no history to plot yet.
+      The one date worth showing is the opening, and that belongs in the hero. */}
+  <MissionValues values={values} />
+
+  {/*
+    Brief §2: the salon is openly LGBTQ-inclusive, and this should read as one
+    plain sentence rather than a campaign. It sits after the values, where a
+    reader is already being told how the place works, and is echoed once in the
+    footer. Nowhere else.
+  */}
+  <SectionWrapper id="befogadas" background="light" maxWidth="narrow" class="text-center">
+    <p class="text-lg text-gray-600 m-0">
+      Ide bárki bejöhet. Nem kérdezünk semmit, amihez semmi közünk,
+      és nem kell magyarázkodnod azért, mert időpontot foglaltál.
+    </p>
+  </SectionWrapper>
+  <TeamGrid />
+  <Credentials />
+  <Testimonials columns={2} />
+  <FinalCTA heading={t('about.ctaHeading')} description={t('about.ctaDescription', { city: config.address.city })} />
+
+  <Footer slot="footer" />
+
+  <Fragment slot="cta-overlays">
+    <StickyHeaderCTA />
+    <StickyMobileCTA />
+    <CTACard />
+  </Fragment>
+</BaseLayout>

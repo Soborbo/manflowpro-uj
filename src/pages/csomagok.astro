@@ -1,0 +1,185 @@
+---
+/**
+ * /csomagok/ — the laser packages.
+ *
+ * THREE THINGS THIS PAGE DOES NOT SAY, and the brief section that says so:
+ *
+ *   §1.3  ATHLETE is absent. Its contents are word-for-word the BACK CLEAN's
+ *         ("Teljes hát + váll") at 30 000 Ft more, and its 87 000 Ft list price
+ *         does not fall out of any combination of areas. It sits in
+ *         pricing.json with publish:false, so it is one flag away from
+ *         returning once someone says what is actually in it.
+ *
+ *   §1.2  No percentage. The printed "-20%" is 16.3-18.3% on five of the six
+ *         packages that carry it. PackageCard can render a badge; the prop
+ *         defaults to off and this page does not turn it on.
+ *
+ *   §1.4  No pass discount. The package sheet says 3/6/10 sessions are
+ *         -5/-10/-20%, the laser table header says -10/-15/-20%, and the
+ *         table's own numbers work out at 9.7-11.9 / 14.6-15.5 / exactly 20.0.
+ *         Two published sources disagreeing about the same discount is not
+ *         something to average out, so the page says the multi-session prices
+ *         are lower and points at the table, which is true either way.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/navigation/Header.astro';
+import Footer from '../components/navigation/Footer.astro';
+import StickyHeaderCTA from '../components/cta/StickyHeaderCTA.astro';
+import StickyMobileCTA from '../components/cta/StickyMobileCTA.astro';
+import CTACard from '../components/cta/CTACard.astro';
+import Breadcrumbs from '../components/navigation/Breadcrumbs.astro';
+import Hero from '../components/sections/Hero.astro';
+import UspStrip from '../components/sections/UspStrip.astro';
+import FAQ from '../components/sections/FAQ.astro';
+import FinalCTA from '../components/sections/FinalCTA.astro';
+import SectionWrapper from '../components/ui/SectionWrapper.astro';
+import SectionHeading from '../components/ui/SectionHeading.astro';
+import Button from '../components/ui/Button.astro';
+import PackageCard from '../components/pricing/PackageCard.astro';
+import RelatedLinks from '../components/sections/RelatedLinks.astro';
+import { config } from '../config';
+import { trail, breadcrumbSchema, faqSchema, routes } from '../config/jsonld';
+import { packagesByTier, publishedPackages, formatFrom, priceValidity } from '../data/pricing';
+
+export const prerender = true;
+
+const tiers = packagesByTier();
+const cheapest = Math.min(...publishedPackages.map((p) => p.price));
+
+const TIER_BLURB: Record<string, string> = {
+  Basic: 'A látható részek: nyak, tarkó, szakállkontúr, váll. Ez a leggyakoribb első csomag.',
+  Advanced: 'Egy nagy felület a hozzá tartozó szomszédokkal. Hát, mellkas, has, láb.',
+  Premium: 'Több nagy terület egyben, a legnagyobb különbséggel az egyenkénti árakhoz képest.',
+};
+
+const faqs = [
+  {
+    question: 'Miért olcsóbb a csomag, mint a területek külön?',
+    answer:
+      'Mert egy időpontban, egy előkészítéssel több területet kezelünk. Az árlistán minden terület egyenként is megvan, tehát össze tudod hasonlítani.',
+  },
+  {
+    question: 'A csomagár egy alkalomra vonatkozik?',
+    answer:
+      'Igen, a csomagár egy kezelésre szól, ami a felsorolt területeket tartalmazza. Mivel a lézer sorozatban működik, a teljes költséget az alkalomszám adja ki, és azt a konzultáción tesszük össze.',
+  },
+  {
+    question: 'Több alkalomra is kérhetek csomagot?',
+    answer:
+      'A több alkalmas árazás jelenleg a területenkénti táblázatban van kiírva. Hogy a csomagokra pontosan hogyan jön rá, azt a konzultáción mondjuk meg, mert erről most kétféle tájékoztatás létezik, és nem szeretnénk rosszat írni ide.',
+  },
+  {
+    question: 'Cserélhetek területet a csomagban?',
+    answer:
+      'A csomagok fix összeállítások. Ha más kombináció kell, az árlistából egyenként is összerakható, és a konzultáción megnézzük, melyik jön ki jobban.',
+  },
+  {
+    question: 'Melyikkel érdemes kezdeni?',
+    answer:
+      'A legtöbben az EXECUTIVE vagy az OFFICE csomaggal indulnak, mert azok a látható területeket viszik, és ez a legkisebb belépő. Onnan szoktak továbbmenni a hát és a mellkas felé.',
+  },
+];
+
+const crumbs = trail.page('Csomagok', 'csomagok');
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@graph': [breadcrumbSchema(config, crumbs), faqSchema(faqs)],
+};
+---
+
+<BaseLayout
+  title="Lézer csomagok és bérletek"
+  description="Lézeres szőrtelenítés csomagok férfiaknak Budapesten: nyak, tarkó, váll, hát, mellkas és has kombinációk. Csomagban olcsóbb, mint a területek külön."
+  canonicalPath="/csomagok/"
+  schema={schema}
+>
+  <Header slot="header" />
+
+  <Hero
+    headline="csomagok"
+    title="Több terület egyben, olcsóbban"
+    description="A legtöbben nem egy testrészt akarnak megcsináltatni, hanem egy látványt: a pólóból kilátszó részt, a strandot, a színpadot. Ezek a csomagok pontosan így vannak összerakva, és olcsóbbak, mint ha a területeket egyenként vinnéd."
+    showReviews={false}
+    priceAnchor={`${formatFrom(cheapest)}. Az összes csomag lent.`}
+    secondaryHref="/arlista/"
+    secondaryLabel="Nézd meg az árakat"
+    ctaLocation="csomagok"
+    heroImage="/images/services/lezeres-szortelenites.jpg"
+  />
+
+  <UspStrip />
+  <Breadcrumbs crumbs={crumbs} />
+
+  {tiers.map((group, index) => (
+    <SectionWrapper id={`csomag-${group.tier.toLowerCase()}`} background={index % 2 === 0 ? 'white' : 'light'}>
+      <SectionHeading
+        eyebrow={group.tier}
+        title={group.tier === 'Basic' ? 'Amit mindenki lát' : group.tier === 'Advanced' ? 'Nagy felületek' : 'A teljes program'}
+        subtitle={TIER_BLURB[group.tier]}
+      />
+      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {group.items.map((pkg) => (
+          <PackageCard pkg={pkg} />
+        ))}
+      </div>
+    </SectionWrapper>
+  ))}
+
+  <SectionWrapper id="berletek" background="white" maxWidth="narrow">
+    <SectionHeading
+      eyebrow="bérletek"
+      title="Ha több alkalmat veszel egyben"
+      align="left"
+    />
+    <div class="space-y-4 text-lg text-gray-600">
+      <p>
+        A lézer sorozatban működik, tehát a valódi kérdés nem az, mennyibe kerül egy alkalom,
+        hanem hogy mennyibe kerül a teljes menet. Erre van a három, hat és tíz alkalmas árazás.
+      </p>
+      <p>
+        A területenkénti táblázatban minden sor négy árat mutat, és a több alkalmas ár mindig
+        kevesebb, mint ugyanannyi kezelés külön megvéve. Nem írunk ide százalékot, mert a
+        nálunk lévő két árlista erről mást mond, és amíg ez nincs tisztázva, a számokat
+        mutatjuk meg, nem a rájuk vonatkozó állítást.
+      </p>
+      <p class="text-base">
+        <a href="/lezeres-szortelenites/" class="text-[var(--color-primary-600)] underline">
+          Nézd meg a területenkénti táblázatot
+        </a>, ott mind a négy oszlop kint van.
+      </p>
+      <p class="text-sm text-gray-500">{priceValidity}</p>
+    </div>
+  </SectionWrapper>
+
+  <SectionWrapper id="foglalj" background="light" maxWidth="narrow" class="text-center">
+    <SectionHeading
+      title="Nem tudod, melyik kell?"
+      subtitle="A konzultáción megnézzük a területet, és megmondjuk, melyik csomag jön ki jobban nálad, vagy hogy egyenként érdemesebb-e."
+    />
+    <Button href={config.contact.bookingUrl || routes.contact()} variant="primary" size="lg" dataCta="packages-cta" dataCtaLocation="csomagok:section">
+      {config.cta.primary}
+    </Button>
+  </SectionWrapper>
+
+  <FAQ faqs={faqs} />
+
+  <RelatedLinks
+    heading="Hova tovább"
+    links={[
+      { href: '/lezeres-szortelenites/', title: 'Lézeres szőrtelenítés', description: 'Hogyan működik, mire számíts, és a teljes területlista árakkal.' },
+      { href: '/lezeres-szortelenites/hat-vall/', title: 'Hát és váll', description: 'A legkeresettebb nagy felület, és a BACK CLEAN csomag alapja.' },
+      { href: '/arlista/', title: 'Teljes árlista', description: 'Minden kezelés ára egy oldalon, lézer, kozmetika és gyanta.' },
+    ]}
+  />
+
+  <FinalCTA />
+
+  <Footer slot="footer" />
+
+  <Fragment slot="cta-overlays">
+    <StickyHeaderCTA />
+    <StickyMobileCTA />
+    <CTACard />
+  </Fragment>
+</BaseLayout>

@@ -1,0 +1,53 @@
+---
+/**
+ * The laser pillar. Carries the FULL area table (all 26 rows), because a
+ * visitor who does not know which of "derék" and "teljes hát" they need has to
+ * be able to see both next to each other. The four child pages each show their
+ * own slice.
+ */
+import PillarPage from '../../components/pages/PillarPage.astro';
+import type { RelatedLink } from '../../components/sections/related-links';
+import PriceTable from '../../components/pricing/PriceTable.astro';
+import SectionHeading from '../../components/ui/SectionHeading.astro';
+import Button from '../../components/ui/Button.astro';
+import { laserAreas, laserEntryPrice, formatFrom, priceValidity } from '../../data/pricing';
+
+export const prerender = true;
+
+const offers = laserAreas.map((row) => ({ name: row.area, price: row.one }));
+const extraLinks: RelatedLink[] = [
+  {
+    href: '/csomagok/',
+    title: 'Csomagok és bérletek',
+    description: 'Több terület egyben, olcsóbban, mint külön-külön megvéve.',
+  },
+  {
+    href: '/gyantazas/',
+    title: 'Gyantázás',
+    description: 'Ha most kell sima bőr, vagy ha világos a szőrzeted és a lézer nem fog rajta.',
+  },
+];
+---
+
+<PillarPage
+  slug="lezeres-szortelenites"
+  offers={offers}
+  priceAnchor={`${formatFrom(laserEntryPrice)}. Területenként, lent.`}
+  extraLinks={extraLinks}
+  heroImage="/images/services/lezeres-szortelenites.jpg"
+>
+  <Fragment slot="prices">
+    <SectionHeading
+      eyebrow="árak"
+      title="Területenkénti árak"
+      subtitle="A több alkalmas árak már olcsóbbak, mint ugyanannyi kezelés külön megvéve."
+    />
+    <PriceTable areas={laserAreas} caption="Lézeres szőrtelenítés árai területenként és alkalomszám szerint" />
+    <p class="mt-6 text-sm text-gray-500">{priceValidity}</p>
+    <div class="mt-6">
+      <Button href="/csomagok/" variant="outline" size="md" dataCta="laser-to-packages">
+        Csomagok és bérletek
+      </Button>
+    </div>
+  </Fragment>
+</PillarPage>

@@ -1,0 +1,306 @@
+{
+  "meta": {
+    "valid_from": "2026-09-01",
+    "currency": "HUF",
+    "source": "tulajdonosi árlista képek, 2026-08-30",
+    "unresolved": [
+      "ATHLETE csomag tartalma",
+      "bérlet %-ok",
+      "-20% badge pontossága",
+      "tetoválás-eltávolítás árak",
+      "barber árak"
+    ]
+  },
+
+  "laser": {
+    "columns": [
+      { "key": "one", "label": "1 alkalom" },
+      { "key": "three", "label": "3 alkalom", "disputedDiscount": "-10% vagy -5%" },
+      { "key": "six", "label": "6 alkalom", "disputedDiscount": "-15% vagy -10%" },
+      { "key": "ten", "label": "10 alkalom", "disputedDiscount": "-20%" }
+    ],
+    "areas": [
+      { "area": "Fülek", "group": "fej-nyak", "pages": ["nyak-tarko"], "one": 7000, "three": 18500, "six": 35500, "ten": 56000 },
+      { "area": "Tarkó", "group": "fej-nyak", "pages": ["nyak-tarko"], "one": 9000, "three": 24000, "six": 46000, "ten": 72000 },
+      { "area": "Nyak", "group": "fej-nyak", "pages": ["nyak-tarko"], "one": 9000, "three": 24000, "six": 46000, "ten": 72000 },
+      { "area": "Szakáll kontúr", "group": "fej-nyak", "pages": ["nyak-tarko"], "one": 12000, "three": 32000, "six": 61000, "ten": 96000 },
+      { "area": "Arc (teljes)", "group": "fej-nyak", "pages": ["nyak-tarko"], "one": 21000, "three": 56500, "six": 107000, "ten": 168000 },
+      { "area": "Hajas fejbőr", "group": "fej-nyak", "pages": ["nyak-tarko"], "one": 22000, "three": 59500, "six": 112000, "ten": 176000 },
+
+      { "area": "Vállak", "group": "hat-vall", "pages": ["hat-vall"], "one": 17000, "three": 46000, "six": 86500, "ten": 136000 },
+      { "area": "Derék", "group": "hat-vall", "pages": ["hat-vall"], "one": 15000, "three": 40500, "six": 76500, "ten": 120000 },
+      { "area": "Teljes hát (tarkóval)", "group": "hat-vall", "pages": ["hat-vall"], "one": 32000, "three": 86500, "six": 163000, "ten": 256000 },
+
+      { "area": "Hónalj", "group": "mellkas-has", "pages": ["mellkas-has"], "one": 15000, "three": 40500, "six": 76500, "ten": 120000 },
+      { "area": "Mellkas", "group": "mellkas-has", "pages": ["mellkas-has"], "one": 20000, "three": 54000, "six": 102000, "ten": 160000 },
+      { "area": "Has", "group": "mellkas-has", "pages": ["mellkas-has"], "one": 20000, "three": 54000, "six": 102000, "ten": 160000 },
+      { "area": "Mellkas + has", "group": "mellkas-has", "pages": ["mellkas-has"], "one": 32000, "three": 86500, "six": 163000, "ten": 256000 },
+
+      { "area": "Teljes kar (válltól az ujjakig)", "group": "kar", "pages": [], "one": 24000, "three": 65000, "six": 122000, "ten": 192000 },
+      { "area": "Felkar (válltól könyökig)", "group": "kar", "pages": [], "one": 16000, "three": 43000, "six": 81500, "ten": 128000 },
+      { "area": "Alkar (könyöktől az ujjakig)", "group": "kar", "pages": [], "one": 16000, "three": 43000, "six": 81500, "ten": 128000 },
+      { "area": "Kézfej + ujjak", "group": "kar", "pages": [], "one": 8000, "three": 21500, "six": 41000, "ten": 64000 },
+
+      { "area": "Intim elöl", "group": "intim", "pages": ["intim"], "one": 21000, "three": 56500, "six": 107000, "ten": 168000 },
+      { "area": "Popsi belső", "group": "intim", "pages": ["intim"], "one": 9000, "three": 24000, "six": 46000, "ten": 72000 },
+      { "area": "Intim elöl + farpofák között", "group": "intim", "pages": ["intim"], "one": 24000, "three": 65000, "six": 122000, "ten": 192000 },
+      { "area": "Farpofák", "group": "intim", "pages": ["intim"], "one": 18000, "three": 48500, "six": 91500, "ten": 144000 },
+      { "area": "Farpofák + farpofák között", "group": "intim", "pages": ["intim"], "one": 24000, "three": 65000, "six": 122000, "ten": 192000 },
+
+      { "area": "Lábszár", "group": "lab", "pages": [], "one": 26000, "three": 70000, "six": 132500, "ten": 208000 },
+      { "area": "Comb", "group": "lab", "pages": [], "one": 28000, "three": 75500, "six": 142500, "ten": 224000 },
+      { "area": "Teljes láb (combtőtől a lábujjakig)", "group": "lab", "pages": [], "one": 46000, "three": 124000, "six": 234500, "ten": 368000 },
+      { "area": "Lábfej + lábujjak", "group": "lab", "pages": [], "one": 8000, "three": 21500, "six": 41000, "ten": 64000 }
+    ]
+  },
+
+  "packages": [
+    {
+      "id": "executive",
+      "name": "EXECUTIVE",
+      "tier": "Basic",
+      "contents": ["Nyak", "Tarkó", "Szakáll kontúr"],
+      "price": 25000,
+      "listPrice": 30000,
+      "listPriceDisputed": false,
+      "publish": true
+    },
+    {
+      "id": "office",
+      "name": "OFFICE",
+      "tier": "Basic",
+      "contents": ["Nyak", "Tarkó", "Váll"],
+      "price": 29000,
+      "listPrice": 35000,
+      "listPriceDisputed": false,
+      "publish": true
+    },
+    {
+      "id": "back-clean",
+      "name": "BACK CLEAN",
+      "tier": "Advanced",
+      "contents": ["Teljes hát", "Váll"],
+      "price": 41000,
+      "listPrice": 49000,
+      "listPriceDisputed": false,
+      "publish": true
+    },
+    {
+      "id": "gym",
+      "name": "GYM",
+      "tier": "Advanced",
+      "contents": ["Mellkas", "Has", "Hónalj"],
+      "price": 45000,
+      "listPrice": 55000,
+      "listPriceDisputed": true,
+      "disputeNote": "Az áthúzott 55.000 Ft külön mellkas + külön has árral számol. A táblázatban a mellkas + has kombináció 32.000 Ft, azzal az egyenkénti összeg 47.000 Ft. Lásd brief 1.6.",
+      "publish": true
+    },
+    {
+      "id": "beach-ready",
+      "name": "BEACH READY",
+      "tier": "Advanced",
+      "contents": ["Mellkas", "Has", "Váll"],
+      "price": 47000,
+      "listPrice": 57000,
+      "listPriceDisputed": true,
+      "disputeNote": "Az áthúzott 57.000 Ft külön mellkas + külön has árral számol. Kombinációval 49.000 Ft. Lásd brief 1.6.",
+      "publish": true
+    },
+    {
+      "id": "football-player",
+      "name": "FOOTBALL PLAYER",
+      "tier": "Advanced",
+      "contents": ["Lábszár", "Hónalj"],
+      "price": 33000,
+      "listPrice": 41000,
+      "listPriceDisputed": false,
+      "publish": true
+    },
+    {
+      "id": "intimate",
+      "name": "INTIMATE",
+      "tier": "Premium",
+      "contents": ["Intim elöl", "Farpofák között"],
+      "price": 24000,
+      "listPrice": 30000,
+      "listPriceDisputed": true,
+      "disputeNote": "Ugyanez a terület a lézer-táblázatban egy alkalomra 24.000 Ft, tehát az áthúzott 30.000 Ft-nak nincs alapja. Lásd brief 1.5.",
+      "publish": true
+    },
+    {
+      "id": "athlete",
+      "name": "ATHLETE",
+      "tier": "Premium",
+      "contents": ["Teljes hát", "Váll"],
+      "price": 71000,
+      "listPrice": 87000,
+      "listPriceDisputed": true,
+      "disputeNote": "A tartalom szó szerint azonos a BACK CLEAN-nel (41.000 Ft), 30.000 Ft különbséggel, és a 87.000 Ft egyik területkombinációból sem jön ki. Lásd brief 1.3.",
+      "publish": false
+    },
+    {
+      "id": "alpha",
+      "name": "ALPHA",
+      "tier": "Premium",
+      "contents": ["Teljes hát", "Váll", "Mellkas", "Has", "Hónalj"],
+      "price": 85000,
+      "listPrice": 104000,
+      "listPriceDisputed": true,
+      "disputeNote": "Az áthúzott 104.000 Ft külön mellkas + külön has árral számol. Kombinációval 96.000 Ft. Lásd brief 1.6.",
+      "featured": true,
+      "publish": true
+    },
+    {
+      "id": "elite",
+      "name": "ELITE",
+      "tier": "Premium",
+      "contents": ["Teljes hát", "Váll", "Mellkas", "Has", "Hónalj", "Felkar"],
+      "bonus": "ajándék alkar",
+      "price": 99000,
+      "listPrice": 120000,
+      "listPriceDisputed": true,
+      "disputeNote": "Az áthúzott 120.000 Ft külön mellkas + külön has árral számol. Kombinációval 112.000 Ft. Lásd brief 1.6.",
+      "featured": true,
+      "publish": true
+    }
+  ],
+
+  "wax": [
+    { "group": "Arc", "treatment": "Fül gyanta", "price": 4000 },
+    { "group": "Arc", "treatment": "Szemöldök szedés gyantával", "price": 4000 },
+    { "group": "Arc", "treatment": "Orr gyanta", "price": 3000 },
+
+    { "group": "Test", "treatment": "Hónalj", "price": 5000 },
+    { "group": "Test", "treatment": "Vállak", "price": 4000 },
+    { "group": "Test", "treatment": "Mellkas", "price": 8000 },
+    { "group": "Test", "treatment": "Mellkas + has", "price": 15000 },
+    { "group": "Test", "treatment": "Hát + tarkó", "price": 12000 },
+    { "group": "Test", "treatment": "Hát + tarkó + váll", "price": 16000 },
+    { "group": "Test", "treatment": "Derék", "price": 6000 },
+    { "group": "Test", "treatment": "Alkar (ujjakkal)", "price": 6000 },
+    { "group": "Test", "treatment": "Teljes kar (ujjakkal)", "price": 12000 },
+    { "group": "Test", "treatment": "Comb", "price": 9000 },
+    { "group": "Test", "treatment": "Lábszár (ujjakkal)", "price": 9000 },
+    { "group": "Test", "treatment": "Teljes láb (ujjakkal)", "price": 18000 },
+    { "group": "Test", "treatment": "Farpofák", "price": 7000 },
+    { "group": "Test", "treatment": "Farpofák között", "price": 4000 },
+    { "group": "Test", "treatment": "Teljes intim", "price": 17000 }
+  ],
+
+  "cosmetic": [
+    {
+      "category": "last-minute",
+      "categoryLabel": "Fontos esemény előtt",
+      "treatment": "Express arcmegújítás",
+      "price": 30000,
+      "duration": 60,
+      "description": "Arc kósza szőrszálak eltávolítása waxszal, arctisztítás, mitesszer eltávolítás, hidratálás, fényvédelem."
+    },
+    {
+      "category": "last-minute",
+      "categoryLabel": "Fontos esemény előtt",
+      "treatment": "Express hidratálás",
+      "price": 25000,
+      "duration": 45,
+      "description": "Arctisztítás, mitesszer eltávolítás, hidratálás, fényvédelem."
+    },
+
+    {
+      "category": "problemas-bor",
+      "categoryLabel": "Problémás bőrre",
+      "treatment": "Hydra tisztító kezelés – arc",
+      "price": 30000,
+      "duration": 75,
+      "description": "Mélytisztítás és hidratálás nyomkodás nélkül."
+    },
+    {
+      "category": "problemas-bor",
+      "categoryLabel": "Problémás bőrre",
+      "treatment": "Hydra tisztító kezelés – hát",
+      "price": 35000,
+      "duration": 90,
+      "description": ""
+    },
+    {
+      "category": "problemas-bor",
+      "categoryLabel": "Problémás bőrre",
+      "treatment": "Carbon peeling – arc",
+      "price": 45000,
+      "duration": 110,
+      "description": "Pigmentfoltok ellen, pórusösszehúzás, zsíros bőrre.",
+      "disputed": true,
+      "disputeNote": "Azonos árú és időtartamú a Hydra + carbon kombinációval (45.000 Ft / 110 perc). A szalon korábbi kozmetikai lapján ez a sor 25.000 Ft / 60 perc volt. Lásd brief 1.7."
+    },
+    {
+      "category": "problemas-bor",
+      "categoryLabel": "Problémás bőrre",
+      "treatment": "Carbon peeling – hát",
+      "price": 35000,
+      "duration": 75,
+      "description": "Pigmentfoltok és pattanás utáni hegek halványítása."
+    },
+    {
+      "category": "problemas-bor",
+      "categoryLabel": "Problémás bőrre",
+      "treatment": "Hydra + carbon kombináció – arc",
+      "price": 45000,
+      "duration": 110,
+      "description": "",
+      "disputed": true,
+      "disputeNote": "Azonos árú és időtartamú a sima carbon peelinggel. Lásd brief 1.7."
+    },
+    {
+      "category": "problemas-bor",
+      "categoryLabel": "Problémás bőrre",
+      "treatment": "Hydra + carbon kombináció – hát",
+      "price": 55000,
+      "duration": 120,
+      "description": ""
+    },
+    {
+      "category": "problemas-bor",
+      "categoryLabel": "Problémás bőrre",
+      "treatment": "Prémium lézeres arcfiatalítás",
+      "price": 50000,
+      "duration": 90,
+      "description": "Kétszeres carbon peeling hatékonyság, azonnali lifting hatás.",
+      "featured": true
+    },
+
+    {
+      "category": "hamlaszto",
+      "categoryLabel": "Hámlasztó kezelés",
+      "treatment": "Green Sea Peel – arc",
+      "price": 30000,
+      "duration": 75,
+      "description": "Extra problémás, heges bőrre.",
+      "seasonal": "Kizárólag október és május között."
+    },
+    {
+      "category": "hamlaszto",
+      "categoryLabel": "Hámlasztó kezelés",
+      "treatment": "Green Sea Peel – hát",
+      "price": 50000,
+      "duration": 90,
+      "description": "Extra problémás, heges bőrre.",
+      "seasonal": "Kizárólag október és május között."
+    }
+  ],
+
+  "extras": [
+    { "treatment": "Ultrahang + hatóanyag", "price": 5000 },
+    { "treatment": "Hatóanyagos szérum", "price": 2000 },
+    { "treatment": "Arcmaszk", "price": 3000 },
+    { "treatment": "Hidroabráziós peeling", "price": 2000 },
+    { "treatment": "Vio-ózonos kezelés", "price": 2000 },
+    { "treatment": "Hideg/meleg terápia", "price": 2500 },
+    { "treatment": "LED maszk fényterápia", "price": 2500 },
+    { "treatment": "Mikrokamerás bőranalízis", "price": 3000 },
+    { "treatment": "Rádiófrekvencia", "price": 3500 },
+    { "treatment": "Masszázs géppel", "price": 2500 }
+  ],
+
+  "tattoo": [],
+  "barber": []
+}

@@ -1,0 +1,94 @@
+---
+/**
+ * A pillar service page: /lezeres-szortelenites/, /ferfi-kozmetika/ and the
+ * three that have no children.
+ *
+ * The pillar's own job in the link graph is to point DOWN at every child
+ * (brief §3), and that list is derived from the subservices collection rather
+ * than typed here — add a child page and the pillar links to it with no edit.
+ *
+ * Prices come in through the `prices` slot because the three pillars carry
+ * genuinely different tables: laser is a four-column grid, cosmetics is a
+ * duration list, wax is a flat list, and the tattoo and barber pages have no
+ * sheet at all yet (brief §1.8). A component clever enough to render all four
+ * would be harder to read than the four call sites.
+ */
+import ServicePageLayout from '../../layouts/ServicePageLayout.astro';
+import RelatedLinks from '../sections/RelatedLinks.astro';
+import type { RelatedLink } from '../sections/related-links';
+import CheckeredBenefits from '../sections/CheckeredBenefits.astro';
+import ProcessSteps from '../sections/ProcessSteps.astro';
+import { config } from '../../config';
+import { routes, serviceSchema, faqSchema, trail } from '../../config/jsonld';
+import { serviceEntry, serviceConfig, childrenOf } from '../../lib/services';
+import type { ServiceOffer } from '../../config/jsonld';
+
+interface Props {
+  slug: string;
+  /** Prices for the Service.offers node. Empty where no sheet exists yet. */
+  offers?: ServiceOffer[];
+  /** "7 000 Ft-tól" above the fold. Omitted on pages with no published price. */
+  priceAnchor?: string;
+  /** Appended after the children and before the price list link. */
+  extraLinks?: RelatedLink[];
+  heroImage?: string;
+}
+
+const { slug, offers = [], priceAnchor, extraLinks = [], heroImage } = Astro.props;
+
+const entry = await serviceEntry(slug);
+const data = entry.data;
+const service = serviceConfig(slug);
+
+const crumbs = trail.service(service.name, slug);
+
+const schema = serviceSchema(config, slug, { description: data.metaDescription, offers });
+(schema['@graph'] as unknown[]).push(faqSchema(data.faqs));
+
+const children = await childrenOf(slug);
+
+const links: RelatedLink[] = [
+  ...children.map((child) => ({
+    href: routes.subService(slug, child.id),
+    title: child.data.shortName,
+    description: child.data.h1,
+  })),
+  ...extraLinks,
+  {
+    href: '/arlista/',
+    title: 'Teljes árlista',
+    description: 'Minden kezelés ára egy oldalon, lézer, kozmetika és gyanta.',
+  },
+];
+---
+
+<ServicePageLayout
+  title={data.title}
+  description={data.metaDescription}
+  canonicalPath={routes.service(slug)}
+  schema={schema}
+  crumbs={crumbs}
+  h1={data.h1}
+  intro={data.intro}
+  sections={data.sections}
+  caveat={data.caveat}
+  exclusion={data.exclusion}
+  faqs={data.faqs}
+  priceAnchor={priceAnchor}
+  ctaLocation={slug}
+  heroImage={heroImage}
+>
+  <slot name="prices" slot="prices" />
+
+  <CheckeredBenefits items={data.benefits} heading="Miért nálunk" />
+  <ProcessSteps steps={data.processSteps} heading="Hogyan zajlik" />
+  <slot />
+
+  <RelatedLinks
+    slot="related"
+    heading={children.length > 0 ? 'Válaszd ki a területet' : 'Hova tovább'}
+    subtitle={children.length > 0 ? 'Minden területnek saját oldala van, saját árakkal.' : undefined}
+    links={links}
+    background="white"
+  />
+</ServicePageLayout>

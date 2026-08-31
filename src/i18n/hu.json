@@ -32,9 +32,18 @@
       "Ugyanaz a technológia, ugyanaz a higiénia, ugyanazok a képzett szakemberek. Csak férfibőrre és férfitempóra szabva."
     ],
     "stats": [
-      { "value": "1500+", "label": "Elégedett vendég" },
-      { "value": "5.0", "label": "Google értékelés" },
-      { "value": "Notino", "label": "Partnerszalon" }
+      {
+        "value": "1500+",
+        "label": "Elégedett vendég"
+      },
+      {
+        "value": "5.0",
+        "label": "Google értékelés"
+      },
+      {
+        "value": "Notino",
+        "label": "Partnerszalon"
+      }
     ]
   },
   "faq": {
@@ -151,13 +160,33 @@
     "heroEyebrow": "{service}",
     "heroAlt": "{service} — {companyName}, {city}",
     "pricingTableHeading": "{service} — árak",
-    "pricingDisclaimer": "Tájékoztató árak. A pontos alkalomtervet és végösszeget az ingyenes konzultáción beszéljük át, kötelezettség nélkül."
+    "pricingDisclaimer": "Tájékoztató árak. A pontos alkalomtervet és végösszeget az ingyenes konzultáción beszéljük át, kötelezettség nélkül.",
+    "pricingHeading": "Árak",
+    "areasCoveredHeading": "Hol találsz minket"
   },
   "areas": {
     "heading": "Hol találsz minket",
     "nearbyHeading": "A közelben",
     "factBoxHeading": "Jó tudni",
-    "localNoteHeading": "Jó tudni {area}en"
+    "localNoteHeading": "Jó tudni {area}en",
+    "hubTitle": "Hol találsz minket",
+    "hubDescription": "A {companyName} szalon {areaList} területén érhető el. Cím, megközelítés, parkolás és nyitvatartás egy helyen.",
+    "hubIntro": "Egy szalon, egy cím. Itt találod a megközelítést és mindent, amit érdemes tudni, mielőtt elindulsz.",
+    "faqHeading": "Amit {area} környékén kérdezni szoktak",
+    "ctaHeading": "Foglalj időpontot {area} szívében",
+    "ctaDescription": "Az időpontfoglalás online megy, pár kattintás. Nem kell telefonálnod hozzá.",
+    "pageTitle": "{area}",
+    "heroSubtitle": "Lézeres szőrtelenítés, kozmetika és gyantázás férfiaknak, {area} XIII. kerületében.",
+    "heroAlt": "A {companyName} szalon {area} területén",
+    "factBox": {
+      "locationSection": "Helyszín",
+      "postcode": "Irányítószám",
+      "county": "Kerület",
+      "typicalSection": "Egy látogatás",
+      "crewSize": "Kezelést végzi",
+      "duration": "Időtartam",
+      "priceFrom": "Ártól"
+    }
   },
   "ctaCard": {
     "message": "Nem tudod, mire van szükséged? Írj vagy hívj minket — segítünk."
@@ -263,5 +292,49 @@
     "quickNavigation": "Gyors navigáció",
     "tableOfContents": "Tartalomjegyzék",
     "visitSocial": "Kövess minket: {platform}"
+  },
+  "blog": {
+    "pageTitle": "Blog",
+    "metaDescription": "Cikkek és tanácsok a {companyName} szalontól férfi szőrtelenítésről, bőrproblémákról és kezelésekről.",
+    "pageHeading": "Blog",
+    "pageIntro": "Cikkek arról, ami tényleg érdekel, ha ezekkel a problémákkal élsz.",
+    "latestArticles": "Legfrissebb cikkek",
+    "finalCtaHeading": "Foglalj időpontot",
+    "finalCtaDescription": "Az időpontfoglalás online megy, pár kattintás.",
+    "heading": "Blog",
+    "readMore": "Tovább",
+    "publishedOn": "Megjelent",
+    "lastUpdated": "Frissítve",
+    "minRead": "perc olvasás",
+    "crossLinksHeading": "Kapcsolódó oldalak",
+    "ctaHeading": "Kérdésed van?",
+    "ctaDescription": "Foglalj konzultációt, és megnézzük."
+  },
+  "emails": {
+    "confirmSubject": "Megkaptuk az üzeneted — {companyName}",
+    "greeting": "Szia {name},",
+    "intro": "Köszönjük, megkaptuk az üzeneted a {companyName} oldalán.",
+    "cta": "A megkeresésed megtekintése",
+    "replyHint": "A legegyszerűbb, ha erre a levélre válaszolsz, és felhívunk a megadott számon.",
+    "phoneHint": "Ha bármi nem tiszta, telefonon is szívesen segítünk:",
+    "closing": "Általában {sla} válaszolunk.",
+    "adminLabels": {
+      "name": "Név",
+      "email": "E-mail",
+      "phone": "Telefon",
+      "postcode": "Irányítószám",
+      "message": "Üzenet",
+      "page": "Oldal",
+      "source": "Forrás",
+      "campaign": "Kampány",
+      "heardAbout": "Honnan hallott rólunk",
+      "referrer": "Hivatkozó",
+      "time": "Időpont"
+    },
+    "adminThemes": {
+      "callback": "VISSZAHÍVÁST KÉRT",
+      "highValue": "KIEMELT ÉRDEKLŐDŐ",
+      "regular": "Új érdeklődő"
+    }
   }
 }

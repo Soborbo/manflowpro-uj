@@ -1,5 +1,6 @@
 ---
 import { config } from '../../config';
+import { routes } from '../../config/jsonld';
 import { t } from '../../i18n/utils';
 import SectionWrapper from '../ui/SectionWrapper.astro';
 
@@ -26,7 +27,7 @@ const services = config.services
   <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
     {services.map(service => (
       <a
-        href={`/services/${service.slug}/`}
+        href={routes.service(service.slug)}
         class="block bg-[var(--surface-card)] rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
       >
         <h3 class="font-semibold text-[var(--color-dark)] mb-2">{service.name}</h3>

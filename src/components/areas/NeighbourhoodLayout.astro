@@ -1,5 +1,6 @@
 ---
 import { config, bookingHref } from '../../config';
+import { routes } from '../../config/jsonld';
 import { t } from '../../i18n/utils';
 import Button from '../ui/Button.astro';
 import UspStrip from '../sections/UspStrip.astro';
@@ -155,7 +156,7 @@ const heroMaster = assetImage(heroImage);
     <h2 class="text-xl font-bold text-[var(--color-dark)] mb-6">{t('servicesRoster.heading')}</h2>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
       {services.map(s => (
-        <a href={`/services/${s.slug}/`} class="block bg-[var(--surface-card)] border border-gray-200 rounded-lg p-5 hover:shadow-md hover:-translate-y-0.5 transition-all">
+        <a href={routes.service(s.slug)} class="block bg-[var(--surface-card)] border border-gray-200 rounded-lg p-5 hover:shadow-md hover:-translate-y-0.5 transition-all">
           <h3 class="font-semibold text-[var(--color-dark)] mb-1">{s.name}</h3>
           <p class="text-sm text-gray-600">{s.shortDescription}</p>
         </a>

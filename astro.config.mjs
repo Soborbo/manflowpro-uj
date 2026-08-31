@@ -85,6 +85,14 @@ const SITEMAP_EXCLUDED_PREFIXES = [
   siteConfig.forms?.thankYouPath || '/thank-you/',
   siteConfig.legal?.privacyPolicyPath || '/privacy/',
   siteConfig.legal?.termsPath || '/terms/',
+  // The built-in quote funnel is dead weight on a site that books through an
+  // external system: nothing links to it, it still carries the template's demo
+  // pricing copy, and the page noindexes itself on the same condition. It stays
+  // routed only so the e2e funnel contract has something to run against.
+  ...(siteConfig.contact?.bookingUrl ? [siteConfig.forms?.quotePath || '/quote/'] : []),
+  // An empty blog index noindexes itself, and a noindexed URL has no business
+  // being advertised in the sitemap. Drops out again with the first real post.
+  ...(blogPosts.length === 0 ? ['/blog/'] : []),
 ].map((p) => p.replace(/\/$/, ''));
 
 export default defineConfig({

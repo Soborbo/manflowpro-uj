@@ -1,4 +1,28 @@
 ---
+/**
+ * The homepage, rebuilt to the brief's §4.1 running order.
+ *
+ * The visual language is kept (dark, monochrome, one wine accent) and the
+ * content is what changed, which is what the brief asked for: "Ne dobd el a
+ * design nyelvet, töltsd fel."
+ *
+ *   1 Hero              a sentence about the PROBLEM, not the salon
+ *   2 Mi ez a hely      the actual USP, and the most important block here
+ *   3 Fő szolgáltatások four cards, each naming a problem
+ *   4 Ismerős?          the demand-generating block: six pain points, each a link
+ *   5 Kinek való        the segments
+ *   6 Hogyan zajlik     the process
+ *   7 Árak előnézet     three entry prices + the full list
+ *   8 Csapat            placeholder, no invented names
+ *   9 Helyszín          address, parking, transport
+ *  10 GYIK + foglalás
+ *
+ * §4 (Ismerős?) is the one that has to earn its place. Search volume for this
+ * category is close to nothing — "lézeres szőrtelenítés férfiaknak" is 0/month
+ * — so the page cannot harvest demand, it has to create it. That block is
+ * where a visitor recognises himself, and every line of it links to the page
+ * that solves the thing he just recognised.
+ */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/navigation/Header.astro';
 import Footer from '../components/navigation/Footer.astro';
@@ -7,28 +31,125 @@ import StickyMobileCTA from '../components/cta/StickyMobileCTA.astro';
 import CTACard from '../components/cta/CTACard.astro';
 import Hero from '../components/sections/Hero.astro';
 import UspStrip from '../components/sections/UspStrip.astro';
-import ProblemSolution from '../components/sections/ProblemSolution.astro';
 import ServicesRoster from '../components/sections/ServicesRoster.astro';
-import BeforeAfter from '../components/sections/BeforeAfter.astro';
 import HowItWorks from '../components/sections/HowItWorks.astro';
-import ComparisonTable from '../components/sections/ComparisonTable.astro';
 import Testimonials from '../components/sections/Testimonials.astro';
+import TeamGrid from '../components/sections/TeamGrid.astro';
 import AboutTeaser from '../components/sections/AboutTeaser.astro';
 import FAQ from '../components/sections/FAQ.astro';
 import FinalCTA from '../components/sections/FinalCTA.astro';
-import { config } from '../config';
-import { homepageSchema, faqSchema } from '../config/jsonld';
+import SectionWrapper from '../components/ui/SectionWrapper.astro';
+import SectionHeading from '../components/ui/SectionHeading.astro';
+import Button from '../components/ui/Button.astro';
+import Icon from '../components/ui/Icon.astro';
+import { config, bookingHref } from '../config';
+import { homepageSchema, faqSchema, routes } from '../config/jsonld';
+import {
+  laserEntryPrice, cosmeticEntryPrice, waxEntryPrice, formatFrom, formatHuf,
+} from '../data/pricing';
 
 // @astrojs/sitemap can only emit PRERENDERED routes, and this project is
 // output:'server' — without this the homepage is absent from the sitemap
 // robots.txt advertises.
 export const prerender = true;
 
+/**
+ * The demand-generating block. Each line is a situation, not a service, and
+ * each one links to the page that answers it. Six rather than four, because
+ * the segments the brief lists do not overlap enough to compress.
+ */
+const recognise = [
+  {
+    icon: 'x',
+    text: 'A strandon nem veszed le a pólót, és pontosan tudod, miért.',
+    href: '/lezeres-szortelenites/hat-vall/',
+    label: 'Hát és váll',
+  },
+  {
+    icon: 'refresh',
+    text: 'A hátadat egyedül nem éred el. Kérni meg nem akarod senkitől.',
+    href: '/lezeres-szortelenites/hat-vall/',
+    label: 'Hát és váll',
+  },
+  {
+    icon: 'zap',
+    text: 'Két nappal a hajvágás után a tarkód már megint szúr a gallérnál.',
+    href: '/lezeres-szortelenites/nyak-tarko/',
+    label: 'Tarkó és nyak',
+  },
+  {
+    icon: 'shield',
+    text: 'A nyakadon apró, gyulladt pontok, amiket a borotva hagy maga után.',
+    href: '/lezeres-szortelenites/nyak-tarko/',
+    label: 'Tarkó és nyak',
+  },
+  {
+    icon: 'smile',
+    text: 'Az orrodon a fekete pontok mindig visszajönnek, bármit csinálsz.',
+    href: '/ferfi-kozmetika/problemas-bor/',
+    label: 'Problémás bőr',
+  },
+  {
+    icon: 'file-text',
+    text: 'Van egy tetoválás, amit ma már nem vállalnál el újra.',
+    href: '/tetovalas-eltavolitas/',
+    label: 'Tetoválás-eltávolítás',
+  },
+];
+
+/** The segments from brief §2, one sentence each. */
+const audiences = [
+  { title: 'Ha edzel', body: 'A definíció szőrösen nem látszik. Verseny előtt pedig a borotválás okoz kiütést, pont a rossz napon.' },
+  { title: 'Ha egyedül élsz', body: 'A hát az a terület, amit fizikailag nem érsz el. Nincs kit megkérni, és nincs jó megoldás rá otthon.' },
+  { title: 'Ha tizenéves vagy', body: 'A pattanásos bőr kezelhető, és nem kell hozzá bemenned egy női kozmetikába. Tizennyolc alatt szülői hozzájárulás kell.' },
+  { title: 'Ha ingben dolgozol', body: 'A tarkó, a nyak és a szakállkontúr az, ami a gallér fölött látszik. Ez a legkisebb és legolcsóbb belépő.' },
+  { title: 'Ha színpadon vagy', body: 'Táncosok, sportolók, versenyzők. Nagy felületek, szoros határidők, tervezhető ritmus.' },
+  { title: 'Ha holnap van az esemény', body: 'Esküvő, fotózás, tárgyalás. Két express arckezelés van rá, 45 és 60 perc.' },
+];
+
+/** Three entry prices, all derived from pricing.json. Never typed in. */
+const pricePreview = [
+  { label: 'Lézeres szőrtelenítés', price: laserEntryPrice, href: '/lezeres-szortelenites/', note: 'Területenként, alkalomszám szerint.' },
+  { label: 'Gyantázás', price: waxEntryPrice, href: '/gyantazas/', note: 'Azonnali eredmény, sorozat nélkül.' },
+  { label: 'Férfi kozmetika', price: cosmeticEntryPrice, href: '/ferfi-kozmetika/', note: 'Minden kezelésnél kiírt időtartam.' },
+];
+
 const homepageFaqs = [
-  { question: 'Hány alkalom szükséges a lézeres szőrtelenítéshez?', answer: 'A legtöbb testrészen 6–8 kezelés szükséges a tartós eredményhez, bőrtípustól és szőrzettől függően. A pontos alkalomtervet az ingyenes konzultáción állítjuk fel.' },
-  { question: 'Fájdalmas a kezelés?', answer: 'A modern dióda lézer hűtött fejjel dolgozik, a legtöbb vendég enyhe, elviselhető érzésről számol be.' },
-  { question: 'Mennyibe kerül?', answer: 'Minden ár szerepel az árlistánkban, területenként és alkalomszám szerint. Nincs rejtett felár, és a végösszeg a konzultáción véglegesedik.' },
-  { question: 'Hol találom a szalont?', answer: '1135 Budapest, Reitter Ferenc utca 90. — a XIII. kerületben, ingyenes utcai parkolással.' },
+  {
+    question: 'Mit lehet nálatok csináltatni?',
+    answer:
+      'Lézeres szőrtelenítést, tetoválás-eltávolítást, férfi kozmetikát és gyantázást. A barbershop a nyitással indul. Minden ár kint van az árlistán, a tetoválás-eltávolításnál felmérés után adunk árat.',
+  },
+  {
+    question: 'Tényleg csak férfiak járnak ide?',
+    answer:
+      'Igen, a MANFLOW kifejezetten férfiaknak épült. A kezelések, a beállítások és a kommunikáció is ehhez van igazítva, nem egy női szalon protokollját kaptuk kölcsön.',
+  },
+  {
+    question: 'Kell konzultáció, vagy jöhetek egyből?',
+    answer:
+      'Lézeres kezelés előtt megnézzük a bőr- és szőrtípusodat, mert ebből jön ki az alkalomterv és az is, hogy alkalmas vagy-e rá. Gyantázáshoz és a legtöbb kozmetikai kezeléshez nem kell előzetes konzultáció.',
+  },
+  {
+    question: 'Hogyan tudok időpontot foglalni?',
+    answer:
+      'Online, a foglalási rendszerünkön keresztül. Nem kell telefonálnod, és nem kell elmondanod senkinek, miért jössz.',
+  },
+  {
+    question: 'Mennyibe kerül?',
+    answer:
+      'Minden kezelés ára kint van az árlistán, területenként és alkalomszám szerint. A több alkalmas árak olcsóbbak, mint ugyanannyi kezelés külön megvéve, és több területre csomagok is vannak.',
+  },
+  {
+    question: 'Hol vagytok, és hol tudok parkolni?',
+    answer:
+      'Budapest XIII. kerület, Reitter Ferenc utca 90., a Lehel tér és az Árpád híd közötti szakaszon. A Reitter Ferenc utcában utcai parkolás van, és ha megtelt, a párhuzamos utcákban általában találsz helyet.',
+  },
+  {
+    question: 'Mikor nyittok?',
+    answer:
+      'A szalon 2026 szeptemberében nyit. Az árak 2026. szeptember 1-jétől érvényesek, és időpontot már most tudsz foglalni.',
+  },
 ];
 
 const schema = homepageSchema(config);
@@ -48,43 +169,169 @@ const schema = homepageSchema(config);
 >
   <Header slot="header" />
 
-  {/*
-    The wireframe's homepage order, which is the template's canonical order with
-    the removals-specific sections dropped rather than re-themed:
-      1 Hero · 2 Trust bar · 3 Manifesto · 4 Services · 5 Results
-      6 Comparison · 7 Proof · 8 About · 9 FAQ · 10 Closing CTA
+  {/* 1. Hero — the problem, not the salon. */}
+  <Hero
+    headline="férfi szépségszalon · budapest xiii."
+    title="Van, amiről a férfiak nem beszélnek. Megoldani viszont lehet."
+    description="Szőrös hát, amit egyedül nem érsz el. Tarkó, ami két nappal a hajvágás után már megint szúr. Pattanás, pigmentfolt, egy tetoválás, amit ma már nem vállalnál. A MANFLOW ezekre való, nem kényeztetésre."
+    priceAnchor={`Lézeres szőrtelenítés ${formatFrom(laserEntryPrice)}. Minden ár kint van.`}
+    secondaryHref="/arlista/"
+    secondaryLabel="Nézd meg az árakat"
+    ctaLocation="home"
+    showReviews={false}
+  />
 
-    The quote calculator is deliberately absent. This business books through an
-    external platform, so there is no price to calculate — the "instant
-    estimate" the brief asks for is the price list, and that is what the CTA
-    below the roster points at.
-  */}
-  <Hero />
   <UspStrip />
 
-  <ProblemSolution
-    heading="A tökéletes első benyomásért."
-    problem="Tárgyaláson, randin, az élet minden területén számít az első benyomás. A legtöbb férfi tudja ezt — csak nem tudja, hol kezdje, és nem akar egy női szalonban ülve várni."
-    solution="A MANFLOW kifejezetten férfiaknak épült: férfibőrre hangolt kezelésekkel, férfitempóban. Nincs felesleges lépés, nincs magyarázkodás."
-    howWeDoIt="Lézeres szőrtelenítés, wax, kozmetika és barber egy helyen, egy időpontban. Ugyanaz a technológia és ugyanaz a csapat, amely a Beautyflow-ban már 1500 vendéget kiszolgált."
-  />
+  {/* 2. Mi ez a hely — the single most important block on the page. */}
+  <SectionWrapper id="mi-ez-a-hely" background="white" maxWidth="narrow">
+    <SectionHeading
+      eyebrow="miért más"
+      title="A barber és a lézer ugyanabban a szalonban"
+      align="left"
+    />
+    <div class="space-y-4 text-lg text-gray-600">
+      <p>
+        A legtöbb férfi három helyre jár, ha egyáltalán. A barberhez hajvágásra. Máshova, ha a
+        bőrével van baj. És sehova azzal, ami a háta közepén van.
+      </p>
+      <p>
+        Nálunk ez egy cím. Bejössz hajvágásra, a barber szól, hogy a tarkód megint gyulladt a
+        borotválástól, és ha akarod, tíz perc múlva már meg is van lézerrel. Nem kell másik szalont
+        keresned, nem kell három hetet várnod egy másik időpontra, és nem kell még egyszer elmondanod
+        valakinek, mi a problémád.
+      </p>
+      <p>
+        Ez a lényeg. Egy időpont, egy hely, és a szakember, aki havonta amúgy is látja a tarkódat,
+        az, aki elsőként szól.
+      </p>
+      <p class="text-base">
+        <a href={routes.about()} class="text-[var(--color-primary-600)] underline">Kik vagyunk</a>
+        {' · '}
+        <a href="/barbershop/" class="text-[var(--color-primary-600)] underline">a barber részlegről</a>
+      </p>
+    </div>
+  </SectionWrapper>
 
+  {/* 3. Fő szolgáltatások — four cards, each naming a problem. */}
   <ServicesRoster />
 
-  <BeforeAfter
-    heading="Te érezni, mások látni fogják a különbséget"
-    beforeImage="/images/services/lezeres-szortelenites-detail-1.jpg"
-    afterImage="/images/services/lezeres-szortelenites-detail-2.jpg"
-    beforeAlt="Lézeres szőrtelenítés előtt"
-    afterAlt="Lézeres szőrtelenítés után"
-  />
+  {/* 4. Ismerős? — the demand-generating block. */}
+  <SectionWrapper id="ismeros" background="light">
+    <SectionHeading
+      eyebrow="ismerős?"
+      title="Ha bármelyiket olvasva bólintottál"
+      subtitle="Egyik sem múlik el magától. Mindegyikre van megoldás, és mindegyik mögött ott a link, ami elmondja, hogyan."
+    />
+    <ul class="grid gap-4 sm:grid-cols-2 list-none p-0 m-0">
+      {recognise.map((item) => (
+        <li>
+          <a
+            href={item.href}
+            class="flex h-full items-start gap-4 rounded-xl border border-[var(--edge)] bg-[var(--surface-card)] p-6 transition-colors hover:border-[var(--color-primary-600)]"
+          >
+            <span class="shrink-0 text-[var(--color-primary-600)]">
+              <Icon name={item.icon} class="w-6 h-6" />
+            </span>
+            <span>
+              <span class="block text-[var(--color-dark)]">{item.text}</span>
+              <span class="mt-2 block text-sm font-semibold text-[var(--color-primary-600)]">{item.label}</span>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </SectionWrapper>
 
-  <ComparisonTable />
+  {/* 5. Kinek való */}
+  <SectionWrapper id="kinek-valo" background="white">
+    <SectionHeading
+      eyebrow="kinek való"
+      title="Nem mindenki ugyanazért jön"
+    />
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {audiences.map((item) => (
+        <div class="rounded-xl border border-[var(--edge)] bg-[var(--surface-card)] p-6">
+          <h3 class="text-lg font-semibold text-[var(--color-dark)] mb-2">{item.title}</h3>
+          <p class="text-sm text-gray-600 m-0">{item.body}</p>
+        </div>
+      ))}
+    </div>
+  </SectionWrapper>
+
+  {/* 6. Hogyan zajlik */}
   <HowItWorks />
-  {/* Self-gating: renders nothing while config.testimonials is empty. */}
-  <Testimonials columns={2} />
+
+  {/* 7. Árak előnézet */}
+  <SectionWrapper id="arak" background="white">
+    <SectionHeading
+      eyebrow="árak"
+      title="Nem kell megkérdezned, mennyibe kerül"
+      subtitle="Minden ár kint van, területenként és alkalomszám szerint."
+    />
+    <div class="grid gap-6 sm:grid-cols-3">
+      {pricePreview.map((item) => (
+        <a
+          href={item.href}
+          class="flex flex-col rounded-xl border border-[var(--edge)] bg-[var(--surface-card)] p-6 transition-colors hover:border-[var(--color-primary-600)]"
+        >
+          <span class="text-sm uppercase tracking-widest opacity-60 mb-2">{item.label}</span>
+          <span class="text-2xl font-bold tabular-nums text-[var(--color-dark)]">{formatHuf(item.price)}-tól</span>
+          <span class="mt-2 text-sm text-gray-600">{item.note}</span>
+        </a>
+      ))}
+    </div>
+    <div class="mt-8 text-center">
+      <Button href="/arlista/" variant="outline" size="lg" dataCta="home-pricelist" dataCtaLocation="home:pricelist">
+        Teljes árlista
+      </Button>
+    </div>
+  </SectionWrapper>
+
+  {/* 8. Csapat — TeamGrid renders only what config.people actually holds, and
+      the photos there are placeholders until the shoot happens. */}
+  <TeamGrid />
   <AboutTeaser />
+
+  {/* Self-gating: renders nothing while config.testimonials is empty, which it
+      is and must stay until there are real reviews (brief §1.10). */}
+  <Testimonials columns={2} />
+
+  {/* 9. Helyszín */}
+  <SectionWrapper id="helyszin" background="light" maxWidth="narrow">
+    <SectionHeading eyebrow="helyszín" title="Hol találsz meg minket" align="left" />
+    <div class="space-y-4 text-lg text-gray-600">
+      <p class="m-0">
+        <strong class="text-[var(--color-dark)]">
+          {config.address.postcode} {config.address.city}, {config.address.street}
+        </strong>
+      </p>
+      {config.gettingHere.map((item) => (
+        <p class="m-0">
+          <strong class="text-[var(--color-dark)]">{item.title}.</strong> {item.body}
+        </p>
+      ))}
+      <p class="text-base">
+        <a href={routes.contact()} class="text-[var(--color-primary-600)] underline">
+          Megközelítés, nyitvatartás és elérhetőség
+        </a>
+      </p>
+    </div>
+  </SectionWrapper>
+
+  {/* 10. GYIK + foglalás */}
   <FAQ faqs={homepageFaqs} />
+
+  <SectionWrapper id="foglalj" background="white" maxWidth="narrow" class="text-center">
+    <SectionHeading
+      title="Foglalj időpontot"
+      subtitle="Online megy, pár kattintás. Nem kell telefonálnod, és nem kérdezünk semmit, amihez semmi közünk."
+    />
+    <Button href={bookingHref} variant="primary" size="lg" dataCta="home-booking" dataCtaLocation="home:section">
+      {config.cta.primary}
+    </Button>
+  </SectionWrapper>
+
   <FinalCTA />
 
   <Footer slot="footer" />

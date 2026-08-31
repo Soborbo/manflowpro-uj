@@ -1,0 +1,71 @@
+---
+/**
+ * Name / price / duration list. Cosmetics and wax both use it; wax simply has
+ * no durations, so the column is per-item rather than per-table.
+ *
+ * A <dl> rather than a two-column table: these rows are name-and-value pairs,
+ * not a grid, and a definition list stacks on a phone with no breakpoint work
+ * and no second copy of the markup.
+ *
+ * `seasonal` renders inline on the item it belongs to, not as a footnote. The
+ * Green Sea Peel is bookable only from October to May (brief §4.4) and a
+ * visitor reading the price in July needs that on the same line, not at the
+ * bottom of the page.
+ */
+import { formatHuf, formatDuration } from '../../data/pricing';
+
+interface Item {
+  treatment: string;
+  price: number;
+  duration?: number;
+  description?: string;
+  seasonal?: string;
+  featured?: boolean;
+}
+
+interface Props {
+  items: Item[];
+  /** Heading above this group ("Arc", "Problémás bőrre"). */
+  heading?: string;
+  class?: string;
+}
+
+const { items, heading, class: className = '' } = Astro.props;
+---
+
+{items.length > 0 && (
+  <div class:list={['not-prose', className]}>
+    {heading && (
+      <h3 class="text-lg font-semibold text-[var(--color-dark)] mb-4">{heading}</h3>
+    )}
+
+    <dl class="m-0 divide-y divide-[var(--edge)] border-t border-[var(--edge)]">
+      {items.map((item) => (
+        <div class="py-4 grid grid-cols-[1fr_auto] gap-x-4 items-baseline">
+          <dt class="font-medium text-[var(--color-dark)]">
+            {item.treatment}
+            {item.featured && (
+              <span class="ml-2 align-middle text-xs font-semibold uppercase tracking-wide text-[var(--color-primary-600)]">
+                kiemelt
+              </span>
+            )}
+          </dt>
+          <dd class="m-0 text-right font-semibold tabular-nums whitespace-nowrap text-[var(--color-dark)]">
+            {formatHuf(item.price)}
+          </dd>
+
+          {(item.duration || item.description || item.seasonal) && (
+            <dd class="col-span-2 m-0 mt-1 text-sm opacity-70">
+              {item.duration && <span class="tabular-nums">{formatDuration(item.duration)}</span>}
+              {item.duration && item.description && <span aria-hidden="true"> · </span>}
+              {item.description}
+              {item.seasonal && (
+                <span class="block mt-1 font-medium text-[var(--color-primary-600)]">{item.seasonal}</span>
+              )}
+            </dd>
+          )}
+        </div>
+      ))}
+    </dl>
+  </div>
+)}

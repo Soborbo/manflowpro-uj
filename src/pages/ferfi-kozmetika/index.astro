@@ -1,0 +1,57 @@
+---
+/**
+ * The cosmetics pillar. Renders the treatments grouped exactly as the salon's
+ * sheet groups them, plus the add-on list, which is deliberately kept apart:
+ * an extra is not bookable on its own and the page has to say so where the
+ * prices are, not in a footnote nobody reads.
+ */
+import PillarPage from '../../components/pages/PillarPage.astro';
+import PriceList from '../../components/pricing/PriceList.astro';
+import SectionHeading from '../../components/ui/SectionHeading.astro';
+import {
+  cosmeticItems, cosmeticByCategory, extras, cosmeticEntryPrice, formatFrom, priceValidity,
+} from '../../data/pricing';
+
+export const prerender = true;
+
+const offers = cosmeticItems.map((row) => ({ name: row.treatment, price: row.price }));
+
+// The sheet's own grouping, in the sheet's own order.
+const groups = [
+  { key: 'last-minute',   label: 'Fontos esemény előtt' },
+  { key: 'problemas-bor', label: 'Problémás bőrre' },
+  { key: 'hamlaszto',     label: 'Hámlasztó kezelés' },
+].map((g) => ({ ...g, items: cosmeticByCategory(g.key) }));
+---
+
+<PillarPage
+  slug="ferfi-kozmetika"
+  offers={offers}
+  priceAnchor={`${formatFrom(cosmeticEntryPrice)}. Idővel és árral, lent.`}
+  heroImage="/images/services/kozmetika.jpg"
+>
+  <Fragment slot="prices">
+    <SectionHeading
+      eyebrow="árak"
+      title="Kezelések, idővel és árral"
+      subtitle="Minden tételnél ki van írva, meddig tart. Negyvenöt perctől százhúszig."
+    />
+
+    <div class="space-y-10">
+      {groups.map((group) => (
+        <PriceList items={group.items} heading={group.label} />
+      ))}
+
+      <div class="rounded-xl border border-[var(--edge)] bg-[var(--surface-card)] p-6">
+        <h3 class="text-lg font-semibold text-[var(--color-dark)] mb-2">Extrák</h3>
+        <p class="text-sm text-gray-600 mb-4">
+          Csak meglévő kezelés mellé kérhetők, önmagukban nem foglalhatók.
+          A foglaláskor írd be a megjegyzés mezőbe, melyiket szeretnéd.
+        </p>
+        <PriceList items={extras} />
+      </div>
+    </div>
+
+    <p class="mt-6 text-sm text-gray-500">{priceValidity}</p>
+  </Fragment>
+</PillarPage>
