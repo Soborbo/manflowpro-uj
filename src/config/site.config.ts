@@ -78,9 +78,11 @@ export const config: SiteConfigInput = {
     phone:        '+3613009414',
     phoneDisplay: PHONE_DISPLAY,
     email:        'hello@manflow.pro',
-    // TODO(client): the real Notino booking deep-link. Every "Foglalás" button
-    // on the site resolves to this one value (see bookingUrl in src/config).
-    bookingUrl:   'https://www.notino.hu/',
+    // Notino's partner deeplink for the salon — it redirects to
+    // notino.hu/szalonok/beautyflow-for-men_1 and carries the attribution
+    // token, so keep the URL byte-for-byte as Notino issued it. Every
+    // "Foglalás" button resolves to this one value (bookingUrl in src/config).
+    bookingUrl:   'https://partner.notino.com/api/notino-partner/b2c/redirect/link/487lFJAVXYcL',
   },
 
   // ── ADDRESS ─────────────────────────────────────
@@ -241,8 +243,13 @@ export const config: SiteConfigInput = {
   ],
 
   // ── SOCIAL ──────────────────────────────────────
-  // TODO(client): MANFLOW's own profiles once they exist.
-  social: {},
+  // The sister salon's shared profiles — MANFLOW has none of its own yet
+  // (@beautyflow.men). These also feed the JSON-LD `sameAs`.
+  // TODO(client): swap for MANFLOW's own profiles once they exist.
+  social: {
+    instagram: 'https://www.instagram.com/beautyflow.men',
+    facebook:  'https://www.facebook.com/profile.php?id=61592158862932',
+  },
 
   // ── TRACKING ────────────────────────────────────
   // Placeholder shape on purpose — isConfigured() renders nothing for it.
